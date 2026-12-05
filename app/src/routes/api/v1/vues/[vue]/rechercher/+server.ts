@@ -4,6 +4,7 @@ import { donnees } from '@brainscan/moteur/donnees.ts';
 import { creerRecu, LIMITES_RECU } from '@brainscan/moteur/rappel/index.ts';
 import { repondre } from '@brainscan/moteur/moteur.ts';
 import { rechercher } from '@brainscan/moteur/recherche.ts';
+import { responsables } from '#lib/responsables.ts';
 import { laQuestion, ouvrirVue } from '#lib/server/vues.ts';
 import type { RequestHandler } from './$types';
 
@@ -29,6 +30,8 @@ export const GET: RequestHandler = ({ params, url, request }) => {
 		fait: fait?.id ?? null,
 		reponse,
 		recu,
+		// The teams owning the pages of this fact: who to turn to when the answer is a refusal.
+		responsables: fait ? responsables(fait, donnees) : [],
 		chemin
 	}, { headers: { 'cache-control': 'no-store' } });
 };

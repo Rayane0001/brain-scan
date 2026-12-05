@@ -1,8 +1,12 @@
 <script lang="ts">
 	import Cerveau from '@brainscan/cerveau/Cerveau3D.svelte';
-	import { donnees } from '@brainscan/moteur/donnees.ts';
+	import { corpus } from '@brainscan/moteur/donnees.ts';
+	import { DES_DOCUMENTS, type ActionMenu, type CibleMenu } from '@brainscan/moteur/types.ts';
+	import { replaceState } from '$app/navigation';
 	import { page } from '$app/state';
 	import { iaServeur } from '#lib/assistant/client.ts';
+	import Logo from '#lib/Logo.svelte';
+	import Accroche from '#lib/panneau/Accroche.svelte';
 	import Demo from '#lib/panneau/Demo.svelte';
 	import Panneau from '#lib/panneau/Panneau.svelte';
 	import { creerSession } from '#lib/panneau/session.svelte.ts';
@@ -12,26 +16,67 @@
 
 	// The only wiring in the app: the brain and the panel share one session and nothing else.
 	// svelte-ignore state_referenced_locally (whether a model is connected does not change during a visit)
-	const session = creerSession(donnees, data.ia ? iaServeur(data.ia) : undefined);
+	const session = creerSession(corpus[data.cerveau], data.ia ? iaServeur(data.ia, data.cerveau) : undefined);
+
+	// What the brain's right-click menu adds: the session's own actions on that node or link.
+	function actions(cible: CibleMenu): ActionMenu[] {
+		if ('noeud' in cible) {
+			const noeud = session.noeuds.find((n) => n.id === cible.noeud);
+			return noeud && !DES_DOCUMENTS.includes(noeud.type) ? [{ libelle: 'Supprimer ce nœud', action: () => session.supprimer(noeud.id) }] : [];
+		}
+		const lien = session.liens.find((l) => l.source === cible.source && l.cible === cible.cible);
+		if (!lien || lien.type === 'enonce') return [];
+		return [
+			...(lien.valide ? [] : [{ libelle: 'Valider ce lien', action: () => session.validerLien(lien.source, lien.cible) }]),
+			{ libelle: 'Supprimer ce lien', action: () => session.supprimerLien(lien.source, lien.cible) }
+		];
+	}
 
 	let demo = $state(page.url.searchParams.has('demo'));
 	// Arriving plays the scan once: conflicts light up one by one while the count climbs. Demo mode plays it as its step 2.
 	if (!page.url.searchParams.has('demo')) session.scanner();
+	// Decided once, when the page opens: leaving the tour must not write the published brain over the visitor's save.
+	const sauvegarde = !page.url.searchParams.has('demo');
+	function quitter() {
+		demo = false;
+		// A reload must not start the tour again.
+		if (page.url.searchParams.has('demo')) replaceState('/scan', {});
+	}
+
+	// The welcome is shown once: once gone, for whatever reason, the server no longer renders it.
+	// svelte-ignore state_referenced_locally (decided once, when the page opens)
+	let accueil = $state(!demo && data.accueil);
+	const parti = () => {
+		accueil = false;
+		document.cookie = 'brainscan-accueil-vu=1; path=/; SameSite=Lax';
+	};
+	// Anything the visitor starts takes over from the welcome.
+	const accroche = $derived(accueil && !demo && session.selection === null && !session.echange && !session.attente);
 </script>
 
 <svelte:head><title>Brain Scan</title></svelte:head>
 
-<main>
+<main class={{ encadre: demo || accroche }}>
 	<header class="ui">
 		<!-- The brain holds one tab stop per node: the keyboard can jump straight to the list. -->
 		<a class="bouton saut" href="#panneau">Aller au panneau</a>
-		<div>
-			<h1>Brain Scan</h1>
-			<p>Où votre entreprise se contredit, et ce qu'il faut réparer.</p>
+		<div class="titre">
+			<Logo />
+			<div>
+				<h1><a href="/">Brain Scan</a></h1>
+				<p>Où votre entreprise se contredit, et ce qu'il faut réparer.</p>
+			</div>
 		</div>
 		<nav aria-label="Brain Scan">
-			<a class="bouton discret" href="/connecter">Connecter une IA</a>
-			<button class="discret" aria-pressed={demo} onclick={() => (demo = !demo)}>Mode démo</button>
+			{#if data.cerveau === 'nordia'}
+				<a class="bouton discret" href="/scan?corpus=gitlab" data-sveltekit-reload>
+					<span class="large">Vrai handbook (GitLab)</span><span class="etroit">GitLab</span>
+				</a>
+			{:else}
+				<a class="bouton discret" href="/scan" data-sveltekit-reload><span class="large">Démo Nordia</span><span class="etroit">Nordia</span></a>
+			{/if}
+			<a class="bouton discret" href="/connecter"><span class="large">Connecter une IA</span><span class="etroit">Connecter</span></a>
+			<button class="discret" aria-pressed={demo} onclick={() => (demo ? quitter() : (demo = true))}>Mode démo</button>
 		</nav>
 	</header>
 	<div class="cerveau">
@@ -44,10 +89,17 @@
 			onde={session.onde}
 			onselect={session.selectionner}
 			onlien={session.lier}
+			{actions}
 		/>
-		{#if demo}<Demo {session} onquitter={() => (demo = false)} />{/if}
+		<!-- One block at a time over the brain: the demo's caption or the welcome. The brain carries its own legend. -->
+		{#if demo}
+			<Demo {session} onquitter={quitter} />
+		{:else if accroche}
+			<Accroche {session} onvisite={() => (demo = true)} onfermer={parti} onparti={parti} />
+		{/if}
 	</div>
-	<Panneau {session} />
+	<!-- A visit opened on the tour neither reads nor writes the visitor's save; while the tour plays, nothing is written. -->
+	<Panneau {session} accueil={accroche} persister={sauvegarde && !demo} />
 </main>
 
 <style>
@@ -67,20 +119,35 @@
 		padding: 0.6rem 1rem;
 		border-bottom: 1px solid var(--surface-2);
 	}
+	.titre {
+		display: flex;
+		align-items: center;
+		gap: 0.7rem;
+	}
 	h1 {
 		margin: 0;
-		font-size: 1.5rem;
-		line-height: 1.1;
+		font-size: 1.6rem;
+		line-height: 1;
 		letter-spacing: -0.02em;
-		color: var(--jaune);
+	}
+	/* The name leads back to the landing page. */
+	h1 a {
+		color: var(--accord);
+		text-decoration: none;
 	}
 	header p {
-		margin: 0.1rem 0 0;
-		font-size: 0.9rem;
+		margin: 0.15rem 0 0;
+		font-size: 0.95rem;
+		line-height: 1.2;
+		color: var(--discret);
 	}
 	nav {
 		display: flex;
 		gap: 0.5rem;
+		white-space: nowrap;
+	}
+	.etroit {
+		display: none;
 	}
 	.cerveau {
 		position: relative;
@@ -92,17 +159,40 @@
 			grid-template: auto 40dvh minmax(0, 1fr) / minmax(0, 1fr);
 		}
 		header {
+			column-gap: 0.6rem;
 			padding: 0.45rem 0.75rem;
 		}
-		h1 {
-			font-size: 1.25rem;
+		.titre {
+			gap: 0.4rem;
 		}
-		header p {
+		.titre :global(svg) {
+			width: 24px;
+			height: 24px;
+		}
+		h1 {
+			font-size: 1.2rem;
+		}
+		header p,
+		.large {
 			display: none;
 		}
+		.etroit {
+			display: inline;
+		}
+		nav {
+			gap: 0.35rem;
+		}
 		nav :global(:is(a, button)) {
-			padding-inline: 0.6rem;
-			font-size: 0.78rem;
+			padding-inline: 0.5rem;
+			font-size: 0.72rem;
+		}
+		/* The welcome and the tour's caption sit under the brain instead of over it, and the brain gets the room back. */
+		main.encadre {
+			grid-template-rows: auto 54dvh minmax(0, 1fr);
+		}
+		.encadre .cerveau {
+			display: grid;
+			grid-template-rows: minmax(0, 1fr) auto;
 		}
 	}
 </style>

@@ -82,9 +82,9 @@
 
 <style>
 	p { margin: 0.25rem 0; }
-	.etat { color: var(--jaune); font-weight: 650; }
-	.brouillon { border-left: 2px solid var(--orange); padding: 0.25rem 0.65rem; }
-	.mode { color: var(--orange); font-size: 0.88rem; font-weight: 700; }
+	.etat { color: var(--accord); font-weight: 650; }
+	.brouillon { border-left: 2px solid var(--reparer); padding: 0.25rem 0.65rem; }
+	.mode { color: var(--reparer); font-size: 0.88rem; font-weight: 700; }
 	.raison { font-size: 0.88rem; }
 	.texte { white-space: pre-line; overflow-wrap: anywhere; }
 	.actions, form { display: flex; flex-wrap: wrap; align-items: center; gap: .35rem; margin-top: .5rem; }

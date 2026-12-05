@@ -1,35 +1,43 @@
-/* Fonts: self-hosted (OFL-1.1, see CREDITS.md), latin subset only. */
-@import '@fontsource/barlow/latin-600.css';
-@import '@fontsource/barlow/latin-800.css';
+/* Charte Brain Scan « Obsidienne ». One place to change a colour or a face:
+   the 3D brain reads these same variables (scene.ts). Fonts self-hosted, SIL OFL 1.1, see CREDITS.md. */
+@import '@fontsource-variable/unbounded/wght.css';
+@import '@fontsource-variable/sora/wght.css';
 @import '@fontsource/jetbrains-mono/latin-400.css';
 @import '@fontsource/jetbrains-mono/latin-600.css';
 
-/* Palette read from the Vibe Coding Arena II site (5 Dec 2026). One place to change a colour. */
 :root {
-	--fond: #0b0b0e;
-	--surface: #16161d;
-	--surface-2: #2a2a35;
-	--jaune: #f8cc00;
-	--orange: #f09018;
-	--rouge: #f04830;
-	--creme: #f5f2ea;
-	--gris: #8a877f;
-	--influx: #2bb3ff;
-	--police-titre: 'Barlow', system-ui, sans-serif;
-	--police-texte: 'JetBrains Mono', ui-monospace, monospace;
+	/* Obsidian: a deep teal-black ground, never pure black. OKLCH values, written in hex for three.js. */
+	--fond: #030f0c; /* oklch(15.5% 0.02 180) */
+	--surface: #0b1a17; /* oklch(20.5% 0.022 180) */
+	--surface-2: #243632; /* oklch(31.5% 0.024 180), lines and edges */
+	--neutre: #879a96; /* oklch(67% 0.022 180), nodes with nothing at stake */
+	--encre: #ecf7f0; /* oklch(96.5% 0.014 160), text */
+	--coeur: #52706b; /* oklch(52% 0.035 185), the brain's body */
+	/* The three states a human acts on, far apart in hue and lightness so they never blur. */
+	--conflit: #fc339b; /* oklch(66.5% 0.245 355), magenta: two pages disagree */
+	--reparer: #ffb245; /* oklch(82% 0.15 72), amber: decided, not yet repaired */
+	--accord: #b9fa50; /* oklch(91% 0.205 128), acid lime: agreed; also the one primary action */
+	/* The machine at work: search path, scan beam, brain outline. Never decoration. */
+	--machine: #baa4f9; /* oklch(77% 0.12 295) */
+	--spectre: linear-gradient(90deg in oklch, var(--conflit), var(--reparer), var(--accord));
+	--rayon: 1rem;
+	--police-titre: 'Unbounded Variable', system-ui, sans-serif;
+	--police-texte: 'Sora Variable', system-ui, sans-serif;
+	--police-code: 'JetBrains Mono', ui-monospace, monospace;
 
-	color-scheme: dark;
+	color-scheme: only dark;
 	scrollbar-color: var(--surface-2) transparent;
 	font-family: var(--police-texte);
 	background: var(--fond);
-	color: var(--creme);
+	color: var(--encre);
 }
 
 body {
 	margin: 0;
+	background: var(--fond);
 }
 
 :focus-visible {
-	outline: 2px solid var(--jaune);
+	outline: 2px solid var(--accord);
 	outline-offset: 2px;
 }

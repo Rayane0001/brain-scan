@@ -1,20 +1,29 @@
 <script lang="ts">
 	import { donnees } from '@brainscan/moteur/donnees.ts';
 	import { etatsNoeuds, trancher } from '@brainscan/moteur/moteur.ts';
-	import type { Lien, PropsCerveau } from '@brainscan/moteur/types.ts';
+	import type { EtatNoeud, Lien, Noeud, PropsCerveau } from '@brainscan/moteur/types.ts';
 	import Cerveau from '../Cerveau3D.svelte';
 
 	// Test bench for the brain alone: no panel, no session, no app. Each button stands in for
 	// something the app does, so every prop can be tried by hand. Point `Cerveau` at ../Cerveau.svelte to compare.
 	const sansApprobation = { pages: [], personnes: [] };
+	// Stress mode, ?noeuds=3000: a random graph of that size, to judge the brain with thousands of nodes.
+	const taille = Number(new URLSearchParams(location.search).get('noeuds')) || 0;
+	const hasard = () => (Math.random() - 0.5) * 220;
+	const foule: Noeud[] = Array.from({ length: taille }, (_, i) => ({ id: `X-${i}`, type: i % 4 ? 'section' : 'fait', libelle: `Nœud ${i}`, domaine: 'x', x: hasard(), y: hasard(), z: hasard() }));
+	const lienFoule = (i: number): Lien => ({ source: `X-${i}`, cible: `X-${Math.floor(Math.random() * taille)}`, type: 'depend', valide: true });
+	const etatFoule = (i: number): EtatNoeud => (i % 4 ? 'neutre' : i % 20 ? 'accorde' : 'conflit');
+	const noeuds = taille ? foule : donnees.noeuds;
 	const premier = donnees.faits[0];
-	const etatsDepart = () => etatsNoeuds(donnees, donnees.faits, donnees.recus, sansApprobation);
+	const etatsDepart = () =>
+		taille ? Object.fromEntries(foule.map((n, i) => [n.id, etatFoule(i)])) : etatsNoeuds(donnees, donnees.faits, donnees.recus, sansApprobation);
 
 	let selection = $state<string | null>(null);
 	let chemin = $state<string[]>([]);
 	let onde = $state<PropsCerveau['onde']>(null);
 	let etats = $state(etatsDepart());
-	let liens = $state<Lien[]>(donnees.liens);
+	const liensDepart = taille ? Array.from({ length: taille }, (_, i) => lienFoule(i)) : donnees.liens;
+	let liens = $state<Lien[]>(liensDepart);
 
 	// Decide the first fact with its first value, as the panel would: the repair wave starts from it.
 	function trancherPremier() {
@@ -28,14 +37,14 @@
 		chemin = [];
 		onde = null;
 		etats = etatsDepart();
-		liens = donnees.liens;
+		liens = liensDepart;
 	}
 	const nom = (id: string | null) => donnees.noeuds.find((n) => n.id === id)?.libelle ?? 'aucune';
 </script>
 
 <main>
 	<Cerveau
-		noeuds={donnees.noeuds}
+		{noeuds}
 		{liens}
 		{etats}
 		{selection}
@@ -53,7 +62,7 @@
 				title="Dans l'application, poser une question à l'assistant dessine ce chemin : les pages parcourues pour trouver la réponse."
 				>Simuler une question</button
 			>
-			<button onclick={trancherPremier} title="Trancher « {premier.sujet} » avec sa première valeur">Trancher un fait</button>
+			<button onclick={trancherPremier} title="Choisir la première valeur de « {premier.sujet} »">Choisir une valeur</button>
 			<button onclick={reinitialiser}>Réinitialiser</button>
 		</div>
 		<p>Sélection : {nom(selection)} · {liens.length - donnees.liens.length} lien(s) ajouté(s)</p>
@@ -77,10 +86,10 @@
 	h1 {
 		margin: 0 0 0.45rem;
 		font: 800 1.15rem/1 var(--police-titre);
-		color: var(--jaune);
+		color: var(--accord);
 	}
 	h1 span {
-		color: var(--creme);
+		color: var(--encre);
 		font-weight: 600;
 		opacity: 0.6;
 	}
@@ -95,14 +104,14 @@
 		padding: 0.3rem 0.65rem;
 		border: 1px solid var(--surface-2);
 		background: var(--surface);
-		color: var(--creme);
+		color: var(--encre);
 		font: 600 0.72rem var(--police-texte);
 		cursor: pointer;
 		pointer-events: auto;
 	}
 	button:hover,
 	button[aria-pressed='true'] {
-		border-color: var(--jaune);
+		border-color: var(--accord);
 	}
 	p {
 		margin: 0.45rem 0 0;

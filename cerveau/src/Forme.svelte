@@ -18,28 +18,28 @@
 	}
 	.neutre {
 		border-radius: 50%;
-		background: var(--gris);
+		background: var(--neutre);
 		scale: 0.45;
 	}
 	.accorde {
 		border-radius: 50%;
-		background: var(--jaune);
+		background: var(--accord);
 		scale: 0.75;
 	}
 	.conflit {
 		border-radius: 50%;
-		background: radial-gradient(var(--rouge) 32%, transparent 36% 58%, var(--rouge) 62% 74%, transparent 78%);
+		background: radial-gradient(var(--conflit) 32%, transparent 36% 58%, var(--conflit) 62% 74%, transparent 78%);
 	}
 	.desynchronise {
-		border: 2px solid var(--orange);
+		border: 2px solid var(--reparer);
 		rotate: 45deg;
 		scale: 0.75;
 	}
 	.choisi {
 		background:
-			linear-gradient(var(--creme) 0 0) 0 0 / 35% 2px no-repeat,
-			linear-gradient(var(--creme) 0 0) 0 0 / 2px 35% no-repeat,
-			linear-gradient(var(--creme) 0 0) 100% 100% / 35% 2px no-repeat,
-			linear-gradient(var(--creme) 0 0) 100% 100% / 2px 35% no-repeat;
+			linear-gradient(var(--encre) 0 0) 0 0 / 35% 2px no-repeat,
+			linear-gradient(var(--encre) 0 0) 0 0 / 2px 35% no-repeat,
+			linear-gradient(var(--encre) 0 0) 100% 100% / 35% 2px no-repeat,
+			linear-gradient(var(--encre) 0 0) 100% 100% / 2px 35% no-repeat;
 	}
 </style>

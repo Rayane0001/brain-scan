@@ -24,9 +24,9 @@
 		<dt><Forme etat="accorde" />Accordé</dt>
 		<dd>Toutes les pages qui citent ce fait donnent la même valeur. L'assistant peut répondre.</dd>
 		<dt><Forme etat="conflit" />En conflit</dt>
-		<dd>Deux pages donnent deux valeurs différentes. L'assistant refuse de répondre tant qu'un humain n'a pas tranché.</dd>
+		<dd>Deux pages donnent deux valeurs différentes. L'assistant refuse de répondre tant qu'un humain n'a pas choisi la bonne valeur.</dd>
 		<dt><Forme etat="desynchronise" />À réparer</dt>
-		<dd>Un humain a tranché, mais une page ou une réponse déjà envoyée porte encore l'ancienne valeur.</dd>
+		<dd>Un humain a choisi la bonne valeur, mais une page ou une réponse déjà envoyée porte encore l'ancienne valeur.</dd>
 		<dt><Forme etat="neutre" />Autre</dt>
 		<dd>Une équipe, un outil ou un processus : rien à vérifier.</dd>
 		<dt><Forme etat="choisi" />Sélectionné</dt>
@@ -37,7 +37,7 @@
 		<dd>Une relation validée entre deux nœuds.</dd>
 		<dt><svg viewBox="0 0 24 4" aria-hidden="true"><line class="propose" x1="0" y1="2" x2="24" y2="2" /></svg>Pointillés</dt>
 		<dd>Une relation proposée par l'IA, pas encore validée par un humain.</dd>
-		<dt><svg viewBox="0 0 24 4" aria-hidden="true"><line class="influx" x1="0" y1="2" x2="24" y2="2" /></svg>Trait bleu</dt>
+		<dt><svg viewBox="0 0 24 4" aria-hidden="true"><line class="influx" x1="0" y1="2" x2="24" y2="2" /></svg>Trait lavande</dt>
 		<dd>Les pages parcourues par la dernière recherche pour trouver la réponse.</dd>
 	</dl>
 	<button class="fermer" popovertarget="aide-{id}" popovertargetaction="hide">Fermer</button>
@@ -76,14 +76,14 @@
 		border: 1px solid var(--surface-2);
 		border-radius: 50%;
 		background: var(--surface);
-		color: var(--creme);
+		color: var(--encre);
 		cursor: pointer;
 		anchor-name: --aide-etats;
 	}
 	.aide:hover,
 	.aide:focus-visible {
-		border-color: var(--jaune);
-		color: var(--jaune);
+		border-color: var(--accord);
+		color: var(--accord);
 	}
 	svg {
 		fill: none;
@@ -107,7 +107,7 @@
 		padding: 1rem 1.1rem;
 		border: 1px solid var(--surface-2);
 		background: var(--surface);
-		color: var(--creme);
+		color: var(--encre);
 		font: 400 0.8rem/1.45 var(--police-texte);
 	}
 	h2 {
@@ -126,7 +126,7 @@
 	}
 	dd {
 		margin: 0;
-		color: color-mix(in srgb, var(--creme) 78%, var(--surface));
+		color: color-mix(in srgb, var(--encre) 78%, var(--surface));
 	}
 	.traits {
 		margin-top: 1rem;
@@ -139,14 +139,14 @@
 		overflow: visible;
 	}
 	.traits line {
-		stroke: var(--creme);
+		stroke: var(--encre);
 		opacity: 0.6;
 	}
 	.traits .propose {
 		stroke-dasharray: 3 3;
 	}
 	.traits .influx {
-		stroke: var(--influx);
+		stroke: var(--machine);
 		opacity: 1;
 		stroke-width: 2;
 	}
@@ -155,7 +155,7 @@
 		padding: 0.4rem 0.8rem;
 		border: 1px solid var(--surface-2);
 		background: none;
-		color: var(--creme);
+		color: var(--encre);
 		font: 600 0.72rem var(--police-texte);
 		letter-spacing: 0.06em;
 		text-transform: uppercase;
@@ -163,7 +163,7 @@
 	}
 	.fermer:hover,
 	.fermer:focus-visible {
-		border-color: var(--jaune);
+		border-color: var(--accord);
 	}
 
 	@media (max-width: 760px) {

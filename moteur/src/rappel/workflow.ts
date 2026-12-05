@@ -46,10 +46,10 @@ function initialiserCorrections(incident: Incident): Record<string, Correction> 
 
 function mettreAJour(
 	registre: RegistreRappel, incident: Incident, t: string, type: EvenementAudit['type'],
-	changements: readonly Changement[] = []
+	changements: readonly Changement[] = [], decision?: string
 ): RegistreRappel {
 	const evenement = (correction: string | null): EvenementAudit =>
-		({ t, type, incident: incident.id, correction, version: incident.version });
+		({ t, type, incident: incident.id, correction, version: incident.version, ...(decision ? { decision } : {}) });
 	const corrections = { ...incident.corrections };
 	const journal = [...registre.journal];
 	if (changements.length === 0) journal.push(evenement(null));
@@ -83,7 +83,7 @@ function ouvrir(registre: RegistreRappel, action: Extract<ActionRappel, { type: 
 		resolution, impact, statut: 'ouvert', corrections: {}
 	};
 	incident.corrections = initialiserCorrections(incident);
-	return { registre: mettreAJour(registre, incident, t, 'ouvrir') };
+	return { registre: mettreAJour(registre, incident, t, 'ouvrir', [], resolution.decision) };
 }
 
 export function peutRediger(incident: Incident, correction: Correction): boolean {
@@ -98,10 +98,15 @@ export function peutRediger(incident: Incident, correction: Correction): boolean
 
 export function appliquer<A extends ActionRappel>(reg: RegistreRappel, action: A, maintenant: string): Resultat {
 	if (action.type === 'ouvrir') return ouvrir(reg, action, maintenant);
-	if (action.type === 'clore' || action.type === 'approuverTout') {
+	if (action.type === 'clore' || action.type === 'approuverTout' || action.type === 'rouvrir') {
 		const incident = Object.hasOwn(reg.incidents, action.incident) ? reg.incidents[action.incident] : undefined;
 		if (!incident || incident.statut !== 'ouvert') return { refus: 'Incident absent ou clos.' };
 		const corrections = Object.values(incident.corrections);
+		// The decision is taken back: nothing it set in motion may still go out, an approved page fix included.
+		if (action.type === 'rouvrir') {
+			const changements = corrections.filter((c) => enAttente(c) || c.etat === 'approuvee').map((c) => [c, 'obsolete'] as const);
+			return { registre: mettreAJour(reg, { ...incident, statut: 'clos' }, maintenant, 'rouvrir', changements, action.decision) };
+		}
 		if (action.type === 'clore') {
 			if (corrections.some(enAttente)) return { refus: 'Des corrections sont encore en attente.' };
 			return { registre: mettreAJour(reg, { ...incident, statut: 'clos' }, maintenant, action.type) };

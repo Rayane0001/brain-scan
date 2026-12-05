@@ -36,13 +36,13 @@ describe('ouvrirVue', () => {
 
 describe('inputs', () => {
 	it('rejects an empty or oversized question', () => {
-		expect(statut(() => laQuestion(new URL('http://x/?q=%20')))).toBe(400);
-		expect(statut(() => laQuestion(new URL(`http://x/?q=${'a'.repeat(301)}`)))).toBe(400);
-		expect(laQuestion(new URL('http://x/?q=plafond%20repas'))).toBe('plafond repas');
+		expect(statut(() => laQuestion(new URL('https://x/?q=%20')))).toBe(400);
+		expect(statut(() => laQuestion(new URL(`https://x/?q=${'a'.repeat(301)}`)))).toBe(400);
+		expect(laQuestion(new URL('https://x/?q=plafond%20repas'))).toBe('plafond repas');
 	});
 	it('turns a malformed body into a 400', async () => {
 		for (const corps of ['{', 'null', '[1]']) {
-			const e = await corpsJson(new Request('http://x', { method: 'POST', body: corps })).catch((x) => x);
+			const e = await corpsJson(new Request('https://x', { method: 'POST', body: corps })).catch((x) => x);
 			expect(isHttpError(e) && e.status).toBe(400);
 		}
 	});

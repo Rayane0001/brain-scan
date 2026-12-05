@@ -2,7 +2,7 @@
 	import type { Classement, Incident, RecuClasse } from '@brainscan/moteur/rappel/index.ts';
 	import { jour } from '#lib/assistant/reparation.ts';
 	import type { Session } from './session.svelte.ts';
-	import { visible } from './visible.ts';
+	import { retourEnHaut, visible } from './visible.ts';
 	import CorrectionRappel from '../rappel/CorrectionRappel.svelte';
 
 	let { incident, session }: { incident: Incident; session: Session } = $props();
@@ -58,6 +58,12 @@
 		{/if}
 		<button onclick={() => session.verifier()}>Vérifier l’assistant</button>
 	</div>
+	{#if incident.statut === 'ouvert' && !enAttente && faites}
+		<p class="ok" {@attach retourEnHaut}>
+			Tout est approuvé.
+			{#if session.envois.length}<a href="#envois">Voir les messages à envoyer</a>{/if}
+		</p>
+	{/if}
 
 	{#if session.resultatsVerification.length}
 		<ul class="verification" aria-label="Résultats de vérification" aria-live="polite">
@@ -134,8 +140,8 @@
 </div>
 
 <style>
-	.reparer { border-top: 4px solid var(--orange); margin-top: 1.1rem; padding-top: .9rem; scroll-margin-top: 4.9rem; }
-	.etiquette { color: var(--orange); }
+	.reparer { border-top: 4px solid var(--reparer); margin-top: 1.1rem; padding-top: .9rem; scroll-margin-top: 4.9rem; }
+	.etiquette { color: var(--reparer); }
 	h3, h4 { margin: .8rem 0 .4rem; }
 	.classes, .actions { display: flex; flex-wrap: wrap; align-items: center; gap: .35rem .65rem; }
 	.classes { font-size: .88rem; }
@@ -143,7 +149,8 @@
 	dd { margin: 0; font-weight: 700; }
 	.cibles, .verification { padding: 0; list-style: none; }
 	.cibles > li, .verification > li { padding: .45rem .6rem; margin-bottom: .35rem; background: var(--surface-2); overflow-wrap: anywhere; }
-	.verification li[data-ok='false'] { border-left: .2rem solid var(--rouge); }
+	.verification li[data-ok='false'] { border-left: .2rem solid var(--conflit); }
+	.ok { margin: .5rem 0 0; color: var(--accord); }
 	details { margin: .75rem 0; }
 	summary { cursor: pointer; }
 </style>

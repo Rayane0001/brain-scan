@@ -1,25 +1,72 @@
 <script lang="ts">
-	import type { EtatNoeud, PropsCerveau } from '@brainscan/moteur/types.ts';
+	import type { CibleMenu, EtatNoeud, PropsCerveau } from '@brainscan/moteur/types.ts';
+	import Chercher from './Chercher.svelte';
 	import Forme from './Forme.svelte';
 	import Legende from './Legende.svelte';
+	import Menu, { type Ouvert } from './Menu.svelte';
 	import type { Scene } from './scene.ts';
 
 	// 3D brain, same props as the flat one. three.js loads in the browser only; every node is also
 	// a real button laid over its neuron, so the mouse, the keyboard and the tests use the same thing.
-	let { noeuds, liens, etats, selection, chemin, onde, onselect, onlien }: PropsCerveau = $props();
+	let { noeuds, liens, etats, selection, chemin, onde, onselect, onlien, actions, halo: haloDepart = false }: PropsCerveau & { halo?: boolean } = $props();
 
 	let toile: HTMLCanvasElement;
 	const boutons = $state<HTMLElement[]>([]);
 	let scene = $state.raw<Scene | null>(null);
 	let erreur = $state('');
 	let liste = $state(false);
-	let leger = $state(false);
+	// svelte-ignore state_referenced_locally (only the starting look: the display menu takes over)
+	let halo = $state(haloDepart);
 	let silhouette = $state(false);
 	let trouves = $state<number | null>(null);
 	// Link mode: pick a first node, then a second; the page decides what the link becomes (`onlien`).
 	let relier = $state(false);
 	let premier = $state<string | null>(null);
+	// Focus: one node and its neighbours stay lit, the rest dims. Or only what needs a human.
+	let isole = $state<string | null>(null);
+	let conflitsSeuls = $state(false);
+	let menu = $state<Ouvert | null>(null);
+	let appui = [0, 0];
 
+	const voisinage = $derived.by(() => {
+		if (isole) return [isole, ...liens.flatMap((l) => (l.source === isole ? [l.cible] : l.cible === isole ? [l.source] : []))];
+		if (conflitsSeuls) return noeuds.filter((n) => etats[n.id] === 'conflit' || etats[n.id] === 'desynchronise').map((n) => n.id);
+		return null;
+	});
+	const allumes = $derived(voisinage && new Set(voisinage));
+
+	function ouvrirMenu(x: number, y: number, cible: CibleMenu) {
+		const propres =
+			'noeud' in cible
+				? [
+						{ libelle: 'Ouvrir la fiche', action: () => onselect(cible.noeud) },
+						...(onlien ? [{ libelle: 'Relier à un autre nœud…', action: () => ((relier = true), (premier = cible.noeud)) }] : []),
+						isole === cible.noeud
+							? { libelle: 'Tout afficher', action: () => (isole = null) }
+							: { libelle: 'Isoler avec ses voisins', action: () => (isole = cible.noeud) }
+					]
+				: [
+						{ libelle: `Aller à « ${libelle(cible.source)} »`, action: () => onselect(cible.source) },
+						{ libelle: `Aller à « ${libelle(cible.cible)} »`, action: () => onselect(cible.cible) }
+					];
+		const titre = 'noeud' in cible ? libelle(cible.noeud) : `${libelle(cible.source)} ↔ ${libelle(cible.cible)}`;
+		menu = { x: Math.min(x, innerWidth - 230), y: Math.min(y, innerHeight - 220), titre, entrees: [...propres, ...(actions?.(cible) ?? [])] };
+	}
+	// A click on the canvas that did not drag the view picks the link under the pointer.
+	function surToile(e: MouseEvent) {
+		if (Math.hypot(e.clientX - appui[0], e.clientY - appui[1]) > 5) return;
+		const lien = scene?.lienSous(e.clientX, e.clientY);
+		if (!lien) return;
+		e.preventDefault();
+		ouvrirMenu(e.clientX, e.clientY, lien);
+	}
+	function surEchap(e: KeyboardEvent) {
+		if (e.key !== 'Escape') return;
+		if (relier) basculerRelier();
+		else if (isole) isole = null;
+	}
+
+	const id = $props.id();
 	const nomEtat: Record<EtatNoeud, string> = { neutre: '', accorde: 'accordé', conflit: 'en conflit', desynchronise: 'à réparer' };
 	const libelle = (id: string) => noeuds.find((n) => n.id === id)?.libelle ?? id;
 
@@ -48,7 +95,7 @@
 					reduit: matchMedia('(prefers-reduced-motion: reduce)').matches,
 					petit: matchMedia('(max-width: 760px)').matches,
 					oncompte: (n) => (trouves = n),
-					onlent: () => (leger = true)
+					onlent: () => (halo = false)
 				});
 				scene = s;
 			})
@@ -67,14 +114,22 @@
 	$effect(() => scene?.selection(selection));
 	$effect(() => scene?.etats(etats, onde));
 	$effect(() => scene?.chemin([...chemin]));
-	$effect(() => scene?.leger(leger));
+	$effect(() => scene?.halo(halo));
 	$effect(() => scene?.silhouette(silhouette));
+	$effect(() => scene?.isoler(voisinage));
 </script>
 
-<svelte:window onkeydown={(e) => relier && e.key === 'Escape' && basculerRelier()} />
+<svelte:window onkeydown={surEchap} />
 
 <div class="cerveau" class:pret={scene !== null} class:liste class:relier data-onde={onde}>
-	<canvas bind:this={toile} aria-hidden="true"></canvas>
+	<!-- Links are picked on the canvas with the mouse; the keyboard reaches the same actions from each node's panel. -->
+	<canvas
+		bind:this={toile}
+		aria-hidden="true"
+		onpointerdown={(e) => (appui = [e.clientX, e.clientY])}
+		onclick={surToile}
+		oncontextmenu={surToile}
+	></canvas>
 
 	<div class="calque" role="group" aria-label="Cerveau de l'entreprise">
 		{#each noeuds as n, i (n.id)}
@@ -86,8 +141,14 @@
 				class:fait={n.type === 'fait'}
 				class:choisi={selection === n.id}
 				class:premier={premier === n.id}
+				class:eteint={allumes && !allumes.has(n.id)}
 				aria-pressed={relier ? premier === n.id : selection === n.id}
 				onclick={() => choisir(n.id)}
+				oncontextmenu={(e) => {
+					e.preventDefault();
+					const r = e.currentTarget.getBoundingClientRect();
+					ouvrirMenu(r.left + 12, r.top + 12, { noeud: n.id });
+				}}
 				onpointerenter={() => scene?.tenir(true)}
 				onpointerleave={() => scene?.tenir(false)}
 				onfocus={() => scene?.tenir(true)}
@@ -104,6 +165,9 @@
 		{#if relier}
 			{premier === null ? 'Relier : choisissez le premier nœud' : `Relier « ${libelle(premier)} » à…`}
 			<span>Échap pour annuler</span>
+		{:else if isole}
+			Voisins de « {libelle(isole)} »
+			<span>Échap pour tout afficher</span>
 		{:else if trouves !== null}
 			Scan · <strong>{trouves}</strong> {trouves > 1 ? 'faits' : 'fait'} en conflit
 		{/if}
@@ -111,20 +175,26 @@
 	{#if erreur}<p class="erreur" role="alert">{erreur}</p>{/if}
 
 	<div class="outils">
+		<Chercher {noeuds} {onselect} />
 		{#if onlien}
 			<button aria-pressed={relier} onclick={basculerRelier} title="Créer une relation entre deux nœuds">Relier</button>
 		{/if}
-		<button aria-pressed={silhouette} onclick={() => (silhouette = !silhouette)} disabled={!scene} title="Afficher le contour du cerveau">Silhouette</button>
 		<button aria-pressed={liste} onclick={() => (liste = !liste)} disabled={!!erreur} title="Tous les nœuds en liste, au clavier">Liste</button>
-		<button
-			aria-pressed={leger}
-			onclick={() => (leger = !leger)}
-			disabled={!scene}
-			title="Sans halo, pour les machines lentes (activé tout seul si le cerveau tourne sous 30 images/s)">Léger</button
-		>
+		<button class="affichage" popovertarget="affichage-{id}" disabled={!scene} aria-label="Options d'affichage" title="Options d'affichage">
+			<svg viewBox="0 0 16 16" aria-hidden="true"><circle cx="3" cy="8" r="1.2" /><circle cx="8" cy="8" r="1.2" /><circle cx="13" cy="8" r="1.2" /></svg>
+		</button>
+		<div id="affichage-{id}" popover class="options">
+			<label><input type="checkbox" bind:checked={halo} /> Halo néon</label>
+			<label><input type="checkbox" bind:checked={silhouette} /> Contour du cerveau</label>
+			<label><input type="checkbox" bind:checked={conflitsSeuls} /> Seulement ce qui demande un humain</label>
+		</div>
 	</div>
+	{#if liste}
+		<button class="fermer-liste" onclick={() => (liste = false)} aria-label="Fermer la liste">✕</button>
+	{/if}
 
 	<Legende />
+	<Menu bind:menu />
 </div>
 
 <style>
@@ -154,6 +224,9 @@
 	.liste .calque {
 		visibility: visible;
 	}
+	.noeud.eteint {
+		opacity: 0.25;
+	}
 	.relier .noeud {
 		cursor: crosshair;
 	}
@@ -170,13 +243,13 @@
 		border: 0;
 		border-radius: 50%;
 		background: none;
-		color: var(--creme);
+		color: var(--encre);
 		cursor: pointer;
 		pointer-events: auto;
 	}
 	.noeud:focus-visible,
 	.premier {
-		outline: 2px solid var(--creme);
+		outline: 2px solid var(--encre);
 		outline-offset: 2px;
 	}
 	.premier {
@@ -208,7 +281,7 @@
 	}
 	.etiquette em {
 		font-style: normal;
-		color: color-mix(in srgb, var(--creme) 70%, var(--fond));
+		color: color-mix(in srgb, var(--encre) 70%, var(--fond));
 	}
 	.noeud:hover .etiquette,
 	.noeud:focus-visible .etiquette,
@@ -266,36 +339,80 @@
 		padding: 0.3rem 0.65rem;
 		border: 1px solid var(--surface-2);
 		background: var(--surface);
-		color: var(--creme);
+		color: var(--encre);
 		font: 600 0.72rem var(--police-texte);
 		letter-spacing: 0.06em;
 		text-transform: uppercase;
 		cursor: pointer;
 	}
 	.outils button:hover:not(:disabled) {
-		border-color: color-mix(in srgb, var(--jaune) 50%, var(--surface-2));
+		border-color: color-mix(in srgb, var(--accord) 50%, var(--surface-2));
 	}
 	.outils button[aria-pressed='true'] {
-		border-color: var(--jaune);
-		color: var(--jaune);
+		border-color: var(--accord);
+		color: var(--accord);
 	}
 	.outils button:disabled {
 		opacity: 0.4;
 		cursor: default;
 	}
+	.outils .affichage {
+		display: grid;
+		place-items: center;
+		padding: 0 0.5rem;
+		anchor-name: --affichage;
+	}
+	.affichage svg {
+		width: 1rem;
+		height: 1rem;
+		fill: currentColor;
+	}
+	/* Small and out of the way: the halo and the outline are optional looks, not part of the reading. */
+	.options {
+		position-anchor: --affichage;
+		inset: anchor(bottom) anchor(right) auto auto;
+		margin: 0.3rem 0 0;
+		padding: 0.5rem 0.7rem;
+		border: 1px solid var(--surface-2);
+		background: var(--surface);
+		color: var(--encre);
+		font: 400 0.75rem var(--police-texte);
+	}
+	.options label {
+		display: flex;
+		align-items: center;
+		gap: 0.45rem;
+		padding: 0.25rem 0;
+		cursor: pointer;
+	}
+	.fermer-liste {
+		position: absolute;
+		top: 3.2rem;
+		right: 0.6rem;
+		z-index: 2;
+		width: 2.25rem;
+		height: 2.25rem;
+		border: 1px solid var(--surface-2);
+		background: var(--surface);
+		color: var(--encre);
+		font-size: 1rem;
+		cursor: pointer;
+	}
+	.fermer-liste:hover {
+		border-color: var(--accord);
+	}
 
 	/* One line at the top centre: the scan count, or what link mode expects next. */
+	/* Top left: the tools take the top right. */
 	.consigne {
 		position: absolute;
 		top: 0.6rem;
-		left: 50%;
-		translate: -50% 0;
+		left: 0.9rem;
+		max-width: calc(100% - 30rem);
 		margin: 0;
 		font: 600 0.8rem var(--police-texte);
 		letter-spacing: 0.06em;
 		text-transform: uppercase;
-		text-align: center;
-		white-space: nowrap;
 		pointer-events: none;
 	}
 	.consigne span {
@@ -307,7 +424,7 @@
 		opacity: 0.7;
 	}
 	.consigne strong {
-		color: var(--rouge);
+		color: var(--conflit);
 		font: 800 1.5rem var(--police-titre);
 	}
 	.erreur {
@@ -315,15 +432,14 @@
 		inset: auto 0.8rem 3rem;
 		margin: 0;
 		padding: 0.5rem 0.7rem;
-		border: 1px solid var(--rouge);
+		border: 1px solid var(--conflit);
 		background: var(--surface);
 	}
 
 	@media (max-width: 760px) {
 		.consigne {
 			top: 3rem;
-			white-space: normal;
-			width: calc(100% - 1.6rem);
+			max-width: calc(100% - 1.8rem);
 		}
 	}
 </style>

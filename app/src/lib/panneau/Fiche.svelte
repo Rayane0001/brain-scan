@@ -2,6 +2,7 @@
 	import { enConflit } from '@brainscan/moteur/moteur.ts';
 	import Marque from './Marque.svelte';
 	import Reparer from './Reparer.svelte';
+	import Responsable from './Responsable.svelte';
 	import type { Session } from './session.svelte.ts';
 
 	// Decide: what each page says about one fact, one column per value, then the repair.
@@ -19,28 +20,51 @@
 			: []
 	);
 
-	function citer(texte: string, citation: string) {
-		const i = texte.indexOf(citation);
-		return i < 0 ? [texte, '', ''] : [texte.slice(0, i), citation, texte.slice(i + citation.length)];
-	}
+	// A choice is confirmed before it applies, like an approval step: the value, what it will cost, an optional reason.
+	let choix = $state<{ fait: string; valeur: string } | null>(null);
+	let note = $state('');
+	// A rule that changed on a date is not an error: Rappel then sorts earlier answers as correct at the time.
 	let changement = $state(false);
 	let effetLe = $state('');
 	let precedente = $state('');
+	const enAttente = $derived(fait && choix?.fait === fait.id ? choix.valeur : null);
+	const decision = $derived(fait ? session.journal.findLast((d) => !('noeud' in d) && d.fait === fait.id) : undefined);
 
-	function decider(id: string, valeur: string) {
-		session.trancher(id, valeur, undefined, {
+	function valider(faitId: string, valeur: string) {
+		void session.trancher(faitId, valeur, 'visiteur', note, {
 			nature: changement ? 'changement' : 'correction',
 			effetLe: changement ? effetLe || null : null,
 			valeurPrecedente: changement ? precedente || null : null,
 			exceptions: []
 		});
+		// A refused choice (no date for a rule change) stays open, with its reason on screen.
+		if (session.faitChoisi?.verite !== valeur) return;
+		choix = null;
+		note = '';
+		changement = false;
+		effetLe = '';
+		precedente = '';
+	}
+
+	// A real page section can run for pages: show the quote with a little context, the full text is one click away.
+	const CONTEXTE = 160;
+	function citer(texte: string, citation: string) {
+		const i = texte.indexOf(citation);
+		if (i < 0) return [texte, '', ''];
+		const avant = texte.slice(0, i);
+		const apres = texte.slice(i + citation.length);
+		return [
+			avant.length > CONTEXTE ? `… ${avant.slice(-CONTEXTE).replace(/^\S*\s/, '')}` : avant,
+			citation,
+			apres.length > CONTEXTE ? `${apres.slice(0, CONTEXTE).replace(/\s\S*$/, '')} …` : apres
+		];
 	}
 </script>
 
 {#if fait}
 	{@const conflit = enConflit(fait)}
 	{@const etat = session.etats[fait.id]}
-	<section aria-labelledby="titre-fait">
+	<section id="fiche" aria-labelledby="titre-fait">
 		<div class="tete">
 			<h2 id="titre-fait">{fait.sujet}</h2>
 			<button class="discret fermer" onclick={() => session.selectionner(null)}>Fermer</button>
@@ -48,38 +72,69 @@
 
 		<p class="statut">
 			{#if conflit}
-				<strong class="conflit"><Marque etat="conflit" /> À trancher</strong>
-				{fait.enonces.length} pages, {versions.length} valeurs. L'assistant ne répond pas sur ce point tant que personne
-				n'a tranché.
+				<strong class="conflit"><Marque etat="conflit" /> Valeur à choisir</strong>
+				{fait.enonces.length} pages, {versions.length} valeurs différentes.
 			{:else if fait.verite !== null}
 				{#if etat === 'desynchronise'}
 					<strong class="desynchronise"><Marque etat="desynchronise" /> À réparer</strong>
 				{:else}
 					<strong class="accorde"><Marque etat="accorde" /> Accordé</strong>
 				{/if}
-				Valeur en vigueur : <b>{fait.verite} {fait.unite}</b>, tranchée par {fait.tranche_par}.
+				Valeur en vigueur : <b>{fait.verite} {fait.unite}</b>, choisie par {fait.tranche_par === 'visiteur'
+					? 'vous'
+					: fait.tranche_par}{#if decision?.type === 'choix'}
+					le <time datetime={decision.date}>{new Date(decision.date).toLocaleString('fr-FR', { dateStyle: 'short', timeStyle: 'short' })}</time
+					>{/if}.
+				{#if decision?.type === 'choix' && decision.note}<q class="note">{decision.note}</q>{/if}
+				<button class="discret" onclick={() => session.rouvrir(fait.id)}>Revenir sur ce choix</button>
 			{:else}
 				<strong class="accorde"><Marque etat="accorde" /> Accordé</strong>
 				{fait.enonces.length > 1 ? `Les ${fait.enonces.length} pages disent la même chose.` : 'Une seule page en parle.'}
 			{/if}
 		</p>
 
-		<details class="decision">
-			<summary>Options de décision</summary>
-			<label><input type="checkbox" bind:checked={changement} /> Changement de règle</label>
-			{#if changement}
-				<label>À partir du <input type="date" bind:value={effetLe} /></label>
-				<label>
-					Valeur précédente attestée
-					<select bind:value={precedente}>
-						<option value="">Non établie</option>
-						{#each [...new Set(fait.enonces.map((e) => e.valeur))] as valeur (valeur)}
-							<option value={valeur}>{valeur} {fait.unite}</option>
-						{/each}
-					</select>
-				</label>
-			{/if}
-		</details>
+		<Responsable {session} {fait} />
+		{#if conflit && enAttente !== null}
+			{@const pages = fait.enonces.filter((e) => e.valeur !== enAttente).length}
+			{@const reponses = session.recus.filter((r) => r.fait === fait.id && r.valeur_donnee !== enAttente).length}
+			<form
+				class="confirmer"
+				aria-label="Confirmer le choix"
+				onsubmit={(e) => {
+					e.preventDefault();
+					valider(fait.id, enAttente);
+				}}
+			>
+				<p><b>Retenir {enAttente} {fait.unite} comme valeur en vigueur ?</b></p>
+				<p class="trace">
+					{pages} page{pages > 1 ? 's' : ''} à corriger{#if reponses}, {reponses} réponse{reponses > 1 ? 's' : ''} déjà donnée{reponses > 1
+							? 's'
+							: ''} à rectifier{/if}. Le choix reste dans le journal et peut être annulé.
+				</p>
+				<label>Motif (facultatif) <input bind:value={note} maxlength="200" placeholder="ex. note de service du 12 mars" /></label>
+				<details class="decision">
+					<summary>Options de décision</summary>
+					<label><input type="checkbox" bind:checked={changement} /> Changement de règle</label>
+					{#if changement}
+						<label>À partir du <input type="date" bind:value={effetLe} /></label>
+						<label>
+							Valeur précédente attestée
+							<select bind:value={precedente}>
+								<option value="">Non établie</option>
+								{#each versions as v (v.valeur)}
+									<option value={v.valeur}>{v.valeur} {fait.unite}</option>
+								{/each}
+							</select>
+						</label>
+					{/if}
+				</details>
+				<div class="actions">
+					<button type="submit">Valider le choix</button>
+					<button type="button" class="discret" onclick={() => (choix = null)}>Annuler</button>
+				</div>
+			</form>
+		{/if}
+
 		<div class={['versions', { deux: versions.length === 2 }]}>
 			{#each versions as version (version.valeur)}
 				{@const ecartee = fait.verite !== null && version.valeur !== fait.verite}
@@ -92,9 +147,9 @@
 						<p class="trace">Déjà donnée {version.donnee} fois par une IA</p>
 					{/if}
 					<!-- Before the passages: the choice stays on screen without scrolling, the evidence sits right under it. -->
-					{#if (conflit || fait.verite !== null) && (version.valeur !== fait.verite || changement)}
-						<button onclick={() => decider(fait.id, version.valeur)}>
-							Trancher : {version.valeur} {fait.unite}
+					{#if conflit && enAttente === null}
+						<button onclick={() => (choix = { fait: fait.id, valeur: version.valeur })}>
+							Choisir {version.valeur} {fait.unite}
 						</button>
 					{/if}
 					{#each version.enonces as enonce (enonce.section)}
@@ -102,20 +157,26 @@
 						{@const [avant, cite, apres] = citer(s.texte, enonce.citation)}
 						<figure>
 							<blockquote>{avant}<mark>{cite}</mark>{apres}</blockquote>
-							<figcaption><a href={s.url} target="_blank" rel="noreferrer">{s.page} · {s.titre}</a></figcaption>
+							<figcaption>
+								<a href={s.url} target="_blank" rel="noreferrer">{s.page} · {s.titre}</a>
+								<!-- Whose page it is: the owner's page is the one to trust when two disagree. -->
+								<small>{session.equipe(s.id) ?? 'sans responsable connu'}</small>
+							</figcaption>
 						</figure>
 					{/each}
 				</article>
 			{/each}
 		</div>
 
-		{#if session.incidentChoisi}<Reparer {session} incident={session.incidentChoisi} />{/if}
+		{#if fait.verite !== null && session.incidentChoisi}<Reparer {session} incident={session.incidentChoisi} />{/if}
 	</section>
 {/if}
 
 <style>
-	.decision { margin-bottom: .6rem; }
-	.decision label { display: block; margin: .4rem 0; }
+	.decision label {
+		display: block;
+		margin: 0.4rem 0;
+	}
 	.statut {
 		margin: 0.4rem 0 0.9rem;
 	}
@@ -127,13 +188,13 @@
 		white-space: nowrap;
 	}
 	strong.conflit {
-		color: var(--rouge);
+		color: var(--conflit);
 	}
 	strong.desynchronise {
-		color: var(--orange);
+		color: var(--reparer);
 	}
 	strong.accorde {
-		color: var(--jaune);
+		color: var(--accord);
 	}
 	.versions {
 		display: grid;
@@ -155,10 +216,10 @@
 		min-width: 0;
 		padding: 0.7rem 0.75rem 0.75rem;
 		background: var(--fond);
-		border-top: 4px solid var(--jaune);
+		border-top: 4px solid var(--accord);
 	}
 	article.conflit {
-		border-top-color: var(--rouge);
+		border-top-color: var(--conflit);
 	}
 	article.ecartee {
 		border-top-color: var(--surface-2);
@@ -179,10 +240,40 @@
 		font-size: 0.75rem;
 		letter-spacing: 0.1em;
 		text-transform: uppercase;
-		color: var(--jaune);
+		color: var(--accord);
 	}
 	.ecartee .valeur small {
 		color: inherit;
+	}
+	.confirmer {
+		display: grid;
+		gap: 0.5rem;
+		margin-bottom: 0.9rem;
+		padding: 0.75rem;
+		background: var(--fond);
+		border-left: 4px solid var(--accord);
+	}
+	.confirmer p {
+		margin: 0;
+	}
+	.confirmer label {
+		display: grid;
+		gap: 0.25rem;
+		font-size: 0.85rem;
+	}
+	.actions {
+		display: flex;
+		flex-wrap: wrap;
+		gap: 0.5rem;
+	}
+	.note {
+		display: block;
+		margin: 0.3rem 0;
+		font-style: italic;
+	}
+	.statut .discret {
+		display: block;
+		margin-top: 0.5rem;
 	}
 	figure {
 		margin: 0;
@@ -191,6 +282,10 @@
 		margin-top: 0.3rem;
 		padding-inline-start: 0.7rem;
 		font-size: 0.85rem;
+	}
+	figcaption small {
+		display: block;
+		color: var(--discret);
 	}
 	.ecartee mark {
 		background: var(--discret);
