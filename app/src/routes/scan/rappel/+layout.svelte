@@ -1,9 +1,10 @@
 <script lang="ts">
 	import '#lib/rappel/centre/centre.css';
 	import { afterNavigate } from '$app/navigation';
+	import { persisterSession } from '#lib/panneau/persistance.svelte.ts';
 	import { lireSession } from '#lib/panneau/contexte.ts';
 	import { page } from '$app/state';
-	import { creerBandeau, GENRES, lien } from '#lib/rappel/centre/bandeau.svelte.ts';
+	import { creerBandeau, GENRES, lien, type Bandeau } from '#lib/rappel/centre/bandeau.svelte.ts';
 	import Navigation from '#lib/rappel/centre/Navigation.svelte';
 	import { estAvance, rubrique } from '#lib/rappel/centre/rubriques.ts';
 	import type { LayoutProps } from './$types';
@@ -11,6 +12,7 @@
 	let { data, children }: LayoutProps = $props();
 	const bandeau = creerBandeau();
 	const session = lireSession();
+	const persistance = persisterSession(session, () => true);
 	let menu = $state(false);
 	let ouvrir: HTMLButtonElement;
 	afterNavigate(() => (menu = false));
@@ -19,7 +21,7 @@
 	const ici = $derived(rubrique(page.url.pathname));
 	const incident = $derived(session.incident(page.url.searchParams.get('incident') ?? '') ??
 		(!page.url.searchParams.has('incident') ? session.incidentsActifs.at(-1) : null));
-	const actuel = $derived(bandeau.actuel ?? {
+	const actuel: Bandeau = $derived(bandeau.actuel ?? {
 		genre: avance ? 'simulation' : 'session',
 		source: avance ? 'Scénario synthétique' : data.corpus.nom,
 		incident: avance ? null : incident?.id ?? null,
@@ -58,11 +60,14 @@
 					<div><dt>Incident</dt><dd data-testid="contexte-incident">{actuel.incident}{#if actuel.version !== null} · décision v{actuel.version}{/if}</dd></div>
 				{/if}
 				{#if actuel}
-					<div class="genre {actuel.genre}" data-testid="contexte-genre"><dt class="sr">Nature des données</dt><dd>{GENRES[actuel.genre]}</dd></div>
+					<div class="genre {actuel.genre}"><dt class="sr">Nature des données</dt><dd data-testid="contexte-genre">{GENRES[actuel.genre]}</dd></div>
 				{/if}
 			</dl>
 		</div>
-		<main id="contenu" tabindex="-1">{@render children()}</main>
+		<main id="contenu" tabindex="-1">
+			{#if persistance.message.startsWith('Sauvegarde ignorée')}<p role="status">{persistance.message}</p>{/if}
+			{@render children()}
+		</main>
 	</div>
 </div>
 

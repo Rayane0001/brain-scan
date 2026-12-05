@@ -2,9 +2,11 @@ import { expect, test, type Page } from '@playwright/test';
 
 // The developer lab (now the Control Center's advanced mode) runs the real Rappel functions and the real AI endpoint
 // (injected mode: no provider call).
+const avance = process.env.RAPPEL_LABO === '1';
 const nombre = async (page: Page, id: string) => Number((await page.getByTestId(id).textContent())?.replace(/\s/g, ''));
 
 test('le lab Rappel génère, analyse, passe ses régressions et rejette une sortie hostile', async ({ page }) => {
+	test.skip(!avance, 'Le labo est fermé dans ce build');
 	const errors: string[] = [];
 	page.on('console', (m) => m.type() === 'error' && errors.push(`${m.text()} (${m.location().url})`));
 	page.on('pageerror', (e) => errors.push(e.message));
@@ -47,4 +49,20 @@ test('le lab Rappel génère, analyse, passe ses régressions et rejette une sor
 	await expect(page.getByTestId('ia-resultat')).toContainText('sortie injectée, aucun appel');
 
 	expect(errors).toEqual([]);
+});
+
+test('le flag contrôle les liens et les accès directs au labo', async ({ page, request }) => {
+	await page.goto('/scan/rappel');
+	await expect(page.getByRole('heading', { name: 'Vue d’ensemble' })).toBeVisible();
+	const menu = page.getByRole('button', { name: 'Menu' });
+	if (await menu.isVisible()) await menu.click();
+	await expect(page.getByTestId('mode-avance')).toHaveCount(avance ? 1 : 0);
+
+	for (const chemin of ['scenarios', 'performance', 'confiance', 'ia']) {
+		const r = await request.get(`/scan/rappel/avance/${chemin}`);
+		expect(r.status()).toBe(avance ? 200 : 404);
+	}
+	const ancien = await request.get('/lab/rappel?corpus=nordia', { maxRedirects: 0 });
+	expect(ancien.status()).toBe(avance ? 307 : 404);
+	if (avance) expect(ancien.headers().location).toBe('/scan/rappel/avance/scenarios?corpus=nordia');
 });

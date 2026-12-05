@@ -16,7 +16,7 @@ describe('one decision lifecycle', () => {
 		await session.trancher(FAIT, '28', 'resp-finance', 'note de service');
 		session.toutApprouver(FAIT);
 		const [premier] = incidentsDe(session);
-		const choix = session.journal.at(-1)!;
+		const choix = session.journal.find((e) => e.type === 'choix')!;
 		expect(premier.resolution).toMatchObject({ decision: choix.id, valeur: '28', par: 'resp-finance', decideLe: choix.date });
 		expect(session.registre.journal.find((e) => e.type === 'ouvrir')?.decision).toBe(choix.id);
 		expect(session.approuve.pages).toHaveLength(2);
@@ -178,7 +178,7 @@ describe('the history and the AI', () => {
 		expect(etats(incidentsDe(session)[0])).toContain('approuvee');
 
 		// Undoing the confirmation locks the repairs again.
-		session.annuler(session.journal.at(-1)!.id);
+		session.annuler(session.journal.findLast((e) => e.type === 'confirmation')!.id);
 		expect(session.aConfirmer(FAIT)).toBe(incident.resolution.decision);
 		session.envoyerTout(FAIT);
 		expect(etats(incidentsDe(session)[0])).not.toContain('envoyee_simulee');

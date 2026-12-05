@@ -48,7 +48,7 @@ function derniersIncidents(registre: RegistreRappel): Map<string, Incident> {
 
 function memeCible(a: Correction, b: Correction) {
 	if (a.cible.type === 'page') return b.cible.type === 'page' && a.cible.section === b.cible.section;
-	return b.cible.type === 'personne' && a.cible.destinataire === b.cible.destinataire;
+	return b.cible.type === 'personne' && a.cible.destinataire === b.cible.destinataire && b.cible.recus.every((id) => a.cible.type === 'personne' && a.cible.recus.includes(id));
 }
 
 function precedentEtatApprouve(c: Correction) {
@@ -56,7 +56,7 @@ function precedentEtatApprouve(c: Correction) {
 	return dernier?.type === 'approuver' || dernier?.type === 'approuverTout';
 }
 
-function recueillirApprobations(incidents: Iterable<Incident>): Approbations {
+function recueillirApprobations(incidents: Iterable<Incident>, avecCouverture: boolean): Approbations {
 	const pages = new Set<string>();
 	const personnes = new Set<string>();
 	for (const i of incidents) {
@@ -64,12 +64,13 @@ function recueillirApprobations(incidents: Iterable<Incident>): Approbations {
 		for (const c of Object.values(i.corrections)) {
 			if (c.cible.type === 'page' && c.etat === 'approuvee') pages.add(clePage(i.fait, c.cible.section));
 			if (c.cible.type === 'personne') {
-				if (c.etat === 'envoyee_simulee') {
+				if (c.etat === 'envoyee_simulee' || (!avecCouverture && c.etat === 'approuvee')) {
 					for (const id of c.cible.recus) personnes.add(id);
 				}
 				if (c.etat === 'rejetee' || c.etat === 'envoyee_simulee') traites.add(c.cible.destinataire);
 			}
 		}
+		if (!avecCouverture) continue;
 		for (const { recu, classement } of i.impact.recus) {
 			if (couvert.has(classement) || (
 				(classement === 'incertain' || classement === 'invalide') && traites.has(recu.destinataire)
@@ -102,9 +103,10 @@ export function creerRappel(ctx: ContexteRappel) {
 		const fait = ctx.choisi();
 		return fait ? incidents.get(fait.id) ?? null : null;
 	});
-	const approuve = $derived(recueillirApprobations(incidents.values()));
+	const approuve = $derived(recueillirApprobations(incidents.values(), false));
+	const couverture = $derived(recueillirApprobations(incidents.values(), true));
 	const revues = $derived.by(() => {
-		const recusTraites = new Set(approuve.personnes);
+		const recusTraites = new Set(couverture.personnes);
 		return [...incidents.values()].filter((i) => i.statut === 'ouvert' && (
 			i.impact.recus.some(({ recu, classement }) =>
 				(classement === 'incertain' || classement === 'invalide') && !recusTraites.has(recu.id)
@@ -262,6 +264,7 @@ export function creerRappel(ctx: ContexteRappel) {
 		/** Approvals are read from the incidents: there is no second record of them. */
 		get approuve() { return approuve; },
 		get resultatsVerification() { return incidentChoisi ? verifications[incidentChoisi.id] ?? [] : []; },
+		verification(id: string) { return verifications[id] ?? []; },
 		get aReparer() {
 			return {
 				pages: incidentChoisi?.impact.pages ?? [],
@@ -351,9 +354,10 @@ export function creerRappel(ctx: ContexteRappel) {
 			}
 		},
 		clore(incident: string) { agir({ type: 'clore', incident }); },
-		verifier() {
-			if (!incidentChoisi) return;
-			const { id, resolution } = incidentChoisi;
+		verifier(idIncident?: string) {
+			const cible = idIncident ? [...incidents.values()].find((i) => i.id === idIncident) : incidentChoisi;
+			if (!cible) return;
+			const { id, resolution } = cible;
 			const avant = avants.get(resolution);
 			if (!avant) {
 				ctx.dire('L’instantané avant la décision est indisponible.');
@@ -448,5 +452,5 @@ export function creerRappel(ctx: ContexteRappel) {
 		}
 	};
 
-	return { actions, cycle, revues: () => revues };
+	return { actions, cycle, couverture: () => couverture, revues: () => revues };
 }

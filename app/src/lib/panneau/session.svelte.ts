@@ -208,7 +208,7 @@ export function creerSession(donnees: DonneesCerveau, ia?: IA) {
 		faits.find((f) => f.id === selection) ?? faits.find((f) => f.enonces.some((e) => e.section === selection)) ?? null
 	);
 	const etats = $derived.by(() => {
-		const etats = etatsNoeuds({ noeuds }, faits, recus, rappel.actions.approuve);
+		const etats = etatsNoeuds({ noeuds }, faits, recus, rappel.couverture());
 		// A fact whose receipts still wait for a human review is not repaired yet, whatever the engine's counts say.
 		for (const id of rappel.revues()) if (etats[id] === 'accorde') etats[id] = 'desynchronise';
 		return etats;
@@ -253,7 +253,7 @@ export function creerSession(donnees: DonneesCerveau, ia?: IA) {
 		get faitChoisi() { return faitChoisi; },
 		get noeudChoisi() { return noeuds.find((n) => n.id === selection) ?? null; },
 		get compteurs() {
-			const approuve = rappel.actions.approuve;
+			const approuve = rappel.couverture();
 			const c = etat(faits, recus, approuve);
 			const revues = rappel.revues();
 			const supplement = faits.filter((f) => revues.includes(f.id) && etatFait(f, recus, approuve) === 'accorde').length;

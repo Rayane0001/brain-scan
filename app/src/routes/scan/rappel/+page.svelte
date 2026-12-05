@@ -23,7 +23,7 @@
 {#if dernier}
 	<section class="bloc" aria-labelledby="priorite">
 		<h2 id="priorite">{session.faits.find((f) => f.id === dernier.fait)?.sujet ?? dernier.fait}</h2>
-		<p>{prochaineAction(dernier, cycleIncident(dernier, session.registre, false))}</p>
+		<p>{prochaineAction(dernier, cycleIncident(dernier, session.registre, session.verification(dernier.id).some((v) => v.ok) && session.verification(dernier.id).every((v) => v.ok)))}</p>
 		<a class="bouton" href={lien('/scan/rappel/incidents', page.url, { incident: dernier.id })}>Ouvrir l’incident</a>
 	</section>
 {:else}

@@ -2,6 +2,8 @@
 	import { page } from '$app/state';
 	import type { Incident } from '@brainscan/moteur/rappel/index.ts';
 	import type { Session } from '#lib/panneau/session.svelte.ts';
+	import { CorrectifDocument, RapportIncident } from '#lib/rappel/ia/index.ts';
+	import Tiroir from './kit/Tiroir.svelte';
 	import CorrectionRappel from '#lib/rappel/CorrectionRappel.svelte';
 	import { lien } from './bandeau.svelte.ts';
 	import { cycleIncident, ETAPES, prochaineAction } from './cycle.ts';
@@ -16,8 +18,12 @@
 	const ouvert = $derived(actif && incident.statut === 'ouvert');
 	const aConfirmer = $derived(ouvert && session.aConfirmer(incident.fait));
 	const corrections = $derived(Object.values(incident.corrections));
-	const verification = $derived(session.incidentChoisi?.id === incident.id ? session.resultatsVerification : []);
+	const verification = $derived(session.verification(incident.id));
 	const cycle = $derived(cycleIncident(incident, session.registre, verification.length > 0 && verification.every((v) => v.ok)));
+	let preuve = $state('');
+	let preuveOuverte = $state(false);
+	const source = $derived(session.donnees.sections.find((s) => `section:${s.id}` === preuve));
+	const recu = $derived(incident.impact.recus.find((r) => `recu:${r.recu.id}` === preuve));
 	let confirmation = $state<'approuver' | 'envoyer' | 'clore' | null>(null);
 	const actions = {
 		approuver: { titre: 'Approuver les corrections proposées', note: 'Les textes approuvés restent à transmettre ou à reporter dans leur document.', faire: () => session.toutApprouver(incident.fait) },
@@ -51,7 +57,7 @@
 			<button disabled={!corrections.some((c) => c.etat === 'approuvee' && c.cible.type === 'personne')} onclick={() => confirmation = 'envoyer'}>Simuler les envois</button>
 			<button disabled={!cycle.faites[6]} onclick={() => confirmation = 'clore'}>Clore le rappel</button>
 		{/if}
-		{#if actif}<button class="discret" onclick={() => { session.selectionner(incident.fait); session.verifier(); }}>Vérifier l’assistant</button>{/if}
+		{#if actif}<button class="discret" onclick={() => session.verifier(incident.id)}>Vérifier l’assistant</button>{/if}
 	</div>
 	{#if verification.length}
 		<ul aria-label="Résultats de vérification">
@@ -62,14 +68,30 @@
 	{/if}
 	<Liste items={corrections} nom="corrections" cle={(c) => c.id} texte={cibleCorrection}>
 		{#snippet ligne(c)}
+			{@const section = c.cible.type === 'page' ? session.donnees.sections.find((s) => c.cible.type === 'page' && s.id === c.cible.section) : null}
 			<div class="correction">
-				{@const section = c.cible.type === 'page' ? session.donnees.sections.find((s) => c.cible.type === 'page' && s.id === c.cible.section) : null}
 				{#if section}<a href={section.url}>{section.titre}</a>{:else}<strong>{cibleCorrection(c)}</strong>{/if}
 				<CorrectionRappel {session} correction={c} faitId={incident.fait} lectureSeule={!ouvert || !!aConfirmer} />
+				{#if section}
+					<details>
+						<summary>Voir le diff du document</summary>
+						<CorrectifDocument {incident} donnees={session.donnees} section={section.id} />
+					</details>
+				{/if}
 			</div>
 		{/snippet}
 	</Liste>
 </section>
+<section class="bloc" aria-label="Rapport d’incident">
+	<RapportIncident {incident} donnees={session.donnees} recus={incident.impact.recus.map((r) => r.recu)}
+		onpreuve={(ref) => { preuve = ref; preuveOuverte = true; }} />
+</section>
+<Tiroir bind:ouvert={preuveOuverte} titre="Preuve du rapport">
+	{#if source}<a href={source.url}>{source.page} · {source.titre}</a>
+	{:else if recu}<p>{recu.preuve}</p>
+	{:else}<p>{preuve}</p><a href={lien('/scan/rappel/impact', page.url, { incident: incident.id })}>Voir l’impact</a>{/if}
+</Tiroir>
+
 {#if fin}
 	<Confirmer ouvert titre={fin.titre} action="Confirmer" onfermer={() => confirmation = null} onconfirmer={fin.faire}><p>{fin.note}</p></Confirmer>
 {/if}

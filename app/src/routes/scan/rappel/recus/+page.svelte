@@ -2,6 +2,8 @@
 	import { page } from '$app/state';
 	import type { Classement, RecuTrace } from '@brainscan/moteur/rappel/index.ts';
 	import { lireSession } from '#lib/panneau/contexte.ts';
+	import { ExplorateurRecus } from '#lib/rappel/exploration/index.ts';
+	import { sourceSession } from '#lib/rappel/centre/source.ts';
 	import { incidentDe } from '#lib/rappel/centre/choix.ts';
 	import ChoixIncident from '#lib/rappel/centre/ChoixIncident.svelte';
 	import Badge from '#lib/rappel/centre/kit/Badge.svelte';
@@ -12,7 +14,8 @@
 	type Ligne = { recu: RecuTrace; classement?: Classement; preuve?: string };
 	const session = lireSession();
 	const incident = $derived(incidentDe(session, page.url));
-	const lignes: Ligne[] = $derived(incident?.impact.recus ?? session.recus.map((recu) => ({ recu })));
+	const lignes: Ligne[] = $derived(session.recus.map((recu) => ({ recu })));
+	const source = $derived(sourceSession(session));
 	const origine = { session: 'Réponse de la session', synthetique: 'Reçu synthétique', importe: 'Reçu importé' };
 	let preuve = $state<Ligne | null>(null);
 	let ouvert = $state(false);
@@ -24,6 +27,9 @@
 {#if !incident && page.url.searchParams.has('incident') && page.url.searchParams.get('incident') !== 'tous'}
 	<p role="status">Incident absent de cette session. Reçus de la session affichés.</p>
 {/if}
+{#if incident}
+	{#key incident.id}<ExplorateurRecus {source} incident={incident.id} />{/key}
+{:else}
 {#key page.url.search}
 	<Liste items={lignes} nom="reçus" {cle} filtre={page.url.searchParams.get('classement') ?? ''}
 		texte={({ recu }) => [recu.id, recu.question, recu.destinataire, recu.via, recu.valeur_donnee].join(' ')}
@@ -40,6 +46,7 @@
 		{/snippet}
 	</Liste>
 {/key}
+{/if}
 <Tiroir bind:ouvert titre={preuve ? `Reçu ${preuve.recu.id}` : 'Preuve du reçu'}>
 	{#if preuve}
 		{@const recu = preuve.recu}

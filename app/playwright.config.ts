@@ -3,6 +3,7 @@ import { defineConfig, devices } from '@playwright/test';
 // Sibling worktrees run their suites side by side: each can take its own port, and a server already listening
 // is never reused, since it may be another worktree's build. A busy port fails the run instead of testing the wrong code.
 const port = Number(process.env.E2E_PORT ?? 4173);
+const labo = process.env.RAPPEL_LABO === '1' ? '1' : '0';
 
 export default defineConfig({
 	testMatch: '**/*.e2e.ts',
@@ -12,7 +13,7 @@ export default defineConfig({
 	forbidOnly: !!process.env.CI,
 	reporter: process.env.CI ? 'github' : 'list',
 	// Tests hit the built Worker in local wrangler, the same code that ships to Cloudflare.
-	webServer: { command: 'npm run build && npm run preview', port, reuseExistingServer: false },
+	webServer: { command: `npm run build && npm run preview -- --var RAPPEL_LABO:${labo}`, port, reuseExistingServer: false },
 	// CI uses the runner's preinstalled Chrome instead of downloading Chromium.
 	use: {
 		baseURL: `http://localhost:${port}`,

@@ -1,31 +1,14 @@
 <script lang="ts">
-	import { onMount } from 'svelte';
-	import { cle, ecrire, lire } from './sauvegarde.ts';
+	import { persisterSession } from './persistance.svelte.ts';
+	import { ecrire, lire } from './sauvegarde.ts';
 	import type { Session } from './session.svelte.ts';
 
 	// The visitor's work survives a reload (browser storage) and travels as a file (export, import).
 	let { session, persister }: { session: Session; persister: boolean } = $props();
 
 	let message = $state('');
-	let pret = $state(false);
-
-	onMount(() => {
-		const texte = persister ? localStorage.getItem(cle(session.donnees)) : null;
-		if (texte) {
-			try {
-				session.restaurer(lire(texte, session.donnees));
-				message = 'Travail précédent restauré.';
-			} catch (e) {
-				message = `Sauvegarde ignorée : ${(e as Error).message}`;
-			}
-		}
-		pret = true;
-	});
-
-	$effect(() => {
-		const texte = ecrire(session.instantane, session.donnees);
-		if (persister && pret) localStorage.setItem(cle(session.donnees), texte);
-	});
+	// svelte-ignore state_referenced_locally (the scan layout keys the panel on the session)
+	const persistance = persisterSession(session, () => persister);
 
 	function exporter() {
 		const lien = document.createElement('a');
@@ -51,7 +34,7 @@
 <div class="sauvegarde">
 	<button class="discret" onclick={exporter}>Exporter</button>
 	<label class="bouton discret">Importer<input type="file" accept="application/json,.json" onchange={importer} /></label>
-	{#if message}<p class="trace" role="status">{message}</p>{/if}
+	{#if message || persistance.message}<p class="trace" role="status">{message || persistance.message}</p>{/if}
 </div>
 
 <style>
