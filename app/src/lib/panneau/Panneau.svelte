@@ -6,6 +6,7 @@
 	import Envois from './Envois.svelte';
 	import Faits from './Faits.svelte';
 	import Fiche from './Fiche.svelte';
+	import Journal from './Journal.svelte';
 	import Marque from './Marque.svelte';
 	import Noeud from './Noeud.svelte';
 	import type { Session } from './session.svelte.ts';
@@ -47,6 +48,7 @@
 	{#if session.faitChoisi}<Fiche {session} />{/if}
 	{#if session.noeudChoisi}<Noeud {session} />{/if}
 	{#if !session.faitChoisi}<Faits {session} />{/if}
+	{#if session.journal.length}<Journal {session} />{/if}
 	{#if session.envois.length}<Envois {session} />{/if}
 
 	<footer>

@@ -24,7 +24,11 @@ test('demo path runs with zero console or uncaught errors', async ({ page }) => 
 	// Decide: a human picks the true value.
 	await page.getByRole('button', { name: /Plafond repas en déplacement/ }).click();
 	await page.getByRole('button', { name: 'Choisir 28 €' }).click();
+	await expect(compteurs).toContainText('5 en conflit');
+	await page.getByLabel('Motif (facultatif)').fill('note de service');
+	await page.getByRole('button', { name: 'Valider le choix' }).click();
 	await expect(compteurs).toContainText('4 en conflit');
+	await expect(page.getByRole('region', { name: /Décisions/ })).toContainText('note de service');
 	await expect(compteurs).toContainText('1 à réparer');
 
 	// Repair: pages and people that still carry the old value.
@@ -142,7 +146,15 @@ test('the list of facts leads through the journey without the brain, from the ke
 	// The sheet says how often an AI already gave each value, then lets a human decide.
 	await expect(page.getByText('Déjà donnée 3 fois par une IA')).toBeVisible();
 	await page.getByRole('button', { name: 'Choisir 28 €' }).click();
+	await page.getByRole('button', { name: 'Valider le choix' }).click();
 	await expect(page.getByRole('heading', { name: 'Réparer · 0 / 5' })).toBeVisible();
+
+	// A choice can be undone: the fact is back in conflict, the journal keeps both lines.
+	await page.getByRole('button', { name: 'Revenir sur ce choix' }).click();
+	await expect(page.getByRole('button', { name: 'Choisir 28 €' })).toBeVisible();
+	await expect(page.getByRole('region', { name: 'Décisions · 2' })).toContainText('Rouvert');
+	await page.getByRole('button', { name: 'Choisir 28 €' }).click();
+	await page.getByRole('button', { name: 'Valider le choix' }).click();
 
 	await page.getByRole('button', { name: 'Fermer' }).click();
 	await expect(faits.getByRole('button', { name: /Plafond repas en déplacement/ })).toContainText('à réparer');

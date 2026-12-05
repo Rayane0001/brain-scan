@@ -68,6 +68,26 @@ describe('repair', () => {
 	});
 });
 
+describe('decisions', () => {
+	it('records each choice in the journal and can reopen it, dropping its approvals', () => {
+		const session = creerSession(donnees);
+		session.trancher('F-plafond-repas', '28', 'resp-finance', ' note de service ');
+		session.toutApprouver('F-plafond-repas');
+		expect(session.journal).toMatchObject([
+			{ type: 'choix', fait: 'F-plafond-repas', valeur: '28', ecartees: ['20'], par: 'resp-finance', note: 'note de service' }
+		]);
+
+		session.rouvrir('F-plafond-repas');
+		expect(session.faitChoisi).toMatchObject({ verite: null, tranche_par: null });
+		expect(session.compteurs).toMatchObject({ enConflit: 5, desynchronises: 0 });
+		expect(session.journal.at(-1)).toMatchObject({ type: 'reouverture', valeur: '28' });
+
+		session.trancher('F-plafond-repas', '28');
+		expect(session.compteurs).toMatchObject({ desynchronises: 1 });
+		expect(() => session.rouvrir('F-teletravail')).toThrow();
+	});
+});
+
 describe('nodes and links', () => {
 	it('validates and removes a proposed link, but never a link read from the documents', () => {
 		const session = creerSession(donnees);
