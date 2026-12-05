@@ -1,18 +1,22 @@
 <script lang="ts">
 	import { onMount } from 'svelte';
-	import type { Session } from './session.svelte.ts';
+	import { TEMPS } from './guide.ts';
 	import { parcours } from './parcours.svelte.ts';
+	import type { Session } from './session.svelte.ts';
 
 	// Demo mode: the whole journey from the arrow keys, a caption per step. Made for a pitch without sound.
+	// It plays on the published brain and hands back, when it ends, the brain as the visitor had it.
 	let { session, onquitter }: { session: Session; onquitter: () => void } = $props();
 
 	// svelte-ignore state_referenced_locally (the script is written once, from the data as published)
 	const journee = parcours(session);
-	const { etapes, aller } = journee;
+	const { etapes } = journee;
 	const i = $derived(journee.i);
-	const TEMPS = ['Voir', 'Trancher', 'Réparer'];
 	const dernier = $derived(i === etapes.length - 1);
 
+	// The last step asked for: the visitor's brain comes back only once it has finished playing.
+	let fin = Promise.resolve();
+	const aller = (n: number) => (fin = journee.aller(n));
 	const suivant = () => aller(dernier ? 0 : i + 1);
 	const precedent = () => i > 0 && aller(i - 1);
 
@@ -31,13 +35,15 @@
 	}
 
 	onMount(() => {
+		const avant = session.instantane;
 		aller(0);
+		return () => void fin.then(() => session.restaurer(avant));
 	});
 </script>
 
 <svelte:window onkeydown={touche} />
 
-<div class="demo ui" role="region" aria-label="Mode démo">
+<div class="encart ui" role="region" aria-label="Mode démo">
 	<p class="temps">
 		{#each TEMPS as temps (temps)}
 			<span aria-current={temps === etapes[i].temps ? 'step' : undefined}>{temps}</span>
@@ -46,23 +52,22 @@
 	</p>
 	<p class="texte" aria-live="polite">{etapes[i].texte}</p>
 	<div class="actions">
-		<button onclick={suivant}>{dernier ? 'Recommencer' : 'Suivant'} <kbd>→</kbd></button>
+		{#if dernier}
+			<!-- Watching is not doing: the tour ends by handing the brain over. -->
+			<button onclick={onquitter}>À vous d'essayer</button>
+		{:else}
+			<button onclick={suivant}>Suivant <kbd>→</kbd></button>
+		{/if}
 		<button class="discret" disabled={i === 0} onclick={precedent}>Précédent <kbd>←</kbd></button>
-		<button class="discret quitter" onclick={onquitter}>Quitter <kbd>Échap</kbd></button>
+		{#if dernier}
+			<button class="discret quitter" onclick={suivant}>Recommencer <kbd>→</kbd></button>
+		{:else}
+			<button class="discret quitter" onclick={onquitter}>Quitter <kbd>Échap</kbd></button>
+		{/if}
 	</div>
 </div>
 
 <style>
-	.demo {
-		position: absolute;
-		inset: auto 1rem 1rem;
-		max-width: 44rem;
-		margin: 0 auto;
-		padding: 0.8rem 1.1rem 1rem;
-		background: var(--fond);
-		border-top: 4px solid var(--jaune);
-		box-shadow: 0 0 0 1px var(--surface-2);
-	}
 	.temps {
 		display: flex;
 		gap: 1.1rem;
@@ -73,12 +78,12 @@
 		color: var(--discret);
 	}
 	.temps [aria-current] {
-		color: var(--jaune);
+		color: var(--accord);
 	}
 	.compte {
 		margin-left: auto;
 		letter-spacing: 0.04em;
-		color: var(--creme);
+		color: var(--encre);
 	}
 	.texte {
 		margin: 0.45rem 0 0.8rem;
@@ -95,10 +100,6 @@
 		margin-left: auto;
 	}
 	@media (max-width: 760px) {
-		.demo {
-			inset: auto 0.5rem 0.5rem;
-			padding: 0.6rem 0.75rem 0.7rem;
-		}
 		.texte {
 			margin: 0.3rem 0 0.55rem;
 			font-size: 0.95rem;

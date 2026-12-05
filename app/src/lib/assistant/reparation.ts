@@ -4,21 +4,31 @@ import type { Enonce, Fait, Recu, Section } from '@brainscan/moteur/types.ts';
 // What a repair looks like in words. Pure text work on values the engine already decided:
 // nothing here chooses a value.
 
-const echappe = (texte: string) => texte.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+const lettreOuChiffre = /^[\p{L}\p{N}]$/u;
 
-/** Matches `valeur` standing alone: "20" is not found inside "2026" or "120". */
-const seule = (valeur: string) => new RegExp(`(?<![\\p{L}\\p{N}])${echappe(valeur)}(?![\\p{L}\\p{N}])`, 'u');
+/** Where `valeur` first stands alone (-1 if never): "20" is not found inside "2026" or "120". No regex built from the value. */
+function seule(texte: string, valeur: string): number {
+	for (let i = texte.indexOf(valeur); i >= 0 && i < texte.length; i = texte.indexOf(valeur, i + 1)) {
+		const fin = i + valeur.length;
+		// Two code units on each side, then whole code points: a letter outside the BMP is a surrogate pair.
+		const avant = [...texte.slice(Math.max(0, i - 2), i)].at(-1) ?? '';
+		const apres = [...texte.slice(fin, fin + 2)][0] ?? '';
+		if (!lettreOuChiffre.test(avant) && !lettreOuChiffre.test(apres)) return i;
+	}
+	return -1;
+}
 
-export const contient = (texte: string, valeur: string) => seule(valeur).test(texte);
+export const contient = (texte: string, valeur: string) => seule(texte, valeur) >= 0;
 
 /** The text cut around the first standalone `valeur`, to show it on screen. Not found: everything is "before". */
 export function couper(texte: string, valeur: string): [avant: string, trouve: string, apres: string] {
-	const i = texte.search(seule(valeur));
+	const i = seule(texte, valeur);
 	return i < 0 ? [texte, '', ''] : [texte.slice(0, i), valeur, texte.slice(i + valeur.length)];
 }
 
 function remplacerValeur(texte: string, enonce: Enonce, verite: string): string {
-	return texte.replace(enonce.citation, () => enonce.citation.replace(seule(enonce.valeur), () => verite));
+	const [avant, trouve, apres] = couper(enonce.citation, enonce.valeur);
+	return texte.replace(enonce.citation, () => (trouve ? avant + verite + apres : enonce.citation));
 }
 
 /** The mechanical fix: the same passage, with the stated value swapped for the decided one. */
@@ -32,6 +42,16 @@ export function correctionValide(texte: string, enonce: Enonce, verite: string, 
 	const avant = jetonsNumeriques(attendu).sort();
 	const apres = jetonsNumeriques(texte).sort();
 	return avant.length === apres.length && avant.every((jeton, i) => jeton === apres[i]);
+}
+
+/** The note for the teams that own a fact's pages: choose between the values, or check the one that was flagged. A fixed template. */
+export function messageResponsable(fait: Fait, signalee: string | null, sources: Section[]): string {
+	const pages = fait.enonces
+		.map((e) => `${sources.find((s) => s.id === e.section)?.page ?? e.section} : ${e.valeur} ${fait.unite}`)
+		.join(' ; ');
+	return signalee === null
+		? `« ${fait.sujet} » : vos pages ne disent pas la même chose (${pages}). Tant que personne n'a choisi, l'assistant et les IA branchées refusent de répondre sur ce point. Merci de choisir la valeur en vigueur.`
+		: `« ${fait.sujet} » : la réponse « ${signalee} ${fait.unite} » a été signalée comme fausse par une personne qui l'a reçue (${pages}). Merci de la confirmer, ou de corriger la page.`;
 }
 
 /** An ISO day as people here write it. Built from the text: a Date object would shift the day in some time zones. */

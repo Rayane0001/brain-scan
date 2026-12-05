@@ -1,7 +1,10 @@
 // Shared contract between the three workstreams (brain, data/engine, panel/API).
 // Changing a type here changes everyone's code: do it in its own PR, reviewed by all three.
 
-export type TypeNoeud = 'fait' | 'section' | 'equipe' | 'outil' | 'processus';
+export type TypeNoeud = 'fait' | 'section' | 'equipe' | 'outil' | 'processus' | 'role' | 'marche' | 'produit';
+
+/** Nodes read from the documents: they change by re-importing them, never by hand. */
+export const DES_DOCUMENTS: TypeNoeud[] = ['fait', 'section'];
 
 /** A node of the brain. A fact node has the fact's id; a section node has the section's id. */
 export type Noeud = {
@@ -16,8 +19,8 @@ export type Noeud = {
 
 export type TypeLien = 'enonce' | 'depend' | 'appartient';
 
-/** `valide: false` = proposed by the AI, not yet approved by a human. */
-export type Lien = { source: string; cible: string; type: TypeLien; valide: boolean };
+/** `valide: false` = proposed (by the AI or the search), not yet approved by a human; `raison` says why. */
+export type Lien = { source: string; cible: string; type: TypeLien; valide: boolean; raison?: string };
 
 export type Section = {
 	id: string;
@@ -61,6 +64,8 @@ export type Vue = { id: string; nom: string; domaines: string[]; publique: boole
 export type DonneesCerveau = {
 	/** true when the corpus is invented; shown on screen. */
 	fictif: boolean;
+	/** Where a real corpus comes from, shown on screen with its licence. */
+	source?: { nom: string; url: string; licence: string };
 	noeuds: Noeud[];
 	liens: Lien[];
 	sections: Section[];
@@ -100,4 +105,9 @@ export type PropsCerveau = {
 	onselect: (id: string) => void;
 	/** Asked when the user links two nodes by hand. */
 	onlien?: (source: string, cible: string) => void;
+	/** What the right-click menu offers on a node or a link, after the brain's own entries (open, link, isolate). */
+	actions?: (cible: CibleMenu) => ActionMenu[];
 };
+
+export type CibleMenu = { noeud: string } | { source: string; cible: string };
+export type ActionMenu = { libelle: string; action: () => void };

@@ -1,5 +1,5 @@
 import { error, json } from '@sveltejs/kit';
-import { donnees } from '@brainscan/moteur/donnees.ts';
+import { cerveau } from '@brainscan/moteur/donnees.ts';
 import { correctionValide } from '#lib/assistant/reparation.ts';
 import { enPanne, ouvrir } from '#lib/server/acces.ts';
 import { corpsJson } from '#lib/server/vues.ts';
@@ -8,7 +8,9 @@ import type { RequestHandler } from './$types';
 
 // The model rewords a passage that still states an old value. Its text is shown only if it passes the check.
 export const POST: RequestHandler = async (event) => {
-	const { fait: faitId, section: sectionId, verite } = await corpsJson(event.request);
+	const { fait: faitId, section: sectionId, verite, corpus } = await corpsJson(event.request);
+	const donnees = cerveau(corpus ?? 'nordia');
+	if (!donnees) error(404, 'Cerveau inconnu.');
 	const fait = donnees.faits.find((f) => f.id === faitId);
 	const enonce = fait?.enonces.find((e) => e.section === sectionId);
 	const section = donnees.sections.find((s) => s.id === sectionId);

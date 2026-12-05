@@ -70,7 +70,7 @@
 		stroke-dasharray: 2 2;
 	}
 	line.parcouru {
-		stroke: var(--influx);
+		stroke: var(--machine);
 		stroke-width: 1.2;
 	}
 	.noeud {
@@ -79,36 +79,36 @@
 	}
 	.corps {
 		fill: var(--surface-2);
-		stroke: var(--creme);
+		stroke: var(--encre);
 		stroke-width: 0.4;
 	}
 	.accorde .corps {
-		fill: var(--jaune);
+		fill: var(--accord);
 	}
 	.desynchronise .corps {
-		fill: var(--orange);
+		fill: var(--reparer);
 		stroke-dasharray: 1.5 1.5;
 		stroke-width: 1;
 	}
 	.conflit .corps {
-		fill: var(--rouge);
+		fill: var(--conflit);
 	}
 	.anneau {
 		fill: none;
-		stroke: var(--rouge);
+		stroke: var(--conflit);
 		stroke-width: 1;
 	}
 	.parcouru .corps {
-		stroke: var(--influx);
+		stroke: var(--machine);
 		stroke-width: 1.5;
 	}
 	.choisi .corps,
 	.noeud:focus-visible .corps {
-		stroke: var(--creme);
+		stroke: var(--encre);
 		stroke-width: 2;
 	}
 	text {
-		fill: var(--creme);
+		fill: var(--encre);
 		font-size: 5px;
 		text-anchor: middle;
 		pointer-events: none;
