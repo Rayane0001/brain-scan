@@ -1,5 +1,5 @@
 export type * from './types.ts';
-export { creerRecu, validerRecu, indexerRecus, versTrace } from './provenance.ts';
+export { creerRecu, validerRecu, indexerRecus, versTrace, LIMITES_RECU } from './provenance.ts';
 export { analyserImpact } from './impact.ts';
 export { contexteCorrection, validerProposition, rendre, secours } from './correction.ts';
 export { appliquer, peutRediger, progression } from './workflow.ts';

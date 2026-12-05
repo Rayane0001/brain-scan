@@ -3,10 +3,11 @@ import type { DonneesCerveau, Recu, Section } from '../types.ts';
 import type { EntreeRecu, IndexRecus, Origine, RecuTrace } from './types.ts';
 
 const origines = new Set<unknown>(['session', 'synthetique', 'importe']);
-const limites = Object.entries({
+export const LIMITES_RECU = Object.freeze({
 	id: 512, question: 4096, fait: 256, valeur_donnee: 1024, section: 256, destinataire: 256,
 	date: 29, via: 256, origine: 11, commit: 256
 } satisfies Record<keyof RecuTrace, number>);
+const limites = Object.entries(LIMITES_RECU);
 const clesInterdites = ['__proto__', 'constructor', 'prototype'];
 type Corpus = Pick<DonneesCerveau, 'faits' | 'sections'>;
 

@@ -167,3 +167,13 @@ test('une correction éligible peut être rédigée à nouveau après revue', as
 	await cible.getByRole('button', { name: 'Approuver', exact: true }).click();
 	await expect(cible.getByRole('button', { name: 'Envoyer (simulé)' })).toBeVisible();
 });
+
+test('le GET publié refuse les paramètres trop longs avant de construire le reçu', async ({ request }) => {
+	const url = '/api/v1/vues/tout/rechercher';
+	const assemble = (taille: number) => 'mots de passe' + ' '.repeat(taille - 'mots de passe'.length);
+	expect((await request.get(url, { params: { q: assemble(4097) } })).status()).toBe(400);
+	expect((await request.get(url, { params: { q: 'mots de passe', via: 'x'.repeat(257) } })).status()).toBe(400);
+	const limite = await request.get(url, { params: { q: assemble(4096), via: 'x'.repeat(256) } });
+	expect(limite.status()).toBe(200);
+	expect(await limite.json()).toMatchObject({ recu: { question: assemble(4096), via: 'x'.repeat(256) } });
+});
