@@ -1,6 +1,7 @@
 <script lang="ts">
 	import Cerveau from '@brainscan/cerveau/Cerveau3D.svelte';
 	import { corpus } from '@brainscan/moteur/donnees.ts';
+	import { DES_DOCUMENTS, type ActionMenu, type CibleMenu } from '@brainscan/moteur/types.ts';
 	import { page } from '$app/state';
 	import { iaServeur } from '#lib/assistant/client.ts';
 	import Demo from '#lib/panneau/Demo.svelte';
@@ -13,6 +14,20 @@
 	// The only wiring in the app: the brain and the panel share one session and nothing else.
 	// svelte-ignore state_referenced_locally (whether a model is connected does not change during a visit)
 	const session = creerSession(corpus[data.cerveau], data.ia ? iaServeur(data.ia, data.cerveau) : undefined);
+
+	// What the brain's right-click menu adds: the session's own actions on that node or link.
+	function actions(cible: CibleMenu): ActionMenu[] {
+		if ('noeud' in cible) {
+			const noeud = session.noeuds.find((n) => n.id === cible.noeud);
+			return noeud && !DES_DOCUMENTS.includes(noeud.type) ? [{ libelle: 'Supprimer ce nœud', action: () => session.supprimer(noeud.id) }] : [];
+		}
+		const lien = session.liens.find((l) => l.source === cible.source && l.cible === cible.cible);
+		if (!lien || lien.type === 'enonce') return [];
+		return [
+			...(lien.valide ? [] : [{ libelle: 'Valider ce lien', action: () => session.validerLien(lien.source, lien.cible) }]),
+			{ libelle: 'Supprimer ce lien', action: () => session.supprimerLien(lien.source, lien.cible) }
+		];
+	}
 
 	let demo = $state(page.url.searchParams.has('demo'));
 	// Arriving plays the scan once: conflicts light up one by one while the count climbs. Demo mode plays it as its step 2.
@@ -49,6 +64,7 @@
 			onde={session.onde}
 			onselect={session.selectionner}
 			onlien={session.lier}
+			{actions}
 		/>
 		{#if demo}<Demo {session} onquitter={() => (demo = false)} />{/if}
 	</div>
