@@ -34,7 +34,7 @@
 		<div class="progres">
 			<p>Pages approuvées <span class="mono">{a.pages.faites}/{a.pages.total}</span></p>
 			<span class="barre"><span style:width={part(a.pages.faites, a.pages.total)}></span></span>
-			<p>Personnes prévenues (simulation) <span class="mono">{nombre(a.personnes.faites)}/{nombre(a.personnes.total)}</span></p>
+			<p>Personnes prévenues (simulation, sur les personnes à corriger) <span class="mono">{nombre(a.personnes.faites)}/{nombre(a.personnes.total)}</span></p>
 			<span class="barre"><span style:width={part(a.personnes.faites, a.personnes.total)}></span></span>
 		</div>
 	</section>

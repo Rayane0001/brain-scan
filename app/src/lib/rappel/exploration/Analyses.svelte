@@ -26,7 +26,7 @@
 					{#each courante.lignes.slice(0, VISIBLES) as l (l.cle)}
 						<tr>
 							<td>{l.libelle}</td>
-							<td class="jauge"><span class="barre"><span style:width="{(100 * l.total) / max}%"></span></span></td>
+							<td class="jauge"><span class="barre"><span style:--teinte="var(--encre)" style:width="{(100 * l.total) / max}%"></span></span></td>
 							<td class="mono">{l.total.toLocaleString('fr-FR')}</td>
 							{#if l.destinataires !== null}<td class="mono">{l.destinataires.toLocaleString('fr-FR')}</td>{/if}
 						</tr>

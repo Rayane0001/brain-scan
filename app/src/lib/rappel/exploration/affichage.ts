@@ -57,12 +57,15 @@ export function avantApres(incident: Incident, donnees: SourceRappel['donnees'])
 	}
 	const c = impact.compteurs;
 	const pages = { total: 0, faites: 0 };
-	const personnes = { total: 0, faites: 0 };
+	const personnesFaites = new Set<string>();
 	for (const corr of Object.values(incident.corrections)) {
 		if (corr.etat === 'obsolete') continue;
-		const cible = corr.cible.type === 'page' ? pages : personnes;
-		cible.total++;
-		if (corr.etat === (corr.cible.type === 'page' ? 'approuvee' : 'envoyee_simulee')) cible.faites++;
+		if (corr.cible.type === 'page') {
+			pages.total++;
+			if (corr.etat === 'approuvee') pages.faites++;
+		} else if (impact.destinataires.includes(corr.cible.destinataire) && corr.etat === 'envoyee_simulee') {
+			personnesFaites.add(corr.cible.destinataire);
+		}
 	}
 	return {
 		decidee: resolution.valeur,
@@ -73,7 +76,7 @@ export function avantApres(incident: Incident, donnees: SourceRappel['donnees'])
 		preserves: { perime: c.perime, exception: c.exception, juste: c.juste },
 		dejaCorriges: c.deja_corrige,
 		incertains: c.incertain + c.invalide,
-		pages, personnes
+		pages, personnes: { total: impact.destinataires.length, faites: personnesFaites.size }
 	};
 }
 

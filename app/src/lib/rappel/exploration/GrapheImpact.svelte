@@ -34,7 +34,7 @@
 			? (incident.impact.pages.some((p) => `section:${p.section}` === n.id) ? 'var(--conflit)' : 'var(--accord)') : 'var(--neutre)';
 	// Groups read as the verdict's plain words; the engine code stays in the evidence panel.
 	const nomDe = (n: NoeudImpact) => (n.genre === 'groupe_recus' && n.classement ? `${LIBELLES[n.classement].court} · ${n.via}` : n.libelle);
-	const court = (t: string, n = 19) => (t.length > n ? `${t.slice(0, n - 1)}…` : t);
+	const court = (t: string, n = 26) => (t.length > n ? `${t.slice(0, n - 1)}…` : t);
 	const choisir = (id: string) => (choisi = choisi === id ? null : id);
 	const clavier = (e: KeyboardEvent, id: string) => {
 		if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); choisir(id); }
@@ -60,7 +60,7 @@
 	{#if mode === 'graphe'}
 		<p class="trace defiler">Faites défiler le graphe horizontalement, ou passez à la liste.</p>
 		<div class="cadre">
-			<svg viewBox="0 0 {vue.largeur} {vue.hauteur}" role="group" aria-label="Graphe d’impact : fait, sources, assistants, reçus, destinataires">
+			<svg viewBox="0 0 {vue.largeur} {vue.hauteur}" style:min-width="{vue.largeur}px" role="group" aria-label="Graphe d’impact : fait, sources, assistants, reçus, destinataires">
 				<g class="liens" aria-hidden="true">
 					{#each vue.liens as l (l.source + l.cible + l.nature)}
 						<path d={l.d} stroke={COULEURS[l.nature]} stroke-dasharray={NATURES[l.nature].trait}
@@ -74,6 +74,7 @@
 						onclick={() => choisir(n.id)} onkeydown={(e) => clavier(e, n.id)}
 						onpointerenter={() => (survole = n.id)} onpointerleave={() => (survole = null)}
 						onfocus={() => (survole = n.id)} onblur={() => (survole = null)}>
+						<title>{nomDe(n)}</title>
 						<circle r={n.genre === 'fait' ? 11 : 8} fill={teinte(n)} />
 						<text x="14" y="-2">{court(nomDe(n))}</text>
 						<text x="14" y="12" class="sous">{GENRES[n.genre]}{n.compte !== undefined ? ` · ${n.compte.toLocaleString('fr-FR')}` : ''}</text>
@@ -90,8 +91,8 @@
 					{@const a = parId.get(l.source)}
 					{@const b = parId.get(l.cible)}
 					<tr>
-						<td><button class="lien" onclick={() => (choisi = l.source)}>{a && nomDe(a)}</button> <span class="trace">{a && GENRES[a.genre]}</span></td>
-						<td><button class="lien" onclick={() => (choisi = l.cible)}>{b && nomDe(b)}{b?.compte !== undefined ? ` (${b.compte})` : ''}</button> <span class="trace">{b && GENRES[b.genre]}</span></td>
+						<td><button class="lien" aria-pressed={choisi === l.source} onclick={() => (choisi = l.source)}>{a && nomDe(a)}</button> <span class="trace">{a && GENRES[a.genre]}</span></td>
+						<td><button class="lien" aria-pressed={choisi === l.cible} onclick={() => (choisi = l.cible)}>{b && nomDe(b)}{b?.compte !== undefined ? ` (${b.compte})` : ''}</button> <span class="trace">{b && GENRES[b.genre]}</span></td>
 						<td>{NATURES[l.nature].libelle}</td>
 					</tr>
 				{/each}
