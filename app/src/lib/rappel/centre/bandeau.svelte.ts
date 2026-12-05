@@ -25,8 +25,8 @@ export function annoncer(lire: () => Bandeau) {
 	});
 }
 
-/** The params that carry the user's place across views: corpus and incident. */
-export const PARAMS_GARDES = ['corpus', 'incident'] as const;
+/** The params that carry the user's place across views: corpus, optional vue, and incident. */
+export const PARAMS_GARDES = ['corpus', 'vue', 'incident'] as const;
 
 export function lien(chemin: string, url: { searchParams: { get(nom: string): string | null } }, ajout: Record<string, string | null> = {}): string {
 	const params = new URLSearchParams();

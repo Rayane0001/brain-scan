@@ -8,6 +8,8 @@
 
 	const lab = lireLab();
 	const incident = $derived(Object.values(lab.registre.incidents).at(-1));
+	const corpus = $derived(page.url.searchParams.get('corpus') ?? page.data.cerveau ?? 'nordia');
+	const vue = $derived(page.url.searchParams.get('vue'));
 </script>
 
 <header class="vue-tete"><h1>Bac à sable IA</h1></header>
@@ -15,7 +17,8 @@
 <section class="bloc" aria-label="Rapport et confidentialité">
 	{#if incident && lab.scenario}
 		{#key incident.id}
-			<RapportIncident {incident} donnees={lab.scenario.donnees} recus={incident.impact.recus.map((r) => r.recu)} avance />
+			<RapportIncident {incident} donnees={lab.scenario.donnees} recus={incident.impact.recus.map((r) => r.recu)}
+				{corpus} {vue} avance />
 		{/key}
 	{:else}
 		<Etat genre="vide" titre="Rapport d’incident et inspecteur de confidentialité">

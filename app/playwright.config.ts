@@ -3,6 +3,11 @@ import { defineConfig, devices } from '@playwright/test';
 // Sibling worktrees run their suites side by side: each can take its own port, and a server already listening
 // is never reused, since it may be another worktree's build. A busy port fails the run instead of testing the wrong code.
 const port = Number(process.env.E2E_PORT ?? 4173);
+
+// Dual preview for RAPPEL_LABO (narrow, documented):
+// - Default / CI: one preview with RAPPEL_LABO=0 — operational Centre + access 404s for /avance and /lab/rappel.
+// - Lab journey: RAPPEL_LABO=1 npm test -w app -- lab-rappel  (same config, second preview build).
+// app/e2e/lab-rappel.e2e.ts skips the full lab path when the flag is off and asserts both shapes of the gate.
 const labo = process.env.RAPPEL_LABO === '1' ? '1' : '0';
 
 export default defineConfig({

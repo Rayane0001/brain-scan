@@ -20,6 +20,8 @@
 	const corrections = $derived(Object.values(incident.corrections));
 	const verification = $derived(session.verification(incident.id));
 	const cycle = $derived(cycleIncident(incident, session.registre, verification.length > 0 && verification.every((v) => v.ok)));
+	const corpus = $derived(page.url.searchParams.get('corpus') ?? page.data.cerveau ?? 'nordia');
+	const vue = $derived(page.url.searchParams.get('vue'));
 	let preuve = $state('');
 	let preuveOuverte = $state(false);
 	const source = $derived(session.donnees.sections.find((s) => `section:${s.id}` === preuve));
@@ -79,7 +81,8 @@
 				{#if section}
 					<details>
 						<summary>Voir le diff du document</summary>
-						<CorrectifDocument {incident} donnees={session.donnees} section={section.id} onapprouver={ouvert && !aConfirmer && c.etat === 'proposee' ? () => session.approuver(c) : undefined} />
+						<CorrectifDocument {incident} donnees={session.donnees} section={section.id} {corpus} {vue}
+							onapprouver={ouvert && !aConfirmer && c.etat === 'proposee' ? () => session.approuver(c) : undefined} />
 					</details>
 				{/if}
 			</div>
@@ -88,7 +91,7 @@
 </section>
 <section class="bloc" aria-label="Rapport d’incident">
 	<RapportIncident {incident} donnees={session.donnees} recus={incident.impact.recus.map((r) => r.recu)}
-		onpreuve={(ref) => { preuve = ref; preuveOuverte = true; }} />
+		{corpus} {vue} onpreuve={(ref) => { preuve = ref; preuveOuverte = true; }} />
 </section>
 <Tiroir bind:ouvert={preuveOuverte} titre="Preuve du rapport">
 	{#if source}<a href={source.url}>{source.page} · {source.titre}</a>
