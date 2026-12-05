@@ -10,6 +10,13 @@ describe('contient', () => {
 	it('finds a value only when it stands alone', () => {
 		expect(contient('plafond de 20 € par repas', '20')).toBe(true);
 		expect(contient('depuis 2026, 120 € par mois', '20')).toBe(false);
+		expect(contient('é20 puis 𝒜20', '20')).toBe(false);
+		expect(contient('4x20, puis 20', '20')).toBe(true);
+	});
+
+	it('takes the value literally, never as a pattern', () => {
+		expect(contient('taux (1.5) ici', '(1.5)')).toBe(true);
+		expect(contient('taux 1x5 ici', '1.5')).toBe(false);
 	});
 
 	it('cuts a text around the standalone value, not around a longer number', () => {
