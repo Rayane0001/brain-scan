@@ -26,7 +26,7 @@ describe('the assistant', () => {
 
 	it('asks the model when the search finds nothing, and still reads the value from the engine', async () => {
 		const session = creerSession(donnees, ia(async () => 'F-rotation-mdp'));
-		await session.demander('Tous les combien dois-je changer mes identifiants ?');
+		await session.demander('Tous les combien dois-je modifier mes identifiants ?');
 		expect(session.echange).toMatchObject({ par: 'ia', reponse: { valeur: '90', unite: 'jours' } });
 		expect(session.recus.at(-1)).toMatchObject({ id: session.echange?.recu, valeur_donnee: '90' });
 		expect(session.selection).toBe('F-rotation-mdp');
@@ -39,7 +39,7 @@ describe('the assistant', () => {
 				throw new Error('Le modèle est injoignable.');
 			})
 		);
-		await session.demander('Tous les combien dois-je changer mes identifiants ?');
+		await session.demander('Tous les combien dois-je modifier mes identifiants ?');
 		expect(session.echange).toMatchObject({ fait: null, panne: 'Le modèle est injoignable.' });
 		expect(session.attente).toBe(false);
 	});
