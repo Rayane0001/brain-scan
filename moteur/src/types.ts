@@ -105,4 +105,9 @@ export type PropsCerveau = {
 	onselect: (id: string) => void;
 	/** Asked when the user links two nodes by hand. */
 	onlien?: (source: string, cible: string) => void;
+	/** What the right-click menu offers on a node or a link, after the brain's own entries (open, link, isolate). */
+	actions?: (cible: CibleMenu) => ActionMenu[];
 };
+
+export type CibleMenu = { noeud: string } | { source: string; cible: string };
+export type ActionMenu = { libelle: string; action: () => void };
