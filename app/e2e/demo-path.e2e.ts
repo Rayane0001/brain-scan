@@ -6,6 +6,11 @@ test('demo path runs with zero console or uncaught errors', async ({ page }) => 
 	page.on('console', (m) => m.type() === 'error' && errors.push(m.text()));
 	page.on('pageerror', (e) => errors.push(e.message));
 
+	const brouillons: string[] = [];
+	page.on('request', (r) => {
+		if (r.method() === 'POST' && r.url().endsWith('/api/v1/rappel/correction')) brouillons.push(r.postDataJSON().cible);
+	});
+
 	await page.goto('/');
 	await expect(page.locator('h1')).toBeVisible();
 
@@ -28,9 +33,20 @@ test('demo path runs with zero console or uncaught errors', async ({ page }) => 
 	await expect(compteurs).toContainText('1 à réparer');
 
 	// Repair: pages and people that still carry the old value.
+	await expect(page.getByText('Texte de secours', { exact: true })).toHaveCount(5);
+	expect(brouillons.sort()).toEqual(['page', 'personne']);
+	await expect(page.getByTestId('bilan-rappel')).toContainText('3 destinataire(s) unique(s)');
 	await page.getByRole('button', { name: 'Tout approuver' }).click();
+	await expect(page.getByText('Correction approuvée — page non modifiée', { exact: true })).toHaveCount(2);
+	await expect(compteurs).toContainText('1 à réparer');
+	await page.getByRole('button', { name: 'Envoyer les approuvées (simulé)' }).click();
 	await expect(compteurs).toContainText('3 accordés');
 	await expect(compteurs).toContainText('0 à réparer');
+
+	await page.getByRole('button', { name: 'Vérifier l’assistant' }).click();
+	const verification = page.getByRole('list', { name: 'Résultats de vérification' });
+	await expect(verification.locator('[data-ok="true"]')).toHaveCount(5);
+	await expect(verification.locator('[data-ok="false"]')).toHaveCount(0);
 
 	// The assistant now answers, with its source.
 	await page.getByLabel('Votre question').fill('Quel est le plafond pour un repas ?');
@@ -49,4 +65,44 @@ test('an external AI can query a view of the brain', async ({ request }) => {
 	expect(await horsVue.json()).toMatchObject({ fait: null, reponse: null });
 
 	expect((await request.get('/api/v1/vues/inconnue/rechercher?q=x')).status()).toBe(404);
+});
+
+test('a session receipt becomes an affected recipient when a decision changes', async ({ page }) => {
+	const errors: string[] = [];
+	page.on('console', (m) => m.type() === 'error' && errors.push(m.text()));
+	page.on('pageerror', (e) => errors.push(e.message));
+
+	const retardee = Promise.withResolvers<void>();
+	const liberer = Promise.withResolvers<void>();
+	const estAncienne = (body: { valeur: string; cible: string }) => body.valeur === '3' && body.cible === 'personne';
+	await page.route('**/api/v1/rappel/correction', async (route) => {
+		if (estAncienne(route.request().postDataJSON())) {
+			retardee.resolve();
+			await liberer.promise;
+		}
+		await route.continue();
+	});
+	await page.goto('/');
+	await page.waitForLoadState('networkidle');
+	await page.getByRole('button', { name: /Jours de télétravail par semaine/ }).click();
+	await page.getByRole('button', { name: 'Trancher : 3 jours' }).click();
+	await retardee.promise;
+	await page.getByLabel('Votre question').fill('Combien de jours de télétravail par semaine ?');
+	await page.getByRole('button', { name: 'Demander', exact: true }).click();
+	await expect(page.getByTestId('reponse')).toContainText('3 jours');
+	await expect(page.getByTestId('reponse')).toContainText('reçu enregistré');
+
+	await page.getByRole('button', { name: 'Trancher : 2 jours' }).click();
+	const correction = page.getByTestId('correction-destinataire').filter({ hasText: 'visiteur' });
+	await expect(correction).toHaveCount(1);
+	await expect(correction).toContainText('1 reçu(s)');
+	await expect(correction).toContainText('2 jours');
+	await expect(correction).toContainText('À approuver');
+	const ancienne = page.waitForResponse((response) =>
+		response.url().endsWith('/api/v1/rappel/correction') && estAncienne(response.request().postDataJSON()));
+	liberer.resolve();
+	await (await ancienne).finished();
+	await expect(correction).not.toContainText('3 jours');
+	await expect(page.getByRole('alert')).toHaveCount(0);
+	expect(errors).toEqual([]);
 });

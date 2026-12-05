@@ -1,5 +1,6 @@
 <script lang="ts">
-	import { clePage, enConflit } from '@brainscan/moteur/moteur.ts';
+	import { enConflit } from '@brainscan/moteur/moteur.ts';
+	import Reparer from '../rappel/Reparer.svelte';
 	import type { Session } from './session.svelte';
 
 	// Decide, then repair: the two steps on one fact.
@@ -7,6 +8,18 @@
 
 	const fait = $derived(session.faitChoisi);
 	const section = (id: string) => session.donnees.sections.find((s) => s.id === id);
+	let changement = $state(false);
+	let effetLe = $state('');
+	let precedente = $state('');
+
+	function decider(id: string, valeur: string) {
+		session.trancher(id, valeur, undefined, {
+			nature: changement ? 'changement' : 'correction',
+			effetLe: changement ? effetLe || null : null,
+			valeurPrecedente: changement ? precedente || null : null,
+			exceptions: []
+		});
+	}
 </script>
 
 {#if fait}
@@ -21,14 +34,30 @@
 			<p>Tranché : <strong>{fait.verite} {fait.unite}</strong> (par {fait.tranche_par})</p>
 		{/if}
 
+		<details class="decision">
+			<summary>Options de décision</summary>
+			<label><input type="checkbox" bind:checked={changement} /> Changement de règle</label>
+			{#if changement}
+				<label>À partir du <input type="date" bind:value={effetLe} /></label>
+				<label>
+					Valeur précédente attestée
+					<select bind:value={precedente}>
+						<option value="">Non établie</option>
+						{#each [...new Set(fait.enonces.map((e) => e.valeur))] as valeur (valeur)}
+							<option value={valeur}>{valeur} {fait.unite}</option>
+						{/each}
+					</select>
+				</label>
+			{/if}
+		</details>
 		<ul>
-			{#each fait.enonces as enonce (enonce.section)}
+			{#each fait.enonces as enonce (`${enonce.section}:${enonce.valeur}`)}
 				{@const s = section(enonce.section)}
 				<li>
 					<blockquote>{s?.texte}</blockquote>
 					<a href={s?.url} target="_blank" rel="noreferrer">{s?.page} · {s?.titre}</a>
-					{#if enConflit(fait)}
-						<button onclick={() => session.trancher(fait.id, enonce.valeur)}>
+					{#if (enConflit(fait) || fait.verite !== null) && (enonce.valeur !== fait.verite || changement)}
+						<button onclick={() => decider(fait.id, enonce.valeur)}>
 							Trancher : {enonce.valeur} {fait.unite}
 						</button>
 					{/if}
@@ -36,44 +65,14 @@
 			{/each}
 		</ul>
 
-		{#if fait.verite !== null && (session.aReparer.pages.length || session.aReparer.personnes.length)}
-			<h3>Réparer</h3>
-			{#if session.etats[fait.id] === 'desynchronise'}
-				<button onclick={() => session.toutApprouver(fait.id)}>Tout approuver</button>
-			{/if}
-
-			<h4>Pages qui disent encore autre chose</h4>
-			<ul>
-				{#each session.aReparer.pages as enonce (enonce.section)}
-					<li>
-						{section(enonce.section)?.page} : « {enonce.citation} » → {fait.verite} {fait.unite}
-						{#if session.approuve.pages.includes(clePage(fait.id, enonce.section))}
-							<em>Correction approuvée</em>
-						{:else}
-							<button onclick={() => session.approuverPage(fait.id, enonce.section)}>Approuver la correction</button>
-						{/if}
-					</li>
-				{/each}
-			</ul>
-
-			<h4>Personnes qui ont reçu une autre valeur</h4>
-			<ul>
-				{#each session.aReparer.personnes as recu (recu.id)}
-					<li>
-						{recu.destinataire}, le {recu.date}, via {recu.via} : {recu.valeur_donnee} {fait.unite}
-						{#if session.approuve.personnes.includes(recu.id)}
-							<em>Prévenu (envoi simulé)</em>
-						{:else}
-							<button onclick={() => session.prevenir(recu.id)}>Prévenir</button>
-						{/if}
-					</li>
-				{/each}
-			</ul>
+		{#if session.incidentChoisi}
+			<Reparer {session} incident={session.incidentChoisi} />
 		{/if}
 	</section>
 {/if}
 
 <style>
+	.decision label { display: block; margin: .4rem 0; }
 	.alerte {
 		border-left: 3px solid var(--rouge);
 		padding-left: 0.6rem;

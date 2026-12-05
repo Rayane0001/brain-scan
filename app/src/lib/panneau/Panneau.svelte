@@ -16,8 +16,10 @@
 		<span class="reparer">{c.desynchronises} à réparer</span>
 	</p>
 
+	{#if session.message}<p class="erreur" role="alert">{session.message}</p>{/if}
+
 	{#if session.faitChoisi}
-		<Fiche {session} />
+		{#key session.faitChoisi.id}<Fiche {session} />{/key}
 	{:else}
 		<p>Choisissez un neurone pour voir ce que disent les pages.</p>
 	{/if}
@@ -33,6 +35,9 @@
 		padding: 1rem;
 		overflow-y: auto;
 	}
+	.erreur { border-left: 2px solid var(--rouge); padding-left: .5rem; }
+	aside :global(:focus-visible) { outline: 2px solid var(--jaune); outline-offset: 3px; }
+	aside :global(button:disabled) { opacity: .65; cursor: default; }
 	.fictif {
 		margin: 0 0 0.5rem;
 		font-size: 0.8rem;
