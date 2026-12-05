@@ -2,7 +2,7 @@ import { describe, expect, it, vi } from 'vitest';
 import { configDepuisEnv, fournisseurOpenAI, type ConfigOpenAI } from './openai.ts';
 
 const config: ConfigOpenAI = { baseUrl: 'http://ia.test/v1', cle: 'sk-test', modele: 'm', timeoutMs: 50 };
-const requete = { systeme: 'S', donnees: 'D' };
+const requete = { but: 'correction' as const, systeme: 'S', utilisateur: 'D', schema: {}, maxTokens: 321 };
 const reponse = (status: number, corps: unknown) => new Response(JSON.stringify(corps), { status });
 const choix = (content: unknown) => ({ choices: [{ message: { content } }] });
 
@@ -34,7 +34,7 @@ describe('fournisseurOpenAI', () => {
 		const corps = JSON.parse(init!.body as string);
 		expect(corps).toMatchObject({ model: 'm', stream: false, response_format: { type: 'json_object' } });
 		expect(corps).not.toHaveProperty('chat_template_kwargs');
-		expect(corps.max_tokens).toBeLessThanOrEqual(400);
+		expect(corps.max_tokens).toBe(321);
 		expect(corps.temperature).toBeLessThanOrEqual(0.3);
 		expect(corps.messages).toEqual([{ role: 'system', content: 'S' }, { role: 'user', content: 'D' }]);
 	});

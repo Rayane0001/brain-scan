@@ -32,7 +32,7 @@ export function configDepuisEnv(env: Record<string, string | undefined>): Config
 
 export function fournisseurOpenAI(config: ConfigOpenAI, f: typeof fetch = fetch): FournisseurIA {
 	return {
-		async completer({ systeme, donnees }) {
+		async completer({ systeme, utilisateur, maxTokens }) {
 			const signal = AbortSignal.timeout(config.timeoutMs);
 			const expire = () => new ErreurIA('timeout', `Pas de réponse après ${config.timeoutMs} ms.`);
 			let reponse: Response;
@@ -45,12 +45,12 @@ export function fournisseurOpenAI(config: ConfigOpenAI, f: typeof fetch = fetch)
 					},
 					body: JSON.stringify({
 						model: config.modele,
-						messages: [{ role: 'system', content: systeme }, { role: 'user', content: donnees }],
+						messages: [{ role: 'system', content: systeme }, { role: 'user', content: utilisateur }],
 						stream: false,
 						response_format: { type: 'json_object' },
 						...(config.sansReflexion ? { chat_template_kwargs: { enable_thinking: false } } : {}),
 						temperature: 0.2,
-						max_tokens: 300
+						max_tokens: maxTokens
 					}),
 					signal
 				});
