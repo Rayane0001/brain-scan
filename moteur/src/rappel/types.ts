@@ -29,6 +29,8 @@ export type Resolution = {
 	valeurPrecedente: string | null;
 	exceptions: ExceptionValidee[];
 	version: number;
+	/** The decision journal line this resolution comes from: the journal stays the one record of decisions. */
+	decision?: string;
 };
 
 export type Classement = 'errone' | 'perime' | 'exception' | 'incertain' | 'juste' | 'deja_corrige' | 'invalide';
@@ -69,13 +71,15 @@ export type ActionRappel =
 	| { type: 'rejeter'; id: string; motif: string }
 	| { type: 'revue'; id: string }
 	| { type: 'envoyer'; id: string }
-	| { type: 'clore'; incident: string };
+	| { type: 'clore'; incident: string }
+	| { type: 'rouvrir'; incident: string; decision?: string };
 export type EvenementAudit = {
 	t: string;
 	type: ActionRappel['type'] | 'obsolete';
 	incident: string;
 	correction: string | null;
 	version: number;
+	decision?: string;
 };
 export type Correction = {
 	id: string;

@@ -14,12 +14,14 @@
 			.map((fait) => {
 				const etat = etatFait(fait, session.recus, session.approuve);
 				const valeurs = new Set(fait.enonces.map((e) => e.valeur)).size;
+				const signale = session.signale(fait.id);
 				return {
 					id: fait.id,
 					etat,
+					signale,
 					// The label the brain shows for this fact, so the list and the brain read the same.
 					libelle: session.noeuds.find((n) => n.id === fait.id)?.libelle ?? fait.sujet,
-					resume: { conflit: `${valeurs} valeurs`, desynchronise: 'à réparer', accorde: 'accordé' }[etat]
+					resume: { conflit: `${valeurs} valeurs`, desynchronise: 'à réparer', accorde: signale ? 'signalé' : 'accordé' }[etat]
 				};
 			})
 			.sort((a, b) => RANG[a.etat] - RANG[b.etat])
@@ -34,7 +36,7 @@
 				<button onclick={() => session.selectionner(ligne.id)}>
 					<Marque etat={ligne.etat} />
 					<span>{ligne.libelle}</span>
-					<small class={ligne.etat}>{ligne.resume}</small>
+					<small class={[ligne.etat, { signale: ligne.signale }]}>{ligne.resume}</small>
 				</button>
 			</li>
 		{/each}
@@ -56,7 +58,7 @@
 		padding: 0.6rem 0.4rem;
 		font: inherit;
 		text-align: left;
-		color: var(--creme);
+		color: var(--encre);
 		background: transparent;
 	}
 	span {
@@ -71,14 +73,15 @@
 		color: var(--discret);
 	}
 	small.conflit {
-		color: var(--rouge);
+		color: var(--conflit);
 	}
-	small.desynchronise {
-		color: var(--orange);
+	small.desynchronise,
+	small.signale {
+		color: var(--reparer);
 	}
 	@media (hover: hover) {
 		button:hover {
-			color: var(--creme);
+			color: var(--encre);
 			background: var(--fond);
 		}
 	}

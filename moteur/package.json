@@ -9,7 +9,8 @@
 	"scripts": {
 		"check": "tsc --noEmit",
 		"test": "tsc --noEmit && vitest run",
-		"importer": "node scripts/importer.ts"
+		"importer": "node scripts/importer.ts",
+		"assembler": "node scripts/assembler.ts"
 	},
 	"devDependencies": {
 		"@types/node": "^26.6.11",

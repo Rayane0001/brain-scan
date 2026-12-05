@@ -28,8 +28,12 @@ test('demo path runs with zero console or uncaught errors', async ({ page }) => 
 
 	// Decide: a human picks the true value.
 	await page.getByRole('group', { name: /Cerveau/ }).getByRole('button', { name: /Plafond repas en déplacement/ }).click();
-	await page.getByRole('button', { name: 'Trancher : 28 €' }).click();
+	await page.getByRole('button', { name: 'Choisir 28 €' }).click();
+	await expect(compteurs).toContainText('5 en conflit');
+	await page.getByLabel('Motif (facultatif)').fill('note de service');
+	await page.getByRole('button', { name: 'Valider le choix' }).click();
 	await expect(compteurs).toContainText('4 en conflit');
+	await expect(page.getByRole('region', { name: /Historique/ })).toContainText('note de service');
 	await expect(compteurs).toContainText('1 à réparer');
 
 	// Repair: pages and people that still carry the old value.
@@ -42,6 +46,8 @@ test('demo path runs with zero console or uncaught errors', async ({ page }) => 
 	await page.getByRole('button', { name: 'Envoyer les approuvées (simulé)' }).click();
 	await expect(compteurs).toContainText('8 accordés');
 	await expect(compteurs).toContainText('0 à réparer');
+	// What was approved shows where it would go: to the owners of the pages, and to the people.
+	await expect(page.getByRole('heading', { name: 'Aux responsables des pages · 2' })).toBeVisible();
 
 	await page.getByRole('button', { name: 'Vérifier l’assistant' }).click();
 	const verification = page.getByRole('list', { name: 'Résultats de vérification' });
@@ -57,6 +63,23 @@ test('demo path runs with zero console or uncaught errors', async ({ page }) => 
 	expect(errors).toEqual([]);
 });
 
+test('a first visit is welcomed once, and the welcome leads into the tour', async ({ page }) => {
+	await page.goto('/scan');
+	await page.waitForLoadState('networkidle');
+
+	const accueil = page.getByRole('region', { name: 'Bienvenue' });
+	await expect(accueil).toContainText('13 fois');
+	await accueil.getByRole('button', { name: 'Lancer la démo' }).click();
+	await expect(accueil).toBeHidden();
+	await expect(page.getByRole('region', { name: 'Mode démo' })).toContainText('1 / 6');
+
+	await page.keyboard.press('Escape');
+	await expect(page.getByRole('region', { name: 'Mode démo' })).toBeHidden();
+	await page.reload();
+	await page.waitForLoadState('networkidle');
+	await expect(accueil).toBeHidden();
+});
+
 test('the landing plays the journey on the brain as it scrolls, then leads to the demo', async ({ page }) => {
 	const errors: string[] = [];
 	page.on('console', (m) => m.type() === 'error' && errors.push(m.text()));
@@ -65,6 +88,8 @@ test('the landing plays the journey on the brain as it scrolls, then leads to th
 	await page.goto('/');
 	await page.waitForLoadState('networkidle');
 	await expect(page.getByRole('heading', { level: 1 })).toHaveText('Votre entreprise se contredit.');
+	// Dark only: "dark light" let Brave's night mode repaint the page (light background, invisible text).
+	expect(await page.evaluate(() => getComputedStyle(document.documentElement).colorScheme)).toBe('dark only');
 	const fait = page.getByRole('button', { name: /Plafond repas en déplacement/ });
 	await expect(fait).toContainText('en conflit');
 
@@ -118,14 +143,17 @@ test('a session receipt becomes an affected recipient when a decision changes', 
 	await page.goto('/scan');
 	await page.waitForLoadState('networkidle');
 	await page.getByRole('group', { name: /Cerveau/ }).getByRole('button', { name: /Jours de télétravail par semaine/ }).click();
-	await page.getByRole('button', { name: 'Trancher : 3 jours' }).click();
+	await page.getByRole('button', { name: 'Choisir 3 jours' }).click();
+	await page.getByRole('button', { name: 'Valider le choix' }).click();
 	await retardee.promise;
 	await page.getByLabel('Votre question').fill('Combien de jours de télétravail par semaine ?');
 	await page.getByRole('button', { name: 'Demander', exact: true }).click();
 	await expect(page.getByTestId('reponse')).toContainText('3 jours');
-	await expect(page.getByTestId('reponse')).toContainText(/Reçu .+ enregistré/);
+	await expect(page.getByTestId('reponse')).toContainText(/Reçu .+ gardé/);
 
-	await page.getByRole('button', { name: 'Trancher : 2 jours' }).click();
+	await page.getByRole('button', { name: 'Revenir sur ce choix' }).click();
+	await page.getByRole('button', { name: 'Choisir 2 jours' }).click();
+	await page.getByRole('button', { name: 'Valider le choix' }).click();
 	const correction = page.getByTestId('correction-destinataire').filter({ hasText: 'visiteur' });
 	await expect(correction).toHaveCount(1);
 	await expect(correction).toContainText('1 reçu(s)');
@@ -146,10 +174,11 @@ test('les reçus incertains cessent de bloquer après une décision de revue', a
 	await page.goto('/scan');
 	await page.waitForLoadState('networkidle');
 	await page.getByRole('group', { name: /Cerveau/ }).getByRole('button', { name: /Jours de télétravail par semaine/ }).click();
+	await page.getByRole('button', { name: 'Choisir 3 jours' }).click();
 	await page.getByText('Options de décision').click();
 	await page.getByLabel('Changement de règle').check();
 	await page.getByLabel('À partir du').fill('2026-12-05');
-	await page.getByRole('button', { name: 'Trancher : 3 jours' }).click();
+	await page.getByRole('button', { name: 'Valider le choix' }).click();
 	const compteurs = page.getByTestId('compteurs');
 	const destinataires = page.getByTestId('correction-destinataire');
 	await expect(destinataires).toHaveCount(2);
@@ -183,7 +212,8 @@ test('une correction éligible peut être rédigée à nouveau après revue', as
 	await page.goto('/scan');
 	await page.waitForLoadState('networkidle');
 	await page.getByRole('group', { name: /Cerveau/ }).getByRole('button', { name: /Jours de télétravail par semaine/ }).click();
-	await page.getByRole('button', { name: 'Trancher : 3 jours' }).click();
+	await page.getByRole('button', { name: 'Choisir 3 jours' }).click();
+	await page.getByRole('button', { name: 'Valider le choix' }).click();
 	await expect(page.getByText('Texte de secours', { exact: true })).toHaveCount(2);
 	const cible = page.getByTestId('correction-destinataire').first();
 	await cible.getByRole('button', { name: 'Revue manuelle' }).click();
@@ -210,6 +240,7 @@ test('an external AI can read one fact, and the routing door checks its input', 
 	expect(await fait.json()).toMatchObject({ reponse: { valeur: '90', unite: 'jours', source: { page: 'Politique mots de passe' } } });
 
 	expect((await request.get('/api/v1/vues/frais/faits/F-rotation-mdp')).status()).toBe(404);
+
 	expect((await request.post('/api/assistant/router', { data: { question: '' } })).status()).toBe(400);
 });
 
@@ -238,9 +269,52 @@ test('demo mode plays the whole journey from the keyboard', async ({ page }) => 
 	await expect(page.getByTestId('reponse')).toContainText('28 €');
 	await expect(page.getByText("Boîte d'envoi")).toBeVisible();
 
-	await page.keyboard.press('Escape');
+	// The tour was a film: leaving it hands the brain back as it was, with nothing of the film left on screen.
+	await demo.getByRole('button', { name: "À vous d'essayer" }).click();
 	await expect(demo).toBeHidden();
+	await expect(page.getByTestId('compteurs')).toContainText('5 en conflit');
+	await expect(page.getByTestId('reponse')).toBeHidden();
+	expect(new URL(page.url()).search).toBe('');
 	expect(errors).toEqual([]);
+});
+
+test('the tour never costs the visitor their work, and an unreadable save does not break the page', async ({ page }) => {
+	await page.goto('/scan');
+	await page.waitForLoadState('networkidle');
+	// What a crashed tab or another version may leave behind.
+	await page.evaluate(() => Object.keys(localStorage).forEach((cle) => cle.startsWith('brainscan:') && localStorage.setItem(cle, '{oops')));
+	await page.reload();
+	await page.waitForLoadState('networkidle');
+	const compteurs = page.getByTestId('compteurs');
+	await expect(page.getByText(/Sauvegarde ignorée/)).toBeVisible();
+	await expect(compteurs).toContainText('5 en conflit');
+
+	await page.getByRole('region', { name: 'Faits du cerveau' }).getByRole('button', { name: /Jours de télétravail/ }).click();
+	await page.getByRole('button', { name: 'Choisir 3 jours' }).click();
+	await page.getByRole('button', { name: 'Valider le choix' }).click();
+	await expect(compteurs).toContainText('1 à réparer');
+
+	await page.getByRole('button', { name: 'Mode démo' }).click();
+	await expect(page.getByRole('region', { name: 'Mode démo' })).toContainText('1 / 6');
+	await expect(compteurs).toContainText('0 à réparer');
+	await page.keyboard.press('Escape');
+	await expect(compteurs).toContainText('1 à réparer');
+
+	// The tour left no trace in the save either.
+	await page.reload();
+	await expect(compteurs).toContainText('1 à réparer');
+});
+
+test('a question the brain cannot answer leads to the ones it can', async ({ page }) => {
+	await page.goto('/scan');
+	await page.waitForLoadState('networkidle');
+	await page.getByLabel("Votre question à l'assistant").fill('bonjour');
+	await page.keyboard.press('Enter');
+
+	const reponse = page.getByTestId('reponse');
+	await expect(reponse).toContainText('Je ne sais pas');
+	await reponse.getByRole('button', { name: /Fréquence de renouvellement des mots de passe/ }).click();
+	await expect(page.getByTestId('reponse')).toContainText('90 jours');
 });
 
 test('a node can be renamed and a proposed link validated', async ({ page }) => {
@@ -271,14 +345,56 @@ test('the list of facts leads through the journey without the brain, from the ke
 	await expect(faits.getByRole('button').first()).toContainText('2 valeurs');
 	await faits.getByRole('button', { name: /Plafond repas en déplacement/ }).focus();
 	await page.keyboard.press('Enter');
+	// The button that was pressed is gone with the list: focus stays in the panel, one Tab from the next step.
+	await expect(page.locator('#panneau')).toBeFocused();
+	await page.keyboard.press('Tab');
+	await expect(page.locator('#panneau :focus')).toBeVisible();
 
 	// The sheet says how often an AI already gave each value, then lets a human decide.
 	await expect(page.getByText('Déjà donnée 3 fois par une IA')).toBeVisible();
-	await page.getByRole('button', { name: 'Trancher : 28 €' }).click();
+	await page.getByRole('button', { name: 'Choisir 28 €' }).click();
+	await page.getByRole('button', { name: 'Valider le choix' }).click();
 	await expect(page.getByRole('heading', { name: 'Réparer · 0 / 5' })).toBeVisible();
+
+	// A choice can be undone: the fact is back in conflict, the journal keeps both lines.
+	await page.getByRole('button', { name: 'Revenir sur ce choix' }).click();
+	await expect(page.getByRole('button', { name: 'Choisir 28 €' })).toBeVisible();
+	await expect(page.getByRole('region', { name: 'Historique · 2' })).toContainText('Rouvert');
+	await page.getByRole('button', { name: 'Choisir 28 €' }).click();
+	await page.getByRole('button', { name: 'Valider le choix' }).click();
 
 	await page.getByRole('button', { name: 'Fermer' }).click();
 	await expect(faits.getByRole('button', { name: /Plafond repas en déplacement/ })).toContainText('à réparer');
+
+	// A reload keeps what was decided.
+	await page.reload();
+	await expect(page.getByTestId('compteurs')).toContainText('1 à réparer');
+	await expect(faits.getByRole('button', { name: /Plafond repas en déplacement/ })).toContainText('à réparer');
+});
+
+test('the guide alone leads a newcomer from the first contradiction to the answer', async ({ page }) => {
+	await page.goto('/scan');
+	await page.waitForLoadState('networkidle');
+
+	const guide = page.getByRole('region', { name: 'Prochaine étape' });
+	await guide.getByRole('button', { name: 'Voir le premier' }).click();
+	await guide.getByRole('button', { name: "Demander à l'assistant" }).click();
+	await expect(page.getByTestId('reponse')).toContainText('Je ne réponds pas');
+
+	await page.getByRole('button', { name: 'Choisir 28 €' }).click();
+	await page.getByRole('button', { name: 'Valider le choix' }).click();
+	await page.getByRole('button', { name: 'Tout approuver' }).click();
+	await page.getByRole('button', { name: 'Envoyer les approuvées (simulé)' }).click();
+	await guide.getByRole('button', { name: 'Reposer la question' }).click();
+	await expect(page.getByTestId('reponse')).toContainText('28 €');
+	await expect(guide).toContainText('4 faits se contredisent');
+
+	// Wiping everything takes two clicks: the first one changes nothing.
+	const compteurs = page.getByTestId('compteurs');
+	await page.getByRole('button', { name: 'Remettre à zéro' }).click();
+	await expect(compteurs).toContainText('4 en conflit');
+	await page.getByRole('button', { name: 'Confirmer : tout effacer' }).click();
+	await expect(compteurs).toContainText('5 en conflit');
 });
 
 test('the Connect an AI screen gives a call that works', async ({ page }) => {
@@ -289,6 +405,32 @@ test('the Connect an AI screen gives a call that works', async ({ page }) => {
 	await page.getByRole('button', { name: 'Essayer ici' }).click();
 	await expect(page.getByLabel('Réponse')).toContainText('"refus": "conflit"');
 
+	await page.getByRole('button', { name: 'Lister ses outils' }).click();
+	await expect(page.getByLabel('Outils MCP')).toContainText('lire_fait');
+
 	await page.getByRole('button', { name: /Frais professionnels/ }).click();
 	await expect(page.locator('pre').first()).toContainText('/api/v1/vues/frais/rechercher?q=');
+	await expect(page.getByLabel('Adresse MCP')).toContainText('/mcp/frais');
+});
+
+test('the pitch deck runs from the keyboard and replays the journey on the brain', async ({ page }) => {
+	const errors: string[] = [];
+	page.on('console', (m) => m.type() === 'error' && errors.push(m.text()));
+	page.on('pageerror', (e) => errors.push(e.message));
+
+	await page.goto('/pitch');
+	await page.waitForLoadState('networkidle');
+	await expect(page.getByRole('heading', { level: 1 })).toHaveText('Votre entreprise se contredit.');
+	const fait = page.getByRole('button', { name: /Plafond repas en déplacement/ });
+
+	await page.keyboard.press('ArrowRight');
+	await expect(page.getByText('2 / 7')).toBeVisible();
+	await expect(fait).toContainText('en conflit');
+
+	await page.keyboard.press('End');
+	await expect(page.getByText('7 / 7')).toBeVisible();
+	await expect(fait).toContainText('accordé');
+	await page.getByRole('link', { name: 'Lancer la démo' }).click();
+	await expect(page).toHaveURL('/scan?demo');
+	expect(errors).toEqual([]);
 });

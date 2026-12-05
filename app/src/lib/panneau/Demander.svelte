@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { enumerer } from '#lib/responsables.ts';
 	import Marque from './Marque.svelte';
 	import { visible } from './visible.ts';
 	import type { Session } from './session.svelte.ts';
@@ -7,7 +8,7 @@
 	let { session }: { session: Session } = $props();
 
 	let question = $state('');
-	const exemples = $derived(session.faits.slice(0, 3).map((f) => `${f.sujet} ?`));
+	const exemple = $derived(session.faits[0] ? `${session.faits[0].sujet} ?` : null);
 
 	function poser(q: string) {
 		if (!q.trim() || session.attente) return;
@@ -26,31 +27,28 @@
 		<label class="etiquette" for="question">Votre question à l'assistant</label>
 		<div class="champ">
 			<input id="question" bind:value={question} autocomplete="off" enterkeyhint="send" maxlength="300" />
-			<button disabled={session.attente}>Demander</button>
+			<button class={{ discret: !question.trim() }} disabled={session.attente}>Demander</button>
 		</div>
 	</form>
-	<p class="trace">
-		{#if session.modele}
-			Recherche d'abord, puis {session.modele} si elle ne trouve rien. La valeur ne vient jamais du modèle.
-		{:else}
-			Sans modèle d'IA sur ce serveur : recherche seule.
-		{/if}
-	</p>
+	<!-- Until the first answer shows it by example. -->
+	{#if !session.echange && !session.attente}
+		<p class="trace">Il répond avec la valeur des documents et sa source, ou refuse si les pages se contredisent.</p>
+	{/if}
 
-	{#if !session.echange && !session.attente && !session.selection}
-		<!-- Shown while nothing else is going on: ready-made questions, so trying the assistant takes one tap. -->
-		<ul class="exemples" aria-label="Questions préparées">
-			{#each exemples as exemple (exemple)}
-				<li><button type="button" class="discret" onclick={() => poser(exemple)}>{exemple}</button></li>
-			{/each}
-		</ul>
+	{#if exemple && !session.echange && !session.attente && !session.selection}
+		<!-- Shown while nothing else is going on: a ready-made question, so trying the assistant takes one tap. -->
+		<p class="exemple">
+			Essayez :
+			<button type="button" onclick={() => poser(exemple)}>{exemple}</button>
+		</p>
 	{/if}
 
 	<div aria-live="polite">
 		{#if session.attente}
 			<p class="reponse attente">Le modèle cherche…</p>
 		{:else if session.echange}
-			{@const { fait, reponse, par, recu, panne } = session.echange}
+			{@const { fait, reponse, par, jetons, recu, panne } = session.echange}
+			{@const equipes = fait ? session.responsables(fait) : []}
 			{@const refus = !!reponse && 'refus' in reponse}
 			{#key session.echange}
 				<div class={['reponse', { refus, vide: !fait }]} data-testid="reponse" {@attach visible('nearest')}>
@@ -62,22 +60,43 @@
 								? 'Je ne peux pas répondre à cette question pour le moment.'
 								: 'Je ne sais pas : aucun fait du cerveau ne répond à cette question.'}
 						</p>
+						{#if !panne}<p class="trace">Question notée : elle manque à la documentation.</p>{/if}
+						{#if !panne && session.faits.length}
+							<!-- A miss is not a dead end: what the brain does know, one tap away. -->
+							<p>Ce que le cerveau sait :</p>
+							<ul class="exemple">
+								{#each session.faits.slice(0, 3) as f (f.id)}
+									<li><button type="button" onclick={() => poser(`${f.sujet} ?`)}>{f.sujet} ?</button></li>
+								{/each}
+							</ul>
+						{/if}
 					{:else if 'refus' in reponse}
 						<p>
 							<strong><Marque etat="conflit" /> Je ne réponds pas :</strong>
-							{reponse.enonces.length} pages se contredisent sur ce point. Tranchez d'abord.
+							{reponse.enonces.length} pages se contredisent sur ce point. Choisissez d'abord la bonne valeur.
 						</p>
+						{#if equipes.length}<p>À choisir par : {enumerer(equipes)}.</p>{/if}
 					{:else}
 						<p class="valeur"><strong>{reponse.valeur} {reponse.unite}</strong></p>
 						<p>
 							Source :
 							<a href={reponse.source.url} target="_blank" rel="noreferrer">{reponse.source.page} · {reponse.source.titre}</a>
 						</p>
+						{#if session.signale(fait.id)}
+							<p class="signalee">Réponse signalée, à vérifier{equipes.length ? ` par : ${enumerer(equipes)}` : ''}.</p>
+						{/if}
 					{/if}
 					{#if fait}
 						<p class="trace">
-							Trouvé par {par === 'ia' ? 'le modèle' : 'la recherche'}{recu ? ` · Reçu ${recu} enregistré` : ''}
+							{par === 'ia'
+								? `Fait trouvé par le modèle · ${jetons} tokens`
+								: 'Fait trouvé par la recherche, sans modèle · 0 token'}{recu
+								? ` · Reçu ${recu} gardé : si cette valeur change, la personne sera prévenue.`
+								: ''}
 						</p>
+						{#if reponse && 'valeur' in reponse && !session.signale(fait.id)}
+							<button class="lien" onclick={() => session.signaler()}>Signaler cette réponse</button>
+						{/if}
 					{/if}
 				</div>
 			{/key}
@@ -92,33 +111,38 @@
 	.trace {
 		margin-top: 0.5rem;
 	}
-	.exemples {
-		display: flex;
-		flex-wrap: wrap;
-		gap: 0.4rem;
-		margin-top: 0.7rem;
+	.exemple {
+		margin: 0.5rem 0 0;
+		font-size: 0.9rem;
 	}
-	.exemples button {
-		min-height: 2.25rem;
-		padding-block: 0.35rem;
-		font: 400 0.85rem/1.3 system-ui, sans-serif;
+	/* A question to try reads as a link inside its sentence. */
+	.exemple button {
+		display: inline;
+		min-height: 0;
+		padding: 0.3rem 0;
+		font: inherit;
 		text-align: left;
+		text-decoration: underline 1px;
+		text-underline-offset: 0.2em;
+		color: var(--accord);
+		background: none;
+		user-select: text;
 	}
-	/* Fingers need the full target; a mouse can do with less. */
-	@media (pointer: coarse) {
-		.exemples button {
-			min-height: 2.75rem;
+	@media (hover: hover) {
+		.exemple button:hover {
+			color: var(--encre);
+			background: none;
 		}
 	}
 	.reponse {
 		margin: 0.8rem 0 0;
 		padding: 0.7rem 0.9rem 0.8rem;
 		background: var(--fond);
-		border-top: 4px solid var(--jaune);
+		border-top: 4px solid var(--accord);
 		scroll-margin-top: 4.9rem;
 	}
 	.reponse.refus {
-		border-top-color: var(--rouge);
+		border-top-color: var(--conflit);
 	}
 	.reponse.vide,
 	.reponse.attente {
@@ -129,7 +153,7 @@
 	}
 	@keyframes attente {
 		to {
-			border-top-color: var(--influx);
+			border-top-color: var(--machine);
 		}
 	}
 	.reponse p {
@@ -140,10 +164,13 @@
 		color: var(--discret);
 	}
 	.refus strong {
-		color: var(--rouge);
+		color: var(--conflit);
+	}
+	.signalee {
+		color: var(--reparer);
 	}
 	.valeur strong {
 		font: 700 2rem/1.1 var(--mono);
-		color: var(--jaune);
+		color: var(--accord);
 	}
 </style>
