@@ -80,7 +80,8 @@ describe('POST /api/v1/rappel/analyse', () => {
 		Object.assign(env, { RAPPEL_IA_BASE_URL: 'http://ia.test/v1', RAPPEL_IA_MODELE: 'm' });
 		f.mockImplementation(async () => repondre(base.valeur));
 		const premier = await (await envoyer(analyse, { ...decision, fait: 'F-teletravail', valeur: '3' })).json();
-		expect(premier).toMatchObject({ mode: 'ia', cache: false });
+		expect(premier).toMatchObject({ mode: 'ia', cache: false, fournisseur: { nom: 'ia.test', modele: 'm' } });
+		expect(JSON.stringify(premier)).not.toMatch(/authorization|Bearer/i);
 		expect(JSON.parse(JSON.parse(f.mock.calls[0][1]!.body as string).messages[1].content)).toEqual(premier.contexte);
 		expect(await (await envoyer(analyse, { ...decision, fait: 'F-teletravail', valeur: '3' })).json()).toMatchObject({ mode: 'ia', cache: true });
 		expect(await (await envoyer(analyse, { ...decision, fait: 'F-teletravail', valeur: '3', version: 2 })).json())
