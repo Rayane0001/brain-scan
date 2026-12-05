@@ -1,4 +1,4 @@
-import { dev } from '$app/env';
+import { avanceAutorise } from '#lib/server/rappel/garde.ts';
 
-/** The advanced mode (simulations, injected outputs, benchmarks) exists only for developers. */
-export const laboOuvert = () => dev;
+/** Advanced mode (simulations, injected outputs, benchmarks): open in dev or when RAPPEL_LABO=1. */
+export const laboOuvert = () => avanceAutorise();

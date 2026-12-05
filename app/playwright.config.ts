@@ -12,7 +12,8 @@ export default defineConfig({
 	forbidOnly: !!process.env.CI,
 	reporter: process.env.CI ? 'github' : 'list',
 	// Tests hit the built Worker in local wrangler, the same code that ships to Cloudflare.
-	webServer: { command: 'npm run build && npm run preview', port, reuseExistingServer: false },
+	// preview:e2e injects RAPPEL_LABO=1 so /scan/rappel/avance/* opens when `dev` is false.
+	webServer: { command: 'npm run build && npm run preview:e2e', port, reuseExistingServer: false },
 	// CI uses the runner's preinstalled Chrome instead of downloading Chromium.
 	use: {
 		baseURL: `http://localhost:${port}`,
