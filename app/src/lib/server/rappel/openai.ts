@@ -11,6 +11,9 @@ const entier = (brut: string | undefined, nom: string, defaut: number) => {
 	return n;
 };
 
+export const maxAppelsDepuisEnv = (env: Record<string, string | undefined>) =>
+	entier(env.RAPPEL_IA_MAX_APPELS, 'RAPPEL_IA_MAX_APPELS', 50);
+
 /** null = AI not configured (the caller falls back and says so). Malformed numbers throw. */
 export function configDepuisEnv(env: Record<string, string | undefined>): ConfigIA | null {
 	const baseUrl = env.RAPPEL_IA_BASE_URL?.trim();
@@ -21,7 +24,7 @@ export function configDepuisEnv(env: Record<string, string | undefined>): Config
 		cle: env.RAPPEL_IA_CLE?.trim() || null,
 		modele,
 		timeoutMs: entier(env.RAPPEL_IA_TIMEOUT_MS, 'RAPPEL_IA_TIMEOUT_MS', 8000),
-		maxAppels: entier(env.RAPPEL_IA_MAX_APPELS, 'RAPPEL_IA_MAX_APPELS', 50)
+		maxAppels: maxAppelsDepuisEnv(env)
 	};
 }
 

@@ -1,12 +1,16 @@
 import { defineEnvVars } from '@sveltejs/kit/env';
 
-// All optional: without them, Rappel drafts with its deterministic template. Parsed in lib/server/rappel/openai.ts.
 const optionnel = (description: string) => ({ schema: (v: string | undefined) => v, description });
 
 export const variables = defineEnvVars({
-	RAPPEL_IA_BASE_URL: optionnel('OpenAI-compatible base URL, e.g. https://api.openai.com/v1'),
-	RAPPEL_IA_CLE: optionnel('API key; leave empty for Ollama/vLLM'),
-	RAPPEL_IA_MODELE: optionnel('Model name'),
-	RAPPEL_IA_TIMEOUT_MS: optionnel('Request timeout in ms (default 8000)'),
-	RAPPEL_IA_MAX_APPELS: optionnel('Max provider calls per server instance (default 50)')
+	ANTHROPIC_API_KEY: {
+		// Optional on purpose: without a key the app runs and says on screen that the AI is not connected.
+		schema: (valeur) => valeur || undefined,
+		description: 'Server-side key of the model that routes free questions. Never sent to the browser.'
+	},
+	RAPPEL_IA_BASE_URL: optionnel('Optional OpenAI-compatible base URL for recipient drafts'),
+	RAPPEL_IA_CLE: optionnel('Optional key for the OpenAI-compatible provider'),
+	RAPPEL_IA_MODELE: optionnel('Model name for the OpenAI-compatible provider'),
+	RAPPEL_IA_TIMEOUT_MS: optionnel('Request timeout in ms for the OpenAI-compatible provider'),
+	RAPPEL_IA_MAX_APPELS: optionnel('Max recipient drafting calls per server instance')
 });

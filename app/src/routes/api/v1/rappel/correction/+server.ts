@@ -3,8 +3,11 @@ import * as env from '$app/env/private';
 import { donnees } from '@brainscan/moteur/donnees.ts';
 import { analyserImpact, contexteCorrection, indexerRecus } from '@brainscan/moteur/rappel/index.ts';
 import type { Resolution } from '@brainscan/moteur/rappel/index.ts';
-import { creerLimiteur, type Limiteur } from '#lib/server/rappel/limites.ts';
-import { configDepuisEnv, fournisseurOpenAI } from '#lib/server/rappel/openai.ts';
+import { iaBranchee, ouvrir } from '#lib/server/acces.ts';
+import { autoriser } from '#lib/server/limite.ts';
+import { fournisseurAnthropic } from '#lib/server/rappel/anthropic.ts';
+import { ErreurIA, type FournisseurIA } from '#lib/server/rappel/fournisseur.ts';
+import { configDepuisEnv, fournisseurOpenAI, maxAppelsDepuisEnv } from '#lib/server/rappel/openai.ts';
 import { rediger } from '#lib/server/rappel/rediger.ts';
 import type { RequestHandler } from './$types';
 
@@ -36,11 +39,16 @@ function lireDemande(brut: unknown): Demande | string {
 	};
 }
 
-let limiteur: Limiteur | null = null;
+let total = 0;
+function compterAppel(max: number) {
+	if (total >= max) throw new ErreurIA('limite', 'Plafond d’appels Rappel atteint pour cette instance.');
+	total++;
+}
 
 // Drafts a correction message around the published brain's values. The client names a fact and one
 // of its stated values; citation, source and forbidden values come from the data, never from the request.
-export const POST: RequestHandler = async ({ request, getClientAddress }) => {
+export const POST: RequestHandler = async (event) => {
+	const { request } = event;
 	if (Number(request.headers.get('content-length') ?? 0) > TAILLE_MAX) error(413, 'Requête trop volumineuse.');
 	const texte = await request.text();
 	if (new TextEncoder().encode(texte).length > TAILLE_MAX) error(413, 'Requête trop volumineuse.');
@@ -65,10 +73,32 @@ export const POST: RequestHandler = async ({ request, getClientAddress }) => {
 	const impact = analyserImpact(donnees, resolution, indexerRecus([]), new Set());
 	const contexte = contexteCorrection(impact, resolution, demande.cible, donnees);
 
-	const config = configDepuisEnv(env);
-	if (config) limiteur ??= creerLimiteur({ parClient: 5, fenetreMs: 60_000, maxAppels: config.maxAppels });
-	return json(await rediger(contexte, valeurs.filter((v) => v !== demande.valeur), {
-		ia: config && limiteur ? { fournisseur: fournisseurOpenAI(config), limiteur, client: getClientAddress() } : null,
-		injection: demande.injection
-	}));
+	const interdites = valeurs.filter((v) => v !== demande.valeur);
+	// The Lab can validate an injected page draft without opening a second live page provider.
+	if (demande.injection || demande.cible === 'page') {
+		return json(await rediger(contexte, interdites, { ia: null, injection: demande.injection }));
+	}
+
+	let fournisseur: FournisseurIA | null = null;
+	if (env.RAPPEL_IA_BASE_URL?.trim()) {
+		const config = configDepuisEnv(env);
+		if (config) {
+			const compatible = fournisseurOpenAI(config);
+			fournisseur = { completer(requete) {
+				if (!autoriser(event.getClientAddress())) {
+					throw new ErreurIA('limite', 'Trop de demandes en une minute. Réessayez dans un instant.');
+				}
+				compterAppel(config.maxAppels);
+				return compatible.completer(requete);
+			} };
+		}
+	} else if (iaBranchee()) {
+		const max = maxAppelsDepuisEnv(env);
+		fournisseur = fournisseurAnthropic(() => {
+			const client = ouvrir(event);
+			compterAppel(max);
+			return client;
+		});
+	}
+	return json(await rediger(contexte, interdites, { ia: fournisseur ? { fournisseur } : null }));
 };

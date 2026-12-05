@@ -4,7 +4,7 @@ import type { ResultatRedaction } from '#lib/server/rappel/rediger.ts';
 
 // vi.mock needs every export the module reads to exist, even when unset.
 const env = vi.hoisted((): Record<string, string | undefined> => Object.fromEntries(
-	['RAPPEL_IA_BASE_URL', 'RAPPEL_IA_CLE', 'RAPPEL_IA_MODELE', 'RAPPEL_IA_TIMEOUT_MS', 'RAPPEL_IA_MAX_APPELS'].map((k) => [k, undefined])));
+	['ANTHROPIC_API_KEY', 'RAPPEL_IA_BASE_URL', 'RAPPEL_IA_CLE', 'RAPPEL_IA_MODELE', 'RAPPEL_IA_TIMEOUT_MS', 'RAPPEL_IA_MAX_APPELS'].map((k) => [k, undefined])));
 vi.mock('$app/env/private', () => env);
 const { POST } = await import('./+server.ts');
 
@@ -86,4 +86,26 @@ describe('POST /api/v1/rappel/correction', () => {
 		const envoye = JSON.parse(f.mock.calls[0][1]!.body as string).messages[1].content;
 		expect(JSON.parse(envoye)).toEqual(corps.contexte);
 	});
+	it('uses the shared Anthropic model by default for recipient drafts', async () => {
+		env.ANTHROPIC_API_KEY = 'test-key';
+		f.mockResolvedValue(new Response(JSON.stringify({
+			id: 'msg_test', role: 'assistant', type: 'message', stop_reason: 'end_turn', model: 'claude-opus-5-5',
+			content: [{ type: 'text', text: JSON.stringify(bon) }], usage: { input_tokens: 100, output_tokens: 20 }
+		}), { headers: { 'content-type': 'application/json' } }));
+		const resultat = await appeler(valide);
+		expect(resultat).toMatchObject({ mode: 'ia', tentative: 'fournisseur', erreur: null });
+		const requete = f.mock.calls[0];
+		expect(String(requete[0])).toContain('api.anthropic.com/v1/messages');
+		expect(JSON.parse(requete[1]!.body as string)).toMatchObject({
+			model: 'claude-opus-5-5', messages: [{ role: 'user', content: JSON.stringify(resultat.contexte) }]
+		});
+	});
+
+	it('keeps the page target available for Lab validation without a live Rappel provider call', async () => {
+		env.ANTHROPIC_API_KEY = 'test-key';
+		expect(await appeler({ ...valide, cible: 'page' })).toMatchObject({ mode: 'secours', tentative: 'aucune' });
+		expect(await appeler({ ...valide, cible: 'page', sortieInjectee: bon })).toMatchObject({ mode: 'injecte' });
+		expect(f).not.toHaveBeenCalled();
+	});
+
 });

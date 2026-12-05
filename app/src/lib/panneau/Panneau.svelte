@@ -1,70 +1,153 @@
 <script lang="ts">
+	import { expoOut } from 'svelte/easing';
+	import { prefersReducedMotion } from 'svelte/motion';
+	import { fly } from 'svelte/transition';
 	import Demander from './Demander.svelte';
+	import Envois from './Envois.svelte';
+	import Faits from './Faits.svelte';
 	import Fiche from './Fiche.svelte';
-	import type { Session } from './session.svelte';
+	import Marque from './Marque.svelte';
+	import Noeud from './Noeud.svelte';
+	import type { Session } from './session.svelte.ts';
 
 	let { session }: { session: Session } = $props();
-	const c = $derived(session.compteurs);
+
+	const compteurs = $derived(
+		(
+			[
+				['accorde', session.compteurs.accordes, session.compteurs.accordes > 1 ? 'accordés' : 'accordé'],
+				['conflit', session.compteurs.enConflit, 'en conflit'],
+				['desynchronise', session.compteurs.desynchronises, 'à réparer']
+			] as const
+		).map(([etat, n, nom]) => ({ etat, n, nom }))
+	);
+
+	// A new selection is a new subject: back to the top, where the answer and the fact sheet start.
+	const enHaut = (element: HTMLElement) => {
+		void session.selection;
+		element.scrollTo({ top: 0 });
+	};
 </script>
 
-<aside>
-	{#if session.donnees.fictif}<p class="fictif">Entreprise et données fictives</p>{/if}
-
+<aside class="ui" id="panneau" tabindex="-1" {@attach enHaut}>
 	<p class="compteurs" data-testid="compteurs">
-		<span>{c.accordes} accordés</span>
-		<span class="conflit">{c.enConflit} en conflit</span>
-		<span class="reparer">{c.desynchronises} à réparer</span>
+		{#each compteurs as { etat, n, nom } (etat)}
+			<span class={etat}>
+				<!-- The one moving part of the panel: a count that changes steps in, so the eye catches it. -->
+				{#key n}
+					<b in:fly={{ y: 14, duration: prefersReducedMotion.current ? 0 : 320, easing: expoOut }}>{n}</b>
+				{/key}
+				{nom}
+				<Marque {etat} />
+			</span>
+		{/each}
 	</p>
-
-	{#if session.message}<p class="erreur" role="alert">{session.message}</p>{/if}
-
-	{#if session.faitChoisi}
-		{#key session.faitChoisi.id}<Fiche {session} />{/key}
-	{:else}
-		<p>Choisissez un neurone pour voir ce que disent les pages.</p>
-	{/if}
 
 	<Demander {session} />
 
-	<button onclick={() => session.remettreAZero()}>Remettre à zéro</button>
+	{#if session.message}<p class="erreur" role="alert">{session.message}</p>{/if}
+	{#if session.faitChoisi}{#key session.faitChoisi.id}<Fiche {session} />{/key}{/if}
+	{#if session.noeudChoisi}<Noeud {session} />{/if}
+	{#if !session.faitChoisi}<Faits {session} />{/if}
+	{#if session.envois.length}<Envois {session} />{/if}
+
+	<footer>
+		{#if session.donnees.fictif}<span class="trace">Entreprise et données fictives.</span>{/if}
+		<button class="discret" onclick={() => session.remettreAZero()}>Remettre à zéro</button>
+	</footer>
 </aside>
 
 <style>
+	.erreur { border-left: 2px solid var(--rouge); margin-inline: 1.1rem; padding-left: .5rem; }
 	aside {
-		background: var(--surface);
-		padding: 1rem;
+		min-height: 0;
 		overflow-y: auto;
-	}
-	.erreur { border-left: 2px solid var(--rouge); padding-left: .5rem; }
-	aside :global(:focus-visible) { outline: 2px solid var(--jaune); outline-offset: 3px; }
-	aside :global(button:disabled) { opacity: .65; cursor: default; }
-	.fictif {
-		margin: 0 0 0.5rem;
-		font-size: 0.8rem;
-		opacity: 0.8;
+		overscroll-behavior: contain;
+		background: var(--surface);
+		border-left: 1px solid var(--surface-2);
 	}
 	.compteurs {
-		display: flex;
-		flex-wrap: wrap;
-		gap: 0.4rem 1rem;
-		font-weight: 600;
+		position: sticky;
+		top: 0;
+		z-index: 1;
+		display: grid;
+		grid-template-columns: repeat(3, 1fr);
+		margin: 0;
+		font: 600 0.75rem/1.2 var(--mono);
+		letter-spacing: 0.06em;
+		text-transform: uppercase;
+		background: var(--surface);
+		border-bottom: 1px solid var(--surface-2);
+	}
+	.compteurs span {
+		padding: 0.7rem 0.9rem 0.75rem;
+		overflow: hidden;
+		border-top: 4px solid currentColor;
+	}
+	.compteurs b {
+		display: block;
+		font-size: 2.4rem;
+		line-height: 1;
+		letter-spacing: 0;
+	}
+	.accorde {
+		color: var(--jaune);
 	}
 	.conflit {
 		color: var(--rouge);
 	}
-	.reparer {
+	.desynchronise {
 		color: var(--orange);
 	}
-	aside :global(button) {
-		font: inherit;
-		cursor: pointer;
-		padding: 0.35rem 0.7rem;
-		background: var(--jaune);
-		color: var(--fond);
-		border: 0;
+	footer,
+	aside :global(section) {
+		margin: 0;
+		padding: 1rem 1.1rem 1.1rem;
+		border-bottom: 1px solid var(--surface-2);
+		/* A block scrolled into view stops under the counters, not behind them. */
+		scroll-margin-top: 4.9rem;
 	}
-	aside :global(input) {
-		font: inherit;
-		padding: 0.35rem 0.5rem;
+	footer {
+		display: flex;
+		flex-wrap: wrap;
+		align-items: center;
+		justify-content: space-between;
+		gap: 0.6rem 1rem;
+		border-bottom: 0;
+	}
+	aside :global(:is(h2, h3):not(.etiquette)) {
+		margin: 0;
+		font-size: 1.2rem;
+		line-height: 1.25;
+	}
+	aside :global(h3:not(.etiquette)) {
+		font-size: 1rem;
+	}
+	/* The title of what is open, and the way to close it. */
+	aside :global(.tete) {
+		display: flex;
+		align-items: flex-start;
+		justify-content: space-between;
+		gap: 0.8rem;
+	}
+	aside :global(.fermer) {
+		flex: none;
+		min-height: 2rem;
+		padding: 0.2rem 0.6rem;
+		font-size: 0.75rem;
+	}
+	@media (pointer: coarse) {
+		aside :global(.fermer) {
+			min-height: 2.75rem;
+		}
+	}
+	@media (max-width: 760px) {
+		aside {
+			border-left: 0;
+			border-top: 1px solid var(--surface-2);
+		}
+		.compteurs b {
+			font-size: 1.9rem;
+		}
 	}
 </style>

@@ -49,7 +49,7 @@ export async function rediger(
 	contexte: ContexteCorrection,
 	valeursInterdites: string[],
 	options: {
-		ia: { fournisseur: FournisseurIA; limiteur: Limiteur; client: string } | null;
+		ia: ({ fournisseur: FournisseurIA } & ({ limiteur: Limiteur; client: string } | { limiteur?: never })) | null;
 		injection?: { sortie: unknown };
 	}
 ): Promise<ResultatRedaction> {
@@ -69,8 +69,8 @@ export async function rediger(
 			brut = injection.sortie;
 		} else {
 			if (!ia) throw new ErreurIA('non_configure', 'Aucun fournisseur IA configuré : modèle déterministe utilisé.');
-			const autorise = ia.limiteur.autoriser(ia.client);
-			if (!autorise.ok) throw new ErreurIA('limite', autorise.raison);
+			const autorise = ia.limiteur?.autoriser(ia.client);
+			if (autorise && !autorise.ok) throw new ErreurIA('limite', autorise.raison);
 			tentative = 'fournisseur';
 			const reponse = await ia.fournisseur.completer({ systeme: CONSIGNE, donnees: JSON.stringify(contexte) });
 			rejete = { brut: reponse };

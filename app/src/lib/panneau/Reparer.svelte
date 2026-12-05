@@ -1,7 +1,9 @@
 <script lang="ts">
 	import type { Classement, Incident, RecuClasse } from '@brainscan/moteur/rappel/index.ts';
-	import type { Session } from '../panneau/session.svelte';
-	import CorrectionRappel from './CorrectionRappel.svelte';
+	import { jour } from '#lib/assistant/reparation.ts';
+	import type { Session } from './session.svelte.ts';
+	import { visible } from './visible.ts';
+	import CorrectionRappel from '../rappel/CorrectionRappel.svelte';
 
 	let { incident, session }: { incident: Incident; session: Session } = $props();
 	const classes: Record<Classement, string> = {
@@ -21,6 +23,7 @@
 		return groupes;
 	});
 	const pages = $derived(corrections.filter((c) => c.cible.type === 'page'));
+	const recusParId = $derived(new Map(incident.impact.recus.map(({ recu }) => [recu.id, recu])));
 	const personnes = $derived(corrections.filter((c) => c.cible.type === 'personne'));
 	const aApprouver = $derived(!corrections.some((c) => c.etat === 'a_rediger') &&
 		corrections.some((c) => c.etat === 'proposee' && c.proposition));
@@ -28,11 +31,14 @@
 	const enAttente = $derived(corrections.some((c) =>
 		['a_rediger', 'proposee', 'revue_manuelle'].includes(c.etat) || (c.cible.type === 'personne' && c.etat === 'approuvee')
 	));
+	const faites = $derived(corrections.filter((c) =>
+		(c.cible.type === 'page' && c.etat === 'approuvee') || c.etat === 'envoyee_simulee').length);
 	const recusAffectes = $derived(incident.impact.compteurs.errone + incident.impact.compteurs.incertain + incident.impact.compteurs.invalide);
 </script>
 
-<section aria-labelledby="titre-reparer">
-	<h3 id="titre-reparer">Réparer</h3>
+<div class="reparer" aria-labelledby="titre-reparer" {@attach visible('start')}>
+	<h3 class="etiquette" id="titre-reparer">Réparer · {faites} / {corrections.length}</h3>
+	{#if session.panne}<p role="alert">IA en panne : {session.panne}</p>{/if}
 	<p data-testid="bilan-rappel">{recusAffectes} reçu(s) affecté(s) · {personnes.length} destinataire(s) unique(s)</p>
 	<dl class="classes" aria-label="Classement des reçus">
 		{#each Object.entries(classes) as [cle, libelle] (cle)}
@@ -44,8 +50,8 @@
 	</dl>
 	<div class="actions">
 		{#if incident.statut === 'ouvert'}
-			<button disabled={!aApprouver} onclick={() => session.approuverTout(incident)}>Tout approuver</button>
-			<button disabled={!aEnvoyer} onclick={() => session.envoyerTout(incident)}>Envoyer les approuvées (simulé)</button>
+			<button disabled={!aApprouver} onclick={() => session.toutApprouver(incident.fait)}>Tout approuver</button>
+			<button disabled={!aEnvoyer} onclick={() => session.envoyerTout(incident.fait)}>Envoyer les approuvées (simulé)</button>
 			<button disabled={enAttente} onclick={() => session.clore(incident.id)}>Clore le rappel</button>
 		{:else}
 			<span>Rappel clos</span>
@@ -67,14 +73,20 @@
 	{/if}
 
 	{#if pages.length}
-		<h4>Pages à corriger</h4>
+		<h4>Pages qui disent encore autre chose</h4>
 		<ul class="cibles">
 			{#each pages as correction (correction.id)}
 				{#if correction.cible.type === 'page'}
 					{@const cible = correction.cible}
 					{@const page = incident.impact.pages.find((p) => p.section === cible.section)}
+					{@const section = session.donnees.sections.find((s) => s.id === cible.section)}
 					<li>
-						<strong>{page?.page ?? cible.section}</strong>
+						{#if section}
+							<a href={section.url} target="_blank" rel="noreferrer">{section.page} · {section.titre}</a>
+							{#if page}<p class="trace"><del>{page.citation}</del></p>{/if}
+						{:else}
+							<strong>{page?.page ?? cible.section}</strong>
+						{/if}
 						<CorrectionRappel {session} {correction} />
 					</li>
 				{/if}
@@ -83,13 +95,15 @@
 	{/if}
 
 	{#if personnes.length}
-		<h4>Destinataires</h4>
+		<h4>Personnes qui ont reçu une autre valeur</h4>
 		<ul class="cibles">
 			{#each personnes as correction (correction.id)}
 				{#if correction.cible.type === 'personne'}
 					{@const cible = correction.cible}
+					{@const premier = recusParId.get(cible.recus[0])}
 					<li data-testid="correction-destinataire">
 						<strong>{cible.destinataire}</strong> · {cible.recus.length} reçu(s)
+						{#if premier}<p class="trace">A reçu <del>{premier.valeur_donnee} {session.faitChoisi?.unite}</del> · {typeof premier.date === 'string' && premier.date ? jour(premier.date.slice(0, 10)) : 'date inconnue'} · {premier.via}</p>{/if}
 						{#if recusEnRevue.has(cible.destinataire)}
 							<ul aria-label="Reçus en revue">
 								{#each recusEnRevue.get(cible.destinataire) ?? [] as { recu, classement, preuve } (recu.id)}
@@ -117,10 +131,11 @@
 			</ul>
 		</details>
 	{/if}
-</section>
+</div>
 
 <style>
-	section { border-top: 1px solid var(--orange); margin-top: .8rem; }
+	.reparer { border-top: 4px solid var(--orange); margin-top: 1.1rem; padding-top: .9rem; scroll-margin-top: 4.9rem; }
+	.etiquette { color: var(--orange); }
 	h3, h4 { margin: .8rem 0 .4rem; }
 	.classes, .actions { display: flex; flex-wrap: wrap; align-items: center; gap: .35rem .65rem; }
 	.classes { font-size: .88rem; }

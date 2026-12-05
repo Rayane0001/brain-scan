@@ -1,5 +1,6 @@
 <script lang="ts">
 	import type { Correction, EtatCorrection } from '@brainscan/moteur/rappel/index.ts';
+	import { couper } from '#lib/assistant/reparation.ts';
 	import type { Session } from '../panneau/session.svelte';
 
 	let { correction, session }: { correction: Correction; session: Session } = $props();
@@ -19,30 +20,54 @@
 
 <p class="etat">{titre}</p>
 {#if correction.proposition}
-	<div class="brouillon">
+	<div class="brouillon" data-testid="brouillon-correction">
 		<p class="mode">{modes[correction.proposition.mode]}</p>
 		{#if session.raisons[correction.id]}<p class="raison">{session.raisons[correction.id]}</p>{/if}
 		<p><strong>{correction.proposition.objet}</strong></p>
-		<p class="texte">{correction.proposition.texte}</p>
+		{#if correction.cible.type === 'page' && session.faitChoisi?.verite}
+			{@const section = correction.cible.section}
+			{@const [avant, valeur, apres] = couper(correction.proposition.texte, session.faitChoisi.verite)}
+			<blockquote class="texte">{avant}<mark>{valeur}</mark>{apres}</blockquote>
+			{#if session.corrections.some((c) => c.section.id === section && c.valide)}
+				<p class="trace">Vérifié par le code : la valeur décidée y est, l’ancienne n’y est plus.</p>
+			{/if}
+		{:else}
+			<p class="texte">{correction.proposition.texte}</p>
+		{/if}
 	</div>
+{:else if session.raisons[correction.id]}
+	<p class="raison">{session.raisons[correction.id]}</p>
 {/if}
 {#if editable}
 	<div class="actions">
 		{#if correction.etat === 'proposee'}
-			<button onclick={() => session.approuver(correction)}>Approuver</button>
+			{#if correction.cible.type === 'page'}
+				{@const section = correction.cible.section}
+				<button onclick={() => session.approuverPage(session.faitChoisi!.id, section)}>Approuver la correction</button>
+				{#if session.modele}
+					<button class="discret" onclick={() => session.reformuler(session.faitChoisi!.id, section)}>Reformuler avec l'IA</button>
+				{/if}
+			{:else}
+				<button onclick={() => session.approuver(correction)}>Approuver</button>
+			{/if}
 		{/if}
-		{#if correction.etat === 'approuvee' && !estPage}
-			<button onclick={() => session.envoyer(correction.id)}>Envoyer (simulé)</button>
+		{#if correction.etat === 'approuvee' && correction.cible.type === 'personne'}
+			{@const recu = correction.cible.recus[0]}
+			<button onclick={() => session.prevenir(recu)}>Envoyer (simulé)</button>
 		{/if}
 		{#if correction.etat === 'revue_manuelle' && session.peutRediger(correction)}
-			<button disabled={session.redactions.has(correction.id)} onclick={() => session.reprendreRedaction(correction)}>
+			<button disabled={session.redactions.has(correction.id)} onclick={() => {
+				if (correction.cible.type === 'page' && session.modele && session.faitChoisi) {
+					void session.reformuler(session.faitChoisi.id, correction.cible.section);
+				} else session.reprendreRedaction(correction);
+			}}>
 				{session.redactions.has(correction.id) ? 'Rédaction en cours' : 'Rédiger à nouveau'}
 			</button>
 		{/if}
 		{#if correction.etat !== 'revue_manuelle'}
-			<button class="secondaire" onclick={() => session.revue(correction.id)}>Revue manuelle</button>
+			<button class="discret" onclick={() => session.revue(correction.id)}>Revue manuelle</button>
 		{/if}
-		<button class="secondaire" aria-expanded={rejette} onclick={() => rejette = !rejette}>Rejeter</button>
+		<button class="discret" aria-expanded={rejette} onclick={() => rejette = !rejette}>Rejeter</button>
 	</div>
 	{#if rejette}
 		<form onsubmit={(e) => {
@@ -63,5 +88,4 @@
 	.raison { font-size: 0.88rem; }
 	.texte { white-space: pre-line; overflow-wrap: anywhere; }
 	.actions, form { display: flex; flex-wrap: wrap; align-items: center; gap: .35rem; margin-top: .5rem; }
-	.actions button.secondaire { background: var(--surface-2); color: var(--creme); }
 </style>

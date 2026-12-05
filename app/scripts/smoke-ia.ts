@@ -1,24 +1,30 @@
 // Live smoke test of Rappel's AI drafting, run by a developer: `node app/scripts/smoke-ia.ts`
-// with RAPPEL_IA_* set in the environment. At most 10 provider calls; never prints the key.
+// with ANTHROPIC_API_KEY or the RAPPEL_IA_* override in the environment. At most 10 provider calls; never prints the key.
 import { readFileSync } from 'node:fs';
 import type { DonneesCerveau } from '@brainscan/moteur/types.ts';
 import { analyserImpact, contexteCorrection, indexerRecus, type Resolution } from '@brainscan/moteur/rappel/index.ts';
 import { creerLimiteur } from '../src/lib/server/rappel/limites.ts';
-import { configDepuisEnv, fournisseurOpenAI } from '../src/lib/server/rappel/openai.ts';
+import { creerClient, MODELE } from '../src/lib/server/ia.ts';
+import { fournisseurAnthropic } from '../src/lib/server/rappel/anthropic.ts';
+import { configDepuisEnv, fournisseurOpenAI, maxAppelsDepuisEnv } from '../src/lib/server/rappel/openai.ts';
 import { rediger } from '../src/lib/server/rappel/rediger.ts';
 
-const config = configDepuisEnv(process.env);
-if (!config) {
-	console.error('Bloqué : RAPPEL_IA_BASE_URL et RAPPEL_IA_MODELE ne sont pas définis.');
+const compatible = !!process.env.RAPPEL_IA_BASE_URL?.trim();
+const config = compatible ? configDepuisEnv(process.env) : null;
+const cle = process.env.ANTHROPIC_API_KEY;
+if (compatible ? !config : !cle) {
+	console.error('Bloqué : configurez ANTHROPIC_API_KEY ou RAPPEL_IA_BASE_URL avec RAPPEL_IA_MODELE.');
 	process.exit(2);
 }
 const donnees: DonneesCerveau = JSON.parse(readFileSync(new URL('../../moteur/data/brain.json', import.meta.url), 'utf8'));
 const ia = {
-	fournisseur: fournisseurOpenAI(config),
-	limiteur: creerLimiteur({ parClient: 10, fenetreMs: 60_000, maxAppels: Math.min(config.maxAppels, 10) }),
+	fournisseur: config ? fournisseurOpenAI(config) : fournisseurAnthropic(() => creerClient(cle!)),
+	limiteur: creerLimiteur({ parClient: 10, fenetreMs: 60_000, maxAppels: Math.min(maxAppelsDepuisEnv(process.env), 10) }),
 	client: 'smoke'
 };
-console.log(`Fournisseur : ${new URL(config.baseUrl).host} · modèle ${config.modele} · clé ${config.cle ? 'fournie' : 'absente'}`);
+console.log(config
+	? `Fournisseur : ${new URL(config.baseUrl).host} · modèle ${config.modele} · clé ${config.cle ? 'fournie' : 'absente'}`
+	: `Fournisseur : Anthropic · modèle ${MODELE} · clé fournie`);
 
 const essais = donnees.faits.filter((f) => new Set(f.enonces.map((e) => e.valeur)).size > 1).slice(0, 3);
 let echecs = 0;
@@ -29,13 +35,11 @@ for (const fait of essais) {
 		effetLe: null, valeurPrecedente: null, exceptions: [], version: 1
 	};
 	const interdites = [...new Set(fait.enonces.map((e) => e.valeur))].filter((v) => v !== valeur);
-	for (const cible of ['page', 'personne'] as const) {
-		const ctx = contexteCorrection(analyserImpact(donnees, resolution, indexerRecus([]), new Set()), resolution, cible, donnees);
-		const r = await rediger(ctx, interdites, { ia });
-		if (r.mode !== 'ia') echecs++;
-		console.log(`${fait.id} · ${cible} → ${r.mode} · ${r.latenceMs} ms · validation ${r.validation.ok ? 'ok' : r.validation.raisons.join(' ')}` +
-			(r.erreur ? ` · ${r.erreur.type} : ${r.erreur.message}` : ''));
-		console.log(`  ${r.proposition.objet}\n  ${r.proposition.texte.replaceAll('\n', '\n  ')}`);
-	}
+	const ctx = contexteCorrection(analyserImpact(donnees, resolution, indexerRecus([]), new Set()), resolution, 'personne', donnees);
+	const r = await rediger(ctx, interdites, { ia });
+	if (r.mode !== 'ia') echecs++;
+	console.log(`${fait.id} · personne → ${r.mode} · ${r.latenceMs} ms · validation ${r.validation.ok ? 'ok' : r.validation.raisons.join(' ')}` +
+		(r.erreur ? ` · ${r.erreur.type} : ${r.erreur.message}` : ''));
+	console.log(`  ${r.proposition.objet}\n  ${r.proposition.texte.replaceAll('\n', '\n  ')}`);
 }
 process.exit(echecs ? 1 : 0);

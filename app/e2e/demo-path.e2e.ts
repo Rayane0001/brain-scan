@@ -27,14 +27,14 @@ test('demo path runs with zero console or uncaught errors', async ({ page }) => 
 	await expect(page.getByTestId('reponse')).toContainText('Je ne réponds pas');
 
 	// Decide: a human picks the true value.
-	await page.getByRole('button', { name: /Plafond repas en déplacement/ }).click();
+	await page.getByRole('group', { name: /Cerveau/ }).getByRole('button', { name: /Plafond repas en déplacement/ }).click();
 	await page.getByRole('button', { name: 'Trancher : 28 €' }).click();
 	await expect(compteurs).toContainText('1 en conflit');
 	await expect(compteurs).toContainText('1 à réparer');
 
 	// Repair: pages and people that still carry the old value.
 	await expect(page.getByText('Texte de secours', { exact: true })).toHaveCount(5);
-	expect(brouillons.sort()).toEqual(['page', 'personne']);
+	expect(brouillons).toEqual(['personne']);
 	await expect(page.getByTestId('bilan-rappel')).toContainText('3 destinataire(s) unique(s)');
 	await page.getByRole('button', { name: 'Tout approuver' }).click();
 	await expect(page.getByText('Correction approuvée — page non modifiée', { exact: true })).toHaveCount(2);
@@ -96,13 +96,13 @@ test('a session receipt becomes an affected recipient when a decision changes', 
 	});
 	await page.goto('/');
 	await page.waitForLoadState('networkidle');
-	await page.getByRole('button', { name: /Jours de télétravail par semaine/ }).click();
+	await page.getByRole('group', { name: /Cerveau/ }).getByRole('button', { name: /Jours de télétravail par semaine/ }).click();
 	await page.getByRole('button', { name: 'Trancher : 3 jours' }).click();
 	await retardee.promise;
 	await page.getByLabel('Votre question').fill('Combien de jours de télétravail par semaine ?');
 	await page.getByRole('button', { name: 'Demander', exact: true }).click();
 	await expect(page.getByTestId('reponse')).toContainText('3 jours');
-	await expect(page.getByTestId('reponse')).toContainText('reçu enregistré');
+	await expect(page.getByTestId('reponse')).toContainText(/Reçu .+ enregistré/);
 
 	await page.getByRole('button', { name: 'Trancher : 2 jours' }).click();
 	const correction = page.getByTestId('correction-destinataire').filter({ hasText: 'visiteur' });
@@ -114,7 +114,9 @@ test('a session receipt becomes an affected recipient when a decision changes', 
 		response.url().endsWith('/api/v1/rappel/correction') && estAncienne(response.request().postDataJSON()));
 	liberer.resolve();
 	await (await ancienne).finished();
-	await expect(correction).not.toContainText('3 jours');
+	await expect(correction).toContainText('A reçu 3 jours');
+	await expect(correction.getByTestId('brouillon-correction')).not.toContainText('3 jours');
+	await expect(correction.getByTestId('brouillon-correction')).toContainText('2 jours');
 	await expect(page.getByRole('alert')).toHaveCount(0);
 	expect(errors).toEqual([]);
 });
@@ -122,7 +124,7 @@ test('a session receipt becomes an affected recipient when a decision changes', 
 test('les reçus incertains cessent de bloquer après une décision de revue', async ({ page }) => {
 	await page.goto('/');
 	await page.waitForLoadState('networkidle');
-	await page.getByRole('button', { name: /Jours de télétravail par semaine/ }).click();
+	await page.getByRole('group', { name: /Cerveau/ }).getByRole('button', { name: /Jours de télétravail par semaine/ }).click();
 	await page.getByText('Options de décision').click();
 	await page.getByLabel('Changement de règle').check();
 	await page.getByLabel('À partir du').fill('2026-12-05');
@@ -146,7 +148,7 @@ test('les reçus incertains cessent de bloquer après une décision de revue', a
 	await expect(destinataires.last()).toContainText('À vérifier');
 	await page.getByRole('button', { name: 'Clore le rappel' }).click();
 	await expect(page.getByText('Rappel clos')).toBeVisible();
-	await expect(page.getByRole('button', { name: /Jours de télétravail par semaine \(accordé\)/ })).toBeVisible();
+	await expect(page.getByRole('group', { name: /Cerveau/ }).getByRole('button', { name: /Jours de télétravail par semaine \(accordé\)/ })).toBeVisible();
 });
 
 test('une correction éligible peut être rédigée à nouveau après revue', async ({ page }) => {
@@ -156,14 +158,14 @@ test('une correction éligible peut être rédigée à nouveau après revue', as
 	});
 	await page.goto('/');
 	await page.waitForLoadState('networkidle');
-	await page.getByRole('button', { name: /Jours de télétravail par semaine/ }).click();
+	await page.getByRole('group', { name: /Cerveau/ }).getByRole('button', { name: /Jours de télétravail par semaine/ }).click();
 	await page.getByRole('button', { name: 'Trancher : 3 jours' }).click();
 	await expect(page.getByText('Texte de secours', { exact: true })).toHaveCount(2);
 	const cible = page.getByTestId('correction-destinataire').first();
 	await cible.getByRole('button', { name: 'Revue manuelle' }).click();
 	await cible.getByRole('button', { name: 'Rédiger à nouveau' }).click();
 	await expect(cible).toContainText('À approuver');
-	expect(brouillons.sort()).toEqual(['page', 'personne', 'personne']);
+	expect(brouillons).toEqual(['personne', 'personne']);
 	await cible.getByRole('button', { name: 'Approuver', exact: true }).click();
 	await expect(cible.getByRole('button', { name: 'Envoyer (simulé)' })).toBeVisible();
 });
@@ -176,4 +178,92 @@ test('le GET publié refuse les paramètres trop longs avant de construire le re
 	const limite = await request.get(url, { params: { q: assemble(4096), via: 'x'.repeat(256) } });
 	expect(limite.status()).toBe(200);
 	expect(await limite.json()).toMatchObject({ recu: { question: assemble(4096), via: 'x'.repeat(256) } });
+});
+
+test('an external AI can read one fact, and the routing door checks its input', async ({ request }) => {
+	const fait = await request.get('/api/v1/vues/tout/faits/F-rotation-mdp');
+	expect(await fait.json()).toMatchObject({ reponse: { valeur: '90', unite: 'jours', source: { page: 'Politique mots de passe' } } });
+
+	expect((await request.get('/api/v1/vues/frais/faits/F-rotation-mdp')).status()).toBe(404);
+	expect((await request.post('/api/assistant/router', { data: { question: '' } })).status()).toBe(400);
+});
+
+test('demo mode plays the whole journey from the keyboard', async ({ page }) => {
+	const errors: string[] = [];
+	page.on('console', (m) => m.type() === 'error' && errors.push(m.text()));
+	page.on('pageerror', (e) => errors.push(e.message));
+
+	await page.goto('/?demo');
+	await page.waitForLoadState('networkidle');
+	const demo = page.getByRole('region', { name: 'Mode démo' });
+	await expect(demo).toContainText('1 / 6');
+
+	for (const etape of [2, 3, 4, 5, 6]) {
+		await page.keyboard.press('ArrowRight');
+		await expect(demo).toContainText(`${etape} / 6`);
+	}
+
+	// One step back replays the journey up to that step, then forward again.
+	await page.keyboard.press('ArrowLeft');
+	await expect(demo).toContainText('5 / 6');
+	await expect(page.getByTestId('reponse')).toBeHidden();
+	await page.keyboard.press('ArrowRight');
+	await expect(demo).toContainText('6 / 6');
+	await expect(page.getByTestId('compteurs')).toContainText('3 accordés');
+	await expect(page.getByTestId('reponse')).toContainText('28 €');
+	await expect(page.getByText("Boîte d'envoi")).toBeVisible();
+
+	await page.keyboard.press('Escape');
+	await expect(demo).toBeHidden();
+	expect(errors).toEqual([]);
+});
+
+test('a node can be renamed and a proposed link validated', async ({ page }) => {
+	await page.goto('/');
+	await page.waitForLoadState('networkidle');
+
+	await page.getByRole('button', { name: /Outil de notes de frais/ }).click();
+	await expect(page.getByText('lien proposé, à valider')).toBeVisible();
+	await page.getByRole('button', { name: 'Valider' }).click();
+	await expect(page.getByText('lien proposé, à valider')).toBeHidden();
+
+	await page.getByLabel('Libellé').fill('Notes de frais en ligne');
+	await page.getByRole('button', { name: 'Renommer' }).click();
+	await expect(page.getByRole('button', { name: /Notes de frais en ligne/ })).toBeVisible();
+
+	// A link drawn by hand from the panel.
+	const panneau = page.getByRole('complementary');
+	await page.getByLabel('Lier à un autre nœud').selectOption({ label: 'Équipe Finance' });
+	await page.getByRole('button', { name: 'Lier', exact: true }).click();
+	await expect(panneau.getByRole('button', { name: 'Équipe Finance' })).toBeVisible();
+});
+
+test('the list of facts leads through the journey without the brain, from the keyboard', async ({ page }) => {
+	await page.goto('/');
+	await page.waitForLoadState('networkidle');
+
+	const faits = page.getByRole('region', { name: 'Faits du cerveau' });
+	await expect(faits.getByRole('button').first()).toContainText('2 valeurs');
+	await faits.getByRole('button', { name: /Plafond repas en déplacement/ }).focus();
+	await page.keyboard.press('Enter');
+
+	// The sheet says how often an AI already gave each value, then lets a human decide.
+	await expect(page.getByText('Déjà donnée 3 fois par une IA')).toBeVisible();
+	await page.getByRole('button', { name: 'Trancher : 28 €' }).click();
+	await expect(page.getByRole('heading', { name: 'Réparer · 0 / 5' })).toBeVisible();
+
+	await page.getByRole('button', { name: 'Fermer' }).click();
+	await expect(faits.getByRole('button', { name: /Plafond repas en déplacement/ })).toContainText('à réparer');
+});
+
+test('the Connect an AI screen gives a call that works', async ({ page }) => {
+	await page.goto('/connecter');
+	await page.waitForLoadState('networkidle');
+	await expect(page.locator('pre').first()).toContainText('/api/v1/vues/tout/rechercher?q=');
+
+	await page.getByRole('button', { name: 'Essayer ici' }).click();
+	await expect(page.getByLabel('Réponse')).toContainText('"refus": "conflit"');
+
+	await page.getByRole('button', { name: /Frais professionnels/ }).click();
+	await expect(page.locator('pre').first()).toContainText('/api/v1/vues/frais/rechercher?q=');
 });

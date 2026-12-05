@@ -15,6 +15,9 @@ export default defineConfig({
 	],
 	// moteur/ and cerveau/ are sibling projects: let the dev server read them.
 	server: { fs: { allow: ['..'] } },
+	// In dev, a pre-bundled second copy of SvelteKit made `error(404)` come out as a plain 500:
+	// the server no longer recognised its own error class.
+	ssr: { optimizeDeps: { exclude: ['@sveltejs/kit'] } },
 	test: {
 		expect: { requireAssertions: true },
 		projects: [
