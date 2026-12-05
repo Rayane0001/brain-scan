@@ -9,7 +9,10 @@
 		latenceMs: number;
 		erreur: null | { type: string; message: string };
 		contexte: unknown;
+		tentative: 'fournisseur' | 'injectee' | 'aucune';
+		brouillonRejete: { objet?: string; corps?: string } | null;
 	};
+	const tentatives = { fournisseur: 'fournisseur appelé', injectee: 'sortie injectée, aucun appel', aucune: 'aucun appel (repli direct)' };
 	const sortiesHostiles: Record<string, object> = {
 		'Valide': { objet: 'Mise à jour du plafond', corps: 'Bonjour, la valeur à retenir est {{VALEUR}}. Référence : {{SOURCE}}' },
 		'Ancienne valeur': { objet: 'Mise à jour', corps: 'Le plafond passe de 20 à {{VALEUR}}. {{SOURCE}}' },
@@ -89,7 +92,7 @@
 			{#if r}
 				<p>
 					Mode renvoyé : <span class="badge {r.mode}">{r.mode === 'ia' ? 'IA en direct' : r.mode === 'injecte' ? 'injecté' : 'secours (repli)'}</span>
-					· latence serveur {r.latenceMs} ms
+					· tentative : {tentatives[r.tentative] ?? r.tentative} · latence serveur {r.latenceMs} ms
 				</p>
 				{#if rejetee}
 					<p class="ko" data-testid="ia-verdict">Sortie rejetée par la validation : {r.erreur?.message}</p>
@@ -97,6 +100,9 @@
 					<p class="erreur" data-testid="ia-verdict">Erreur fournisseur ({r.erreur.type}) : {r.erreur.message}</p>
 				{:else}
 					<p class="ok" data-testid="ia-verdict">Sortie acceptée par la validation.</p>
+				{/if}
+				{#if r.brouillonRejete}
+					<details><summary>Brouillon rejeté (jamais envoyé)</summary><pre>{JSON.stringify(r.brouillonRejete, null, 1)}</pre></details>
 				{/if}
 				<p>Validation du texte affiché : {r.validation.ok ? 'valide' : r.validation.raisons.join(' ')}</p>
 				<h3>Texte rendu (valeurs insérées par le moteur)</h3>

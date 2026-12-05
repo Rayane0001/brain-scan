@@ -33,6 +33,7 @@ test('le lab Rappel génère, analyse, passe ses régressions et rejette une sor
 	await page.getByRole('button', { name: 'Préréglage : « 280 »' }).click();
 	await page.getByRole('button', { name: 'Valider la sortie injectée' }).click();
 	await expect(page.getByTestId('ia-verdict')).toContainText('Sortie rejetée par la validation');
+	await expect(page.getByTestId('ia-resultat')).toContainText('sortie injectée, aucun appel');
 
 	expect(errors).toEqual([]);
 });
