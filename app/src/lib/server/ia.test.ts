@@ -1,6 +1,8 @@
 import Anthropic from '@anthropic-ai/sdk';
 import { describe, expect, it } from 'vitest';
 import { donnees } from '@brainscan/moteur/donnees.ts';
+import { resumePourAgent } from '@brainscan/moteur/rappel/index.ts';
+import { autreCorpus, decision, incident, recusAutre } from '@brainscan/moteur/rappel/intelligence/fixtures.test-utils.ts';
 import { agir, PanneIA, rediger, router } from './ia.ts';
 import { autoriser } from './limite.ts';
 
@@ -106,5 +108,90 @@ describe('agir', () => {
 	it('turns a refusal into a failure the screen can show', async () => {
 		const refuse = { beta: { messages: { toolRunner: () => ({ runUntilDone: async () => ({ stop_reason: 'refusal', content: [] }) }) } } };
 		await expect(agir(refuse as unknown as Anthropic, 'x', donnees)).rejects.toThrow(/refusé/);
+	});
+
+	it('exposes read-only Rappel tools that return data and never mutate', async () => {
+		const plein = incident(autreCorpus, decision('F-retention', '45'), recusAutre);
+		const rappel = resumePourAgent(
+			[plein],
+			recusAutre.map((r, i) => ({ ...r, destinataire: `D${i + 1}` }))
+		);
+		const etat = { ...autreCorpus, noeuds: autreCorpus.noeuds ?? [], liens: autreCorpus.liens ?? [] };
+		const copie = structuredClone(rappel);
+		const appels: [string, object][] = [
+			['lister_incidents', {}],
+			['resumer_incident', { incident: plein.id }],
+			['resumer_impact', { incident: plein.id }],
+			['expliquer_recu', { incident: plein.id, recu: 'R1' }],
+			['proposer_remediation', { incident: plein.id }],
+			['verifier_resolution', { incident: plein.id }],
+			['expliquer_recu', { incident: plein.id, recu: 'R-inconnu' }],
+			['resumer_incident', { incident: 'I-inconnu' }]
+		];
+		let resultats: string[] = [];
+		let noms: string[] = [];
+		const capture = {
+			beta: {
+				messages: {
+					toolRunner: ({ tools }: { tools: Outil[] }) => {
+						noms = tools.map((t) => t.name);
+						return {
+							runUntilDone: async () => {
+								resultats = [];
+								for (const [nom, entree] of appels) {
+									const outil = tools.find((t) => t.name === nom)!;
+									resultats.push(
+										await Promise.resolve()
+											.then(() => outil.run(outil.parse(entree)))
+											.catch((e: Error) => `erreur : ${e.message}`)
+									);
+								}
+								return { stop_reason: 'end_turn', content: [{ type: 'text', text: 'Résumé.' }] };
+							}
+						};
+					}
+				}
+			}
+		} as unknown as Anthropic;
+
+		const { texte } = await agir(capture, 'explique le rappel', etat, rappel);
+		expect(texte).toBe('Résumé.');
+		expect(noms).toEqual(
+			expect.arrayContaining([
+				'lister_incidents',
+				'resumer_incident',
+				'resumer_impact',
+				'expliquer_recu',
+				'proposer_remediation',
+				'verifier_resolution'
+			])
+		);
+		expect(JSON.parse(resultats[0])).toEqual([expect.objectContaining({ id: plein.id, fait: 'F-retention' })]);
+		expect(JSON.parse(resultats[1]).resume).toContain('45');
+		expect(JSON.parse(resultats[2]).totaux.recus).toBe(4);
+		expect(JSON.parse(resultats[3])).toMatchObject({ recu: 'R1', destinataire: 'D1' });
+		expect(JSON.parse(resultats[4]).ok).toBe(true);
+		expect(JSON.parse(resultats[5]).length).toBeGreaterThan(0);
+		expect(resultats[6]).toMatch(/erreur :.*Reçu inconnu/);
+		expect(resultats[7]).toMatch(/erreur :.*Incident inconnu/);
+		expect(rappel).toEqual(copie);
+		expect(autreCorpus.faits[0].verite).toBeNull();
+	});
+
+	it('omits Rappel tools when no rappel snapshot is sent', async () => {
+		const noms: string[] = [];
+		const capture = {
+			beta: {
+				messages: {
+					toolRunner: ({ tools }: { tools: Outil[] }) => {
+						noms.push(...tools.map((t) => t.name));
+						return { runUntilDone: async () => ({ stop_reason: 'end_turn', content: [{ type: 'text', text: 'sans' }] }) };
+					}
+				}
+			}
+		} as unknown as Anthropic;
+		await agir(capture, 'x', donnees);
+		expect(noms).not.toContain('lister_incidents');
+		expect(noms).toContain('rechercher');
 	});
 });
