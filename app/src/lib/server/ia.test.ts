@@ -90,7 +90,8 @@ describe('agir', () => {
 				['proposer_choix', { fait: 'F-plafond-repas', valeur: '28', raison: 'page la plus récente' }],
 				['proposer_choix', { fait: 'F-plafond-repas', valeur: '25', raison: 'inventé' }],
 				['proposer_suppression', { noeud: 'F-plafond-repas', raison: 'x' }],
-				['proposer_lien', { source: 'E-rh', cible: 'P-remboursement', raison: 'les RH valident' }]
+				['proposer_lien', { source: 'E-rh', cible: 'P-remboursement', raison: 'les RH valident' }],
+				['proposer_retrait_lien', { source: 'F-plafond-repas', cible: 'S-frais-politique', raison: 'x' }]
 			]),
 			'tranche le repas',
 			donnees
