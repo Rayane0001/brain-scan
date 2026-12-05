@@ -36,7 +36,7 @@
 	text-underline-offset: 0.2em;
 }
 
-.ui :where(button, a.bouton) {
+.ui :where(button, a.bouton, label.bouton) {
 	display: inline-flex;
 	align-items: center;
 	justify-content: center;
@@ -57,14 +57,14 @@
 		box-shadow 0.12s,
 		translate 0.08s;
 }
-.ui :where(button:active:not(:disabled), a.bouton:active) {
+.ui :where(button:active:not(:disabled), a.bouton:active, label.bouton:active) {
 	translate: 0 1px;
 }
 .ui :where(button:disabled) {
 	opacity: 0.5;
 	cursor: not-allowed;
 }
-.ui :where(button.discret, a.bouton.discret) {
+.ui :where(button.discret, a.bouton.discret, label.bouton.discret) {
 	color: var(--encre);
 	background: transparent;
 	box-shadow: inset 0 0 0 1px var(--surface-2);
@@ -79,11 +79,11 @@
 	.ui :where(a:hover) {
 		color: var(--encre);
 	}
-	.ui :where(button:hover:not(:disabled), a.bouton:hover) {
+	.ui :where(button:hover:not(:disabled), a.bouton:hover, label.bouton:hover) {
 		color: var(--fond);
 		background: var(--encre);
 	}
-	.ui :where(button.discret:hover:not(:disabled), a.bouton.discret:hover) {
+	.ui :where(button.discret:hover:not(:disabled), a.bouton.discret:hover, label.bouton.discret:hover) {
 		color: var(--encre);
 		background: transparent;
 		box-shadow: inset 0 0 0 1px var(--encre);
@@ -196,7 +196,7 @@
 
 /* Forced colours drop backgrounds: a control must keep an edge. */
 @media (forced-colors: active) {
-	.ui :where(button, a.bouton, article, .reponse) {
+	.ui :where(button, a.bouton, label.bouton, article, .reponse) {
 		border: 1px solid ButtonText;
 	}
 }

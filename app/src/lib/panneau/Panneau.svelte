@@ -2,6 +2,7 @@
 	import { expoOut } from 'svelte/easing';
 	import { prefersReducedMotion } from 'svelte/motion';
 	import { fly } from 'svelte/transition';
+	import Ajouter from './Ajouter.svelte';
 	import Demander from './Demander.svelte';
 	import Envois from './Envois.svelte';
 	import Faits from './Faits.svelte';
@@ -9,9 +10,10 @@
 	import Journal from './Journal.svelte';
 	import Marque from './Marque.svelte';
 	import Noeud from './Noeud.svelte';
+	import Sauvegarde from './Sauvegarde.svelte';
 	import type { Session } from './session.svelte.ts';
 
-	let { session }: { session: Session } = $props();
+	let { session, persister = false }: { session: Session; persister?: boolean } = $props();
 
 	const compteurs = $derived(
 		(
@@ -48,11 +50,13 @@
 	{#if session.faitChoisi}<Fiche {session} />{/if}
 	{#if session.noeudChoisi}<Noeud {session} />{/if}
 	{#if !session.faitChoisi}<Faits {session} />{/if}
+	{#if !session.selection}<Ajouter {session} />{/if}
 	{#if session.journal.length}<Journal {session} />{/if}
 	{#if session.envois.length}<Envois {session} />{/if}
 
 	<footer>
 		{#if session.donnees.fictif}<span class="trace">Entreprise et données fictives.</span>{/if}
+		<Sauvegarde {session} {persister} />
 		<button class="discret" onclick={() => session.remettreAZero()}>Remettre à zéro</button>
 	</footer>
 </aside>

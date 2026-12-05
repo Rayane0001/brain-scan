@@ -20,7 +20,7 @@ function jeton(nom: string) {
 // Shape carries the state too, so it reads in black and white: 0 disc, 2 hollow diamond, 3 disc + ripple.
 const FORME: Record<EtatNoeud, number> = { neutre: 0, accorde: 0, desynchronise: 2, conflit: 3 };
 const GRANDEUR: Record<EtatNoeud, number> = { neutre: 0.7, accorde: 1, desynchronise: 1.2, conflit: 1.5 };
-const TAILLE: Record<Noeud['type'], number> = { fait: 17, section: 11, equipe: 9, outil: 9, processus: 9 };
+const TAILLE: Record<Noeud['type'], number> = { fait: 17, section: 11, equipe: 9, outil: 9, processus: 9, role: 9, marche: 9, produit: 9 };
 const RAYON = 118; // bounding radius of the brain, for framing
 const SCAN = { haut: 72, bas: -96, vitesse: 62 };
 const REPARATION = 130;

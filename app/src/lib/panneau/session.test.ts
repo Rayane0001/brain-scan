@@ -88,6 +88,49 @@ describe('decisions', () => {
 	});
 });
 
+describe('editing the graph', () => {
+	it('adds a node with proposed links, each with its reason, and validates one', () => {
+		const session = creerSession(donnees);
+		const id = session.ajouter('outil', 'Gestionnaire de mots de passe');
+		const proposes = session.liens.filter((l) => l.source === id);
+		expect(proposes.length).toBeGreaterThan(0);
+		expect(proposes.every((l) => !l.valide && l.raison?.startsWith('mots en commun'))).toBe(true);
+		expect(proposes.map((l) => l.cible)).toContain('F-longueur-mdp');
+		session.validerLien(id, proposes[0].cible);
+		expect(session.liens.find((l) => l.source === id && l.cible === proposes[0].cible)?.valide).toBe(true);
+		expect(session.selection).toBe(id);
+	});
+
+	it('deletes a hand-made node with its links, refuses a page or a fact, and undoes both ways', () => {
+		const session = creerSession(donnees);
+		const avant = session.liens.length;
+		session.supprimer('E-finance');
+		expect(session.noeuds.some((n) => n.id === 'E-finance')).toBe(false);
+		expect(session.liens.length).toBeLessThan(avant);
+		expect(() => session.supprimer('F-plafond-repas')).toThrow(/documents/);
+		expect(() => session.supprimer('S-frais-faq')).toThrow(/documents/);
+
+		const suppression = session.journal.at(-1)!;
+		session.annuler(suppression.id);
+		expect(session.noeuds.some((n) => n.id === 'E-finance')).toBe(true);
+		expect(session.liens).toHaveLength(avant);
+		expect(session.annulable(suppression)).toBe(false);
+		expect(() => session.annuler(suppression.id)).toThrow();
+	});
+
+	it('undoes a choice, and a reload brings everything back', () => {
+		const session = creerSession(donnees);
+		session.trancher('F-plafond-repas', '28');
+		session.ajouter('marche', 'Clients en déplacement');
+		session.annuler('D-1');
+		expect(session.faits.find((f) => f.id === 'F-plafond-repas')?.verite).toBeNull();
+
+		const copie = creerSession(donnees);
+		copie.restaurer(JSON.parse(JSON.stringify(session.instantane)));
+		expect(copie.instantane).toEqual(session.instantane);
+	});
+});
+
 describe('nodes and links', () => {
 	it('validates and removes a proposed link, but never a link read from the documents', () => {
 		const session = creerSession(donnees);

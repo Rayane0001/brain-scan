@@ -1,7 +1,10 @@
 // Shared contract between the three workstreams (brain, data/engine, panel/API).
 // Changing a type here changes everyone's code: do it in its own PR, reviewed by all three.
 
-export type TypeNoeud = 'fait' | 'section' | 'equipe' | 'outil' | 'processus';
+export type TypeNoeud = 'fait' | 'section' | 'equipe' | 'outil' | 'processus' | 'role' | 'marche' | 'produit';
+
+/** Nodes read from the documents: they change by re-importing them, never by hand. */
+export const DES_DOCUMENTS: TypeNoeud[] = ['fait', 'section'];
 
 /** A node of the brain. A fact node has the fact's id; a section node has the section's id. */
 export type Noeud = {
@@ -16,8 +19,8 @@ export type Noeud = {
 
 export type TypeLien = 'enonce' | 'depend' | 'appartient';
 
-/** `valide: false` = proposed by the AI, not yet approved by a human. */
-export type Lien = { source: string; cible: string; type: TypeLien; valide: boolean };
+/** `valide: false` = proposed (by the AI or the search), not yet approved by a human; `raison` says why. */
+export type Lien = { source: string; cible: string; type: TypeLien; valide: boolean; raison?: string };
 
 export type Section = {
 	id: string;

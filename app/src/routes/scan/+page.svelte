@@ -47,7 +47,8 @@
 		/>
 		{#if demo}<Demo {session} onquitter={() => (demo = false)} />{/if}
 	</div>
-	<Panneau {session} />
+	<!-- The demo always starts from the same brain: it neither reads nor writes the visitor's save. -->
+	<Panneau {session} persister={!page.url.searchParams.has('demo')} />
 </main>
 
 <style>

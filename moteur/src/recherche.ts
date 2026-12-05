@@ -49,6 +49,25 @@ function ponderer(question: string): Map<string, number> {
 const K1 = 1.2;
 const B = 0.75;
 
+/** BM25 score of each document (a list of words) for weighted query words. */
+function bm25(poids: Map<string, number>, docs: string[][]): number[] {
+	const moyenne = docs.reduce((s, d) => s + d.length, 0) / (docs.length || 1);
+	const idf = new Map(
+		[...poids.keys()].map((m) => {
+			const df = docs.filter((d) => d.includes(m)).length;
+			return [m, Math.log(1 + (docs.length - df + 0.5) / (df + 0.5))];
+		})
+	);
+	return docs.map((doc) => {
+		let score = 0;
+		for (const [m, p] of poids) {
+			const tf = doc.filter((d) => d === m).length;
+			if (tf) score += p * idf.get(m)! * ((tf * (K1 + 1)) / (tf + K1 * (1 - B + (B * doc.length) / moyenne)));
+		}
+		return score;
+	});
+}
+
 export function rechercher(question: string, donnees: Pick<DonneesCerveau, 'noeuds' | 'faits'>, vue?: Vue): ResultatRecherche {
 	const noeud = new Map(donnees.noeuds.map((n) => [n.id, n]));
 	const faits = donnees.faits.filter((f) => !vue || vue.domaines.includes(noeud.get(f.id)?.domaine ?? ''));
@@ -60,23 +79,7 @@ export function rechercher(question: string, donnees: Pick<DonneesCerveau, 'noeu
 			...f.enonces.flatMap((e) => [noeud.get(e.section)?.libelle ?? '', e.citation])
 		].flatMap(mots)
 	);
-	const moyenne = docs.reduce((s, d) => s + d.length, 0) / (docs.length || 1);
-	const poids = ponderer(question);
-	const idf = new Map(
-		[...poids.keys()].map((m) => {
-			const df = docs.filter((d) => d.includes(m)).length;
-			return [m, Math.log(1 + (docs.length - df + 0.5) / (df + 0.5))];
-		})
-	);
-
-	const scores = docs.map((doc, i) => {
-		let score = 0;
-		for (const [m, p] of poids) {
-			const tf = doc.filter((d) => d === m).length;
-			if (tf) score += p * idf.get(m)! * ((tf * (K1 + 1)) / (tf + K1 * (1 - B + (B * doc.length) / moyenne)));
-		}
-		return { fait: faits[i], score };
-	});
+	const scores = bm25(ponderer(question), docs).map((score, i) => ({ fait: faits[i], score }));
 	const classes = scores.filter((s) => s.score > 0).sort((a, b) => b.score - a.score);
 	if (!classes.length) return { faits: [], sections: [], chemin: [] };
 
@@ -88,4 +91,35 @@ export function rechercher(question: string, donnees: Pick<DonneesCerveau, 'noeu
 		sections,
 		chemin: [...sections, retenus[0].id]
 	};
+}
+
+export type Suggestion = { noeud: string; raison: string };
+
+/**
+ * Which existing nodes a new one should link to, from its words alone: a page by its title and text,
+ * any other node by its label and its neighbours' labels. Each suggestion says which words it shares.
+ */
+export function suggerer(texte: string, donnees: Pick<DonneesCerveau, 'noeuds' | 'liens' | 'sections'>, max = 5): Suggestion[] {
+	const libelle = new Map(donnees.noeuds.map((n) => [n.id, n.libelle]));
+	const section = new Map(donnees.sections.map((s) => [s.id, s]));
+	const voisins = (id: string) =>
+		donnees.liens.flatMap((l) => (l.source === id ? [l.cible] : l.cible === id ? [l.source] : [])).map((v) => libelle.get(v) ?? '');
+	const docs = donnees.noeuds.map((n) => {
+		const s = section.get(n.id);
+		return [...Array(3).fill(n.libelle), ...(s ? [s.titre, s.texte] : voisins(n.id))].flatMap(mots);
+	});
+	const poids = ponderer(texte);
+	// Reasons quote the words as typed ("frais"), not as normalised for scoring ("frai").
+	const tels = new Map(texte.split(/[\s,.;:!?'’()]+/).flatMap((w) => mots(w).map((m) => [m, w.toLowerCase()] as const)));
+	const classes = bm25(poids, docs)
+		.map((score, i) => ({ i, score }))
+		.filter((s) => s.score > 0)
+		.sort((a, b) => b.score - a.score)
+		.slice(0, max);
+	// Far weaker than the best is noise: a word met once in a neighbour's label.
+	const seuil = (classes[0]?.score ?? 0) / 3;
+	return classes.filter((c) => c.score >= seuil).map(({ i }) => {
+		const communs = [...new Set(docs[i])].filter((m) => poids.has(m));
+		return { noeud: donnees.noeuds[i].id, raison: `mots en commun : ${communs.map((m) => tels.get(m) ?? m).join(', ')}` };
+	});
 }

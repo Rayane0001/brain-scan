@@ -23,7 +23,7 @@
 	let choix = $state<{ fait: string; valeur: string } | null>(null);
 	let note = $state('');
 	const enAttente = $derived(fait && choix?.fait === fait.id ? choix.valeur : null);
-	const decision = $derived(fait ? session.journal.findLast((d) => d.fait === fait.id) : undefined);
+	const decision = $derived(fait ? session.journal.findLast((d) => !('noeud' in d) && d.fait === fait.id) : undefined);
 
 	function valider(faitId: string, valeur: string) {
 		session.trancher(faitId, valeur, 'visiteur', note);

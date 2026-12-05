@@ -1,17 +1,11 @@
 <script lang="ts">
-	import type { TypeLien, TypeNoeud } from '@brainscan/moteur/types.ts';
+	import { DES_DOCUMENTS, type TypeLien } from '@brainscan/moteur/types.ts';
+	import { TYPES } from './types-noeud.ts';
 	import type { Session } from './session.svelte.ts';
 
 	// Day-to-day upkeep of one node: rename it, check its links, add one. Folded away while a fact is on screen.
 	let { session }: { session: Session } = $props();
 
-	const TYPES: Record<TypeNoeud, string> = {
-		fait: 'Fait',
-		section: 'Page',
-		equipe: 'Équipe',
-		outil: 'Outil',
-		processus: 'Processus'
-	};
 	const RELATIONS: Record<TypeLien, string> = {
 		enonce: 'tiré des documents',
 		depend: 'dépendance',
@@ -68,6 +62,7 @@
 							<div>
 								<button class="voisin" onclick={() => session.selectionner(autre(lien))}>{libelle(autre(lien))}</button>
 								<span class="trace">{RELATIONS[lien.type]}{lien.valide ? '' : ' · lien proposé, à valider'}</span>
+								{#if lien.raison && !lien.valide}<span class="trace">{lien.raison}</span>{/if}
 							</div>
 							{#if lien.type !== 'enonce'}
 								<div class="actions">
@@ -100,6 +95,14 @@
 					</div>
 				</form>
 			{/if}
+
+			<p class="fin">
+				{#if DES_DOCUMENTS.includes(noeud.type)}
+					<span class="trace">Vient des documents : il change quand on les réimporte.</span>
+				{:else}
+					<button class="discret" onclick={() => session.supprimer(noeud.id)}>Supprimer ce nœud</button>
+				{/if}
+			</p>
 		</details>
 	</section>
 {/if}
@@ -130,7 +133,8 @@
 	details[open] > summary::before {
 		rotate: 45deg;
 	}
-	form {
+	form,
+	.fin {
 		margin-top: 0.9rem;
 	}
 	ul {
