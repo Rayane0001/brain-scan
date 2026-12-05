@@ -1,7 +1,7 @@
 <script lang="ts">
 	import Cerveau from '@brainscan/cerveau/Cerveau3D.svelte';
-	import { cerveau as trouver } from '@brainscan/moteur/donnees.ts';
-	import { conflits } from '@brainscan/moteur/moteur.ts';
+	import { cerveau as trouver, corpus } from '@brainscan/moteur/donnees.ts';
+	import { conflits, enConflit } from '@brainscan/moteur/moteur.ts';
 	import { page } from '$app/state';
 	import { parcours } from '#lib/panneau/parcours.svelte.ts';
 	import { creerSession } from '#lib/panneau/session.svelte.ts';
@@ -30,6 +30,16 @@
 	const vue = donnees.vues.at(-1)!.id;
 	const demo = nom === 'nordia' ? '/scan?demo' : `/scan?corpus=${nom}&demo`;
 
+	// Proof on a real company's documentation: GitLab's public handbook, read at a pinned commit.
+	const gitlab = corpus.gitlab;
+	const reel = gitlab.faits.find(enConflit);
+	if (!reel) throw new Error('Pitch : aucun conflit dans le cerveau GitLab');
+	const sectionReelle = (id: string) => {
+		const s = gitlab.sections.find((x) => x.id === id);
+		if (!s) throw new Error(`Pitch : section GitLab inconnue ${id}`);
+		return s;
+	};
+
 	const diapos = [
 		{ cle: 'titre', etape: 0, legende: 'Dans chaque entreprise, deux pages finissent par dire deux choses différentes.' },
 		{ cle: 'histoire', etape: 0, legende: 'Air Canada a plaidé que son chatbot était une entité à part. Le tribunal a refusé.' },
@@ -53,6 +63,7 @@
 				? 'Les pages sont corrigées, les personnes prévenues, et l’IA répond avec sa source.'
 				: 'La page fautive est corrigée, et l’IA répond enfin, avec sa source.'
 		},
+		{ cle: 'preuve', etape: 5, legende: 'Pas qu’une démo : sur le vrai manuel de GitLab, deux plafonds pour le même repas.' },
 		{ cle: 'api', etape: 5, legende: 'Toute IA de l’entreprise passe par le cerveau, par une API ou par MCP.' },
 		{ cle: 'client', etape: 5, legende: 'Qui paie : l’équipe qui déploie un assistant interne et répond de ce qu’il dit.' },
 		{ cle: 'difference', etape: 5, legende: 'Un assistant classique cite une page au hasard. Brain Scan refuse, fait choisir, répare.' },
@@ -135,6 +146,18 @@
 						{pluriel(pagesFausses, 'page')} à corriger{#if recus.length}, {pluriel(recus.length, 'personne')} à prévenir{/if}, puis l’IA
 						répond « {dit(valeur)} » avec sa source.
 					</p>
+				{:else if cle === 'preuve'}
+					<h2>Et chez GitLab&nbsp;?</h2>
+					<ul class="valeurs">
+						{#each reel.enonces as e (e.section)}
+							<li>
+								<strong>{e.valeur}&nbsp;{reel.unite}</strong>
+								<a href={sectionReelle(e.section).url}>{sectionReelle(e.section).page}</a>
+							</li>
+						{/each}
+					</ul>
+					<p>Même repas d’équipe, deux plafonds par personne, dans leur manuel public.</p>
+					<a class="bouton discret" href="/scan?corpus=gitlab">Scanner GitLab</a>
 				{:else if cle === 'api'}
 					<h2>Une source de vérité pour toutes vos IA.</h2>
 					<pre><code>GET /api/v1/vues/{vue}/rechercher?q=…
@@ -282,8 +305,9 @@ MCP /mcp/{vue}</code></pre>
 		font-size: 1em;
 	}
 	.valeurs strong {
-		flex: none;
 		min-width: 4ch;
+		flex-shrink: 0;
+		white-space: nowrap;
 		font: 700 2.2em / 1 var(--police-titre);
 		letter-spacing: -0.04em;
 		color: var(--conflit);
@@ -321,6 +345,16 @@ MCP /mcp/{vue}</code></pre>
 		grid-area: 1 / 2;
 		min-height: 0;
 		mask-image: radial-gradient(closest-side, var(--fond) 60%, transparent);
+	}
+	/* No WebGL on the room's machine: the brain's list fallback has no place on a slide, the slides tell it alone. */
+	main:has(:global(.erreur)) {
+		grid-template: minmax(0, 1fr) / minmax(0, 1fr);
+	}
+	main:has(:global(.erreur)) .cerveau {
+		display: none;
+	}
+	main:has(:global(.erreur)) .diapo {
+		grid-area: 1 / 1;
 	}
 	.cerveau :global(:is(.outils, .legende, .consigne)) {
 		display: none;

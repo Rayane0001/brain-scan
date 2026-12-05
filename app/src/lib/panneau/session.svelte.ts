@@ -1,79 +1,16 @@
-import { clePage, etat, etatsNoeuds, reparation, repondre, trancher } from '@brainscan/moteur/moteur.ts';
-import { refus, type Proposition } from '@brainscan/moteur/agent.ts';
+import { clePage, etat, etatsNoeuds, reparation, repondre } from '@brainscan/moteur/moteur.ts';
+import { lienEntre, refus, type Proposition } from '@brainscan/moteur/agent.ts';
 import { rechercher, suggerer, type Suggestion } from '@brainscan/moteur/recherche.ts';
-import { DES_DOCUMENTS, type Approbations, type DonneesCerveau, type Fait, type Lien, type Noeud, type Recu, type Reponse, type TypeNoeud } from '@brainscan/moteur/types.ts';
+import { DES_DOCUMENTS, type Approbations, type DonneesCerveau, type Fait, type Lien, type Noeud, type TypeNoeud } from '@brainscan/moteur/types.ts';
 import { correctionValide, corrigerPassage, messageRappel, messageResponsable } from '#lib/assistant/reparation.ts';
 import { equipe, responsables } from '#lib/responsables.ts';
+import { annulable, appliquer, inverse, retirees, type Entree } from './historique.ts';
+import type { Conseil, Echange, IA, Instantane, Onde, Suivi } from './types-session.ts';
 
-/** One question asked to the assistant. `fait: null` = nothing in the brain matches. */
-export type Echange = {
-	question: string;
-	fait: Fait | null;
-	reponse: Reponse | null;
-	par: 'recherche' | 'ia';
-	/** Tokens the model used to find the fact; 0 when the search found it alone. */
-	jetons: number;
-	recu: string | null;
-	panne: string | null;
-};
-/** What the session asks a model. Left out, everything still works, without free-form routing or rewording. */
-export type IA = {
-	nom: string;
-	router(question: string): Promise<{ fait: string | null; jetons: number }>;
-	rediger(fait: string, section: string, verite: string): Promise<string>;
-	agir(consigne: string, etat: Pick<DonneesCerveau, 'noeuds' | 'liens' | 'faits'>): Promise<{ texte: string; propositions: Proposition[] }>;
-};
-/** What the agent answered to one request: its summary and its proposals, none applied yet. */
-export type Conseil = { consigne: string; texte: string; propositions: Proposition[]; panne: string | null };
-export type Onde = 'scan' | 'reparation' | null;
-/** One line of the decision journal: a value chosen for a fact, or a choice reopened. Never edited, only added. */
-export type Decision = {
-	id: string;
-	type: 'choix' | 'reouverture';
-	fait: string;
-	sujet: string;
-	valeur: string;
-	unite: string;
-	ecartees: string[];
-	par: string;
-	date: string;
-	note: string;
-};
-/** A node added or removed by hand, with the links that came or went with it. */
-export type Modification = {
-	id: string;
-	type: 'ajout' | 'suppression';
-	noeud: Noeud;
-	liens: Lien[];
-	par: string;
-	date: string;
-	note: string;
-};
-export type Entree = Decision | Modification;
-/** What the visit leaves to follow up, beside the engine's own states. */
-export type Suivi = {
-	/** Facts handed to the teams that own their pages. */
-	transmis: string[];
-	/** Answers someone flagged as wrong: each waits for a human to confirm the value or have the page fixed. */
-	signalements: { fait: string; question: string; valeur: string; date: string }[];
-	/** Questions nothing in the brain answers: gaps in the documentation. */
-	sansReponse: { question: string; fois: number }[];
-	/** How the answers were found: counted, so the frugal path is shown and not claimed. */
-	usage: { questions: number; parModele: number; jetons: number };
-};
-/** Everything a visitor changed: what a reload or an export must bring back. */
-export type Instantane = {
-	faits: Fait[];
-	recus: Recu[];
-	noeuds: Noeud[];
-	liens: Lien[];
-	approuve: Approbations;
-	redigees: Record<string, string>;
-	journal: Entree[];
-	suivi: Suivi;
-};
+export type { Approbation, Decision, Entree, Liaison, Modification, Renommage, Retour } from './historique.ts';
+
+export type * from './types-session.ts';
 export type Session = ReturnType<typeof creerSession>;
-const sujetDe = (e: Entree) => ('noeud' in e ? e.noeud.id : e.fait);
 
 const copie = <T>(v: T): T => JSON.parse(JSON.stringify(v));
 const aujourdhui = () => new Date().toISOString().slice(0, 10);
@@ -101,6 +38,8 @@ export function creerSession(donnees: DonneesCerveau, ia?: IA) {
 	let panne = $state<string | null>(null);
 	let journal = $state.raw<Entree[]>([]);
 	let conseil = $state.raw<Conseil | null>(null);
+	/** What the visitor lets the agent apply without asking. Not saved: a reload asks again. */
+	let autorise = $state.raw<Proposition['type'][]>([]);
 
 	const section = (id: string) => {
 		const s = donnees.sections.find((x) => x.id === id);
@@ -144,51 +83,59 @@ export function creerSession(donnees: DonneesCerveau, ia?: IA) {
 		};
 	};
 
-	const inscrire = (e: Entree) => (journal = [...journal, e]);
 	const entete = (par: string, note: string) => ({ id: `D-${journal.length + 1}`, par, date: new Date().toISOString(), note: note.trim() });
-	const noter = (type: Decision['type'], fait: Fait, valeur: string, par: string, note: string) => {
+	/** The one way the graph changes: apply an entry, keep it in the journal, then move the screen to what changed. */
+	function faire(e: Entree) {
+		const g = { faits, noeuds, liens, approuve, redigees };
+		// A reopening keeps what it drops, so that undoing it brings the repairs back.
+		if (e.type === 'reouverture' && !e.retirees) e = { ...e, retirees: retirees(g, e.fait, recus) };
+		({ faits, noeuds, liens, approuve, redigees } = appliquer(g, e, recus));
+		journal = [...journal, e];
+		if ('valeur' in e) {
+			selection = e.fait;
+			onde = e.type === 'choix' ? 'reparation' : null;
+			if (e.type === 'choix') classer(e.fait);
+			// An answer on screen about this fact (a refusal, or the value just taken back) is no longer true.
+			if (echange?.fait?.id === e.fait) echange = null;
+		} else if ('noeud' in e) selection = e.type === 'ajout' ? e.noeud.id : selection === e.noeud.id ? null : selection;
+		else if ('annulees' in e) {
+			selection = null;
+			echange = null;
+			onde = null;
+		}
+	}
+	/** Approve repairs: only what is not approved yet becomes an entry, so undoing it takes back exactly that. */
+	function approuver(faitId: string, cles: string[], ids: string[], par = 'visiteur') {
+		const pages = cles.filter((k) => !approuve.pages.includes(k));
+		const personnes = ids.filter((id) => !approuve.personnes.includes(id));
+		if (pages.length || personnes.length) faire({ ...entete(par, ''), type: 'approbation', fait: faitId, sujet: leFait(faitId).sujet, pages, personnes });
+	}
+	const decision = (type: 'choix' | 'reouverture', fait: Fait, valeur: string, par: string, note: string): Entree => {
 		const valeurs = [...new Set(fait.enonces.map((e) => e.valeur))];
-		inscrire({ ...entete(par, note), type, fait: fait.id, sujet: fait.sujet, valeur, unite: fait.unite, ecartees: valeurs.filter((v) => v !== valeur) });
+		return { ...entete(par, note), type, fait: fait.id, sujet: fait.sujet, valeur, unite: fait.unite, ecartees: valeurs.filter((v) => v !== valeur) };
 	};
 
-	function choisir(faitId: string, valeur: string, par = 'visiteur', note = '') {
-		const decide = trancher(leFait(faitId), valeur, par, recus).fait;
-		noter('choix', decide, valeur, par, note);
-		faits = faits.map((f) => (f.id === faitId ? decide : f));
-		selection = faitId;
-		onde = 'reparation';
-		classer(faitId);
-		// An earlier refusal on this fact is no longer true.
-		if (echange?.fait?.id === faitId) echange = null;
-	}
+	const choisir = (faitId: string, valeur: string, par = 'visiteur', note = '') => faire(decision('choix', leFait(faitId), valeur, par, note));
 	/** Undo a choice: the fact is in conflict again, and the repairs approved for it are dropped with it. */
 	function rouvrir(faitId: string, par = 'visiteur', note = '') {
 		const fait = leFait(faitId);
 		if (fait.verite === null) throw new Error(`Fait ${faitId} : aucune valeur choisie à rouvrir`);
-		const duFait = (cle: string) => cle.startsWith(`${faitId}:`);
-		noter('reouverture', fait, fait.verite, par, note);
-		faits = faits.map((f) => (f.id === faitId ? { ...f, verite: null, tranche_par: null } : f));
-		approuve = {
-			pages: approuve.pages.filter((k) => !duFait(k)),
-			personnes: approuve.personnes.filter((id) => recus.find((r) => r.id === id)?.fait !== faitId)
-		};
-		redigees = Object.fromEntries(Object.entries(redigees).filter(([k]) => !duFait(k)));
-		selection = faitId;
-		onde = null;
-		// The answer on screen gave the value just taken back.
-		if (echange?.fait?.id === faitId) echange = null;
+		faire(decision('reouverture', fait, fait.verite, par, note));
 	}
 	/** Remove a hand-made node and its links. Pages and facts follow the documents: they cannot be removed here. */
 	function supprimer(id: string, par = 'visiteur', note = '') {
 		const noeud = noeuds.find((n) => n.id === id);
 		if (!noeud) throw new Error(`Nœud inconnu : ${id}`);
 		if (DES_DOCUMENTS.includes(noeud.type)) throw new Error('Une page ou un fait vient des documents : il change en les réimportant');
-		const partis = liens.filter((l) => l.source === id || l.cible === id);
-		noeuds = noeuds.filter((n) => n !== noeud);
-		liens = liens.filter((l) => !partis.includes(l));
-		if (selection === id) selection = null;
-		inscrire({ ...entete(par, note), type: 'suppression', noeud, liens: partis });
+		faire({ ...entete(par, note), type: 'suppression', noeud, liens: liens.filter((l) => l.source === id || l.cible === id) });
 	}
+	/** A link drawn by hand between two nodes. Already linked, or the same node twice: nothing happens. */
+	function lier(source: string, cible: string, raison?: string, par = 'visiteur', note = '') {
+		const deja = liens.some((l) => (l.source === source && l.cible === cible) || (l.source === cible && l.cible === source));
+		if (source === cible || deja) return;
+		faire({ ...entete(par, note), type: 'liaison', lien: { source, cible, type: 'depend', valide: true, raison } });
+	}
+
 	/** Back to a state kept earlier (a save, an import, the end of the tour). What was on screen belonged to the state being left: it goes. */
 	function restaurer(i: Instantane) {
 		({ faits, recus, noeuds, liens, approuve, redigees, journal, suivi } = i);
@@ -253,26 +200,18 @@ export function creerSession(donnees: DonneesCerveau, ia?: IA) {
 			return { faits, recus, noeuds, liens, approuve, redigees, journal, suivi };
 		},
 		restaurer,
-		/** Only the latest line about a fact or a node can be undone: the state still matches it. */
-		annulable(e: Entree) {
-			return journal.findLast((x) => sujetDe(x) === sujetDe(e)) === e;
-		},
+		annulable: (e: Entree) => annulable(journal, e),
 		annuler(id: string, par = 'visiteur') {
 			const e = journal.find((x) => x.id === id);
-			if (!e || journal.findLast((x) => sujetDe(x) === sujetDe(e)) !== e) throw new Error(`${id} ne peut plus être annulé`);
-			const note = `annule ${e.id}`;
-			if (!('noeud' in e)) {
-				if (e.type === 'choix') rouvrir(e.fait, par, note);
-				else choisir(e.fait, e.valeur, par, note);
-			} else if (e.type === 'ajout') supprimer(e.noeud.id, par, note);
-			else {
-				const ids = new Set([...noeuds.map((n) => n.id), e.noeud.id]);
-				const revenus = e.liens.filter((l) => ids.has(l.source) && ids.has(l.cible));
-				noeuds = [...noeuds, e.noeud];
-				liens = [...liens, ...revenus];
-				inscrire({ ...entete(par, note), type: 'ajout', noeud: e.noeud, liens: revenus });
-				selection = e.noeud.id;
-			}
+			if (!e || !annulable(journal, e)) throw new Error(`${id} ne peut plus être annulé`);
+			faire({ ...inverse(e), ...entete(par, `annule ${id}`), annule: id });
+		},
+		/** Back to the moment before this entry. Nothing is erased: the return is one more entry, which can be undone. */
+		revenir(id: string, par = 'visiteur') {
+			const i = journal.findIndex((x) => x.id === id);
+			if (i < 0) throw new Error(`Entrée inconnue : ${id}`);
+			// shortcut: a return keeps copies of the entries it undoes, so saves grow with back-and-forth; fine at a session's scale.
+			faire({ ...entete(par, ''), type: 'retour', vers: id, annulees: journal.slice(i) });
 		},
 		get faitChoisi() {
 			return faitChoisi;
@@ -377,17 +316,20 @@ export function creerSession(donnees: DonneesCerveau, ia?: IA) {
 			suivi = { ...suivi, sansReponse: suivi.sansReponse.filter((q) => q.question !== question) };
 		},
 		approuverPage(faitId: string, sectionId: string) {
-			approuve = { ...approuve, pages: [...approuve.pages, clePage(faitId, sectionId)] };
+			approuver(faitId, [clePage(faitId, sectionId)], []);
 		},
 		prevenir(recuId: string) {
-			approuve = { ...approuve, personnes: [...approuve.personnes, recuId] };
+			const recu = recus.find((r) => r.id === recuId);
+			if (!recu) throw new Error(`Reçu inconnu : ${recuId}`);
+			approuver(recu.fait, [], [recuId]);
 		},
 		toutApprouver(faitId: string) {
 			const { pages, personnes } = reparation(leFait(faitId), recus);
-			approuve = {
-				pages: [...new Set([...approuve.pages, ...pages.map((e) => clePage(faitId, e.section))])],
-				personnes: [...new Set([...approuve.personnes, ...personnes.map((r) => r.id)])]
-			};
+			approuver(
+				faitId,
+				pages.map((e) => clePage(faitId, e.section)),
+				personnes.map((r) => r.id)
+			);
 		},
 		/** Ask a model to reword a page. Its text replaces the mechanical fix only if the server's check accepted it. */
 		async reformuler(faitId: string, sectionId: string) {
@@ -462,18 +404,14 @@ export function creerSession(donnees: DonneesCerveau, ia?: IA) {
 		},
 
 		renommer(id: string, libelle: string) {
+			const noeud = noeuds.find((n) => n.id === id);
+			if (!noeud) throw new Error(`Nœud inconnu : ${id}`);
 			if (!libelle.trim()) throw new Error('Un nœud doit garder un libellé');
-			noeuds = noeuds.map((n) => (n.id === id ? { ...n, libelle: libelle.trim() } : n));
+			if (libelle.trim() !== noeud.libelle) faire({ ...entete('visiteur', ''), type: 'renommage', cible: id, avant: noeud.libelle, apres: libelle.trim() });
 		},
-		/** A link drawn by hand between two nodes. Already linked, or the same node twice: nothing happens. */
-		lier(source: string, cible: string, raison?: string) {
-			const deja = liens.some((l) => (l.source === source && l.cible === cible) || (l.source === cible && l.cible === source));
-			if (source === cible || deja) return;
-			liens = [...liens, { source, cible, type: 'depend', valide: true, raison }];
-		},
+		lier,
 		validerLien(source: string, cible: string) {
-			const lien = leLien(source, cible);
-			liens = liens.map((l) => (l === lien ? { ...l, valide: true } : l));
+			faire({ ...entete('visiteur', ''), type: 'validation', lien: leLien(source, cible) });
 		},
 		/**
 		 * Add a node by hand. Its links to what exists are proposed from shared words, each with its reason,
@@ -490,23 +428,26 @@ export function creerSession(donnees: DonneesCerveau, ia?: IA) {
 			const pres = (v = 0) => v + (Math.random() - 0.5) * 30;
 			const noeud: Noeud = { id, type, libelle: nom, domaine: proche?.domaine ?? 'autre', x: pres(proche?.x), y: pres(proche?.y), z: pres(proche?.z) };
 			const nouveaux: Lien[] = idees.map((i) => ({ source: id, cible: i.noeud, type: 'depend', valide: !!choisis, raison: i.raison }));
-			noeuds = [...noeuds, noeud];
-			liens = [...liens, ...nouveaux];
-			inscrire({ ...entete(par, note), type: 'ajout', noeud, liens: nouveaux });
-			selection = id;
+			faire({ ...entete(par, note), type: 'ajout', noeud, liens: nouveaux });
 			return id;
 		},
 		supprimer,
 		supprimerLien(source: string, cible: string) {
-			const lien = leLien(source, cible);
-			liens = liens.filter((l) => l !== lien);
+			faire({ ...entete('visiteur', ''), type: 'deliaison', lien: leLien(source, cible) });
 		},
 
-		/** Ask the agent. It reads the brain as it is now and only proposes: nothing changes until `appliquer`. */
+		get autorise() {
+			return autorise;
+		},
+		/** Let the agent apply one kind of change by itself, or take that back. */
+		autoriser(type: Proposition['type'], oui: boolean) {
+			autorise = oui ? [...new Set([...autorise, type])] : autorise.filter((t) => t !== type);
+		},
+		/** Ask the agent. It reads the brain as it is now; what it may do alone applies at once, the rest waits for a click. */
 		async consulter(consigne: string) {
 			if (!ia) throw new Error('Aucun modèle branché : l’agent est indisponible');
 			attente = true;
-			conseil = { consigne, texte: '', propositions: [], panne: null };
+			conseil = { consigne, texte: '', propositions: [], panne: null, appliquees: [] };
 			try {
 				conseil = { ...conseil, ...(await ia.agir(consigne, { noeuds, liens, faits })) };
 			} catch (e) {
@@ -514,18 +455,28 @@ export function creerSession(donnees: DonneesCerveau, ia?: IA) {
 			} finally {
 				attente = false;
 			}
+			// One at a time and checked again: an earlier proposal may have made a later one stale.
+			for (const p of conseil.propositions)
+				if (autorise.includes(p.type) && !this.refus(p)) {
+					this.appliquer(p, 'IA');
+					conseil = { ...conseil, appliquees: [...conseil.appliquees, p] };
+				}
 		},
 		/** Why a proposal no longer fits the brain as it is now, or null. */
 		refus: (p: Proposition) => refus({ noeuds, liens, faits, sections: donnees.sections }, p),
-		/** One click: the human applies a proposal. It goes through the same actions, and the same journal, as a change by hand. */
-		appliquer(p: Proposition) {
+		/** Apply a proposal: through the same actions, and the same journal, as a change by hand. `par` is who decided. */
+		appliquer(p: Proposition, par: 'visiteur' | 'IA' = 'visiteur') {
 			const pourquoi = this.refus(p);
 			if (pourquoi) throw new Error(pourquoi);
-			const note = `proposé par l’IA : ${p.raison}`;
-			if (p.type === 'ajout') this.ajouter(p.genre, p.libelle, 'visiteur', note, p.liens.map((noeud) => ({ noeud, raison: p.raison })));
-			else if (p.type === 'lien') this.lier(p.source, p.cible, p.raison);
-			else if (p.type === 'suppression') supprimer(p.noeud, 'visiteur', note);
-			else choisir(p.fait, p.valeur, 'visiteur', note);
+			const note = par === 'IA' ? `autorisée : ${p.raison}` : `proposé par l’IA : ${p.raison}`;
+			if (p.type === 'ajout') this.ajouter(p.genre, p.libelle, par, note, p.liens.map((noeud) => ({ noeud, raison: p.raison })));
+			else if (p.type === 'lien') lier(p.source, p.cible, p.raison, par, note);
+			else if (p.type === 'suppression') supprimer(p.noeud, par, note);
+			else if (p.type === 'retrait') {
+				const l = lienEntre({ liens }, p.source, p.cible)!;
+				faire({ ...entete(par, note), type: 'deliaison', lien: leLien(l.source, l.cible) });
+			}
+			else choisir(p.fait, p.valeur, par, note);
 		},
 
 		remettreAZero() {

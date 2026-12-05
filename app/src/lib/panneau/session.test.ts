@@ -134,7 +134,8 @@ describe('decisions', () => {
 		session.trancher('F-plafond-repas', '28', 'resp-finance', ' note de service ');
 		session.toutApprouver('F-plafond-repas');
 		expect(session.journal).toMatchObject([
-			{ type: 'choix', fait: 'F-plafond-repas', valeur: '28', ecartees: ['20'], par: 'resp-finance', note: 'note de service' }
+			{ type: 'choix', fait: 'F-plafond-repas', valeur: '28', ecartees: ['20'], par: 'resp-finance', note: 'note de service' },
+			{ type: 'approbation', fait: 'F-plafond-repas' }
 		]);
 
 		session.rouvrir('F-plafond-repas');
@@ -321,6 +322,7 @@ describe('the agent', () => {
 		expect(session.faits.find((f) => f.id === 'F-plafond-repas')?.verite).toBe('28');
 		expect(session.journal.map((e) => [e.type, e.note])).toEqual([
 			['ajout', `proposé par l’IA : ${raison}`],
+			['liaison', `proposé par l’IA : ${raison}`],
 			['suppression', `proposé par l’IA : ${raison}`],
 			['choix', `proposé par l’IA : ${raison}`]
 		]);
@@ -339,5 +341,104 @@ describe('the agent', () => {
 		await session.consulter('x');
 		expect(session.conseil).toMatchObject({ propositions: [], panne: 'Le modèle est injoignable.' });
 		expect(session.attente).toBe(false);
+	});
+});
+
+describe('the history', () => {
+	it('records every graph change, links and renames included, and can go back to before any entry, then forward again', () => {
+		const session = creerSession(donnees);
+		const depart = session.instantane;
+		session.trancher('F-plafond-repas', '28');
+		const id = session.ajouter('role', 'Contrôleur de gestion');
+		session.lier(id, 'E-finance');
+		session.renommer(id, 'Contrôleuse de gestion');
+		session.supprimerLien(id, 'E-finance');
+		session.supprimer('P-incident');
+		expect(session.journal.map((e) => e.type)).toEqual(['choix', 'ajout', 'liaison', 'renommage', 'deliaison', 'suppression']);
+		const apres = session.instantane;
+
+		session.revenir('D-1');
+		expect(session.journal.at(-1)).toMatchObject({ id: 'D-7', type: 'retour', vers: 'D-1' });
+		// A node or link brought back comes back at the end of its list: compare contents, not order.
+		const ids = (i: typeof depart) => [i.faits, i.noeuds.map((n) => `${n.id}:${n.libelle}`).sort(), i.liens.map((l) => `${l.source}>${l.cible}`).sort()];
+		expect(ids(session.instantane)).toEqual(ids(depart));
+
+		// Going back is itself undone: everything returns.
+		session.annuler('D-7');
+		expect(ids(session.instantane)).toEqual(ids(apres));
+	});
+
+	it('undoes one entry alone only while nothing later touched its subject', () => {
+		const session = creerSession(donnees);
+		const id = session.ajouter('role', 'Paie', 'visiteur', '', []);
+		session.lier(id, 'E-rh');
+		const [ajout, liaison] = session.journal;
+		expect(session.annulable(ajout)).toBe(false);
+		session.annuler(liaison.id);
+		expect(session.annulable(ajout)).toBe(true);
+		expect(() => session.annuler('D-1')).not.toThrow();
+		expect(session.noeuds.some((n) => n.id === id)).toBe(false);
+	});
+
+	it('a validated link goes back to review when undone', () => {
+		const session = creerSession(donnees);
+		const id = session.ajouter('outil', 'Outil de notes de frais mobile');
+		const propose = session.liens.find((l) => l.source === id && !l.valide)!;
+		session.validerLien(propose.source, propose.cible);
+		session.annuler(session.journal.at(-1)!.id);
+		expect(session.liens.find((l) => l.source === id && l.cible === propose.cible)?.valide).toBe(false);
+	});
+});
+
+describe('the agent, authorised', () => {
+	it('applies alone the kinds of change it is allowed, leaves the others for a click, and records it as the AI', async () => {
+		const session = creerSession(donnees, ia(async () => ({ fait: null, jetons: 0 })));
+		session.autoriser('lien', true);
+		session.autoriser('choix', true);
+		await session.consulter('range');
+		expect(session.conseil?.appliquees).toEqual([PROPOSITIONS[1], PROPOSITIONS[3]]);
+		expect(session.faits.find((f) => f.id === 'F-plafond-repas')?.verite).toBe('28');
+		expect(session.noeuds.some((n) => n.libelle === 'Contrôleur de gestion')).toBe(false);
+		expect(session.journal.map((e) => [e.type, e.par])).toEqual([
+			['liaison', 'IA'],
+			['choix', 'IA']
+		]);
+		session.autoriser('choix', false);
+		expect(session.autorise).toEqual(['lien']);
+	});
+});
+
+describe('the agent removes a link', () => {
+	it('whichever way the model named it, and the removal undoes like any other', () => {
+		const session = creerSession(donnees);
+		session.appliquer({ type: 'retrait', source: 'F-plafond-repas', cible: 'P-remboursement', raison: 'doublon' });
+		expect(session.liens.some((l) => l.source === 'P-remboursement' && l.cible === 'F-plafond-repas')).toBe(false);
+		expect(session.journal.at(-1)).toMatchObject({ type: 'deliaison', note: 'proposé par l’IA : doublon' });
+		session.annuler('D-1');
+		expect(session.liens).toContainEqual({ source: 'P-remboursement', cible: 'F-plafond-repas', type: 'depend', valide: true });
+	});
+});
+
+describe('repairs in the history', () => {
+	it('an approval undoes alone, and undoing a reopening brings back the repairs it dropped', () => {
+		const session = creerSession(donnees);
+		session.trancher('F-plafond-repas', '28');
+		session.toutApprouver('F-plafond-repas');
+		const approuve = session.approuve;
+		expect(approuve.pages.length + approuve.personnes.length).toBeGreaterThan(0);
+		// Nothing left to approve: no empty line in the journal.
+		session.toutApprouver('F-plafond-repas');
+		expect(session.journal).toHaveLength(2);
+
+		session.annuler('D-2');
+		expect(session.approuve).toEqual({ pages: [], personnes: [] });
+		session.annuler('D-3');
+		expect(session.approuve).toEqual(approuve);
+
+		session.rouvrir('F-plafond-repas');
+		expect(session.approuve).toEqual({ pages: [], personnes: [] });
+		session.annuler(session.journal.at(-1)!.id);
+		expect(session.faits.find((f) => f.id === 'F-plafond-repas')?.verite).toBe('28');
+		expect(session.approuve).toEqual(approuve);
 	});
 });

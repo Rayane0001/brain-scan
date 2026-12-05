@@ -1,7 +1,7 @@
 import { expect, test } from '@playwright/test';
 
-// Editing the graph: add a node, validate a proposed link, survive a reload, undo.
-test('a node added by hand gets proposed links, survives a reload and can be undone', async ({ page }) => {
+// Editing the graph: add a node, validate a proposed link, survive a reload, go back in the history and forward again.
+test('a node added by hand gets proposed links, survives a reload, and the history goes back and forth', async ({ page }) => {
 	const errors: string[] = [];
 	page.on('pageerror', (e) => errors.push(e.message));
 	await page.goto('/scan');
@@ -23,9 +23,17 @@ test('a node added by hand gets proposed links, survives a reload and can be und
 	await expect(historique).toContainText('Coffre de mots de passe');
 	await expect(historique).toContainText('Ajouté');
 
-	await historique.getByRole('button', { name: 'Annuler D-1' }).click();
-	await expect(historique).toContainText('Supprimé');
+	await expect(historique).toContainText('Lien validé');
+
+	// The validation touched the node: the addition no longer undoes alone, but the brain can go back to before it.
+	const coffre = page.getByRole('group', { name: "Cerveau de l'entreprise" }).getByRole('button', { name: /^Coffre de mots de passe/ });
 	await expect(historique.getByRole('button', { name: /^Annuler D-1$/ })).toHaveCount(0);
+	await historique.getByRole('button', { name: 'Revenir avant D-1' }).click();
+	await expect(historique).toContainText('Retour avant D-1');
+	await expect(coffre).toHaveCount(0);
+	// Going back is one more entry, and it undoes too.
+	await historique.getByRole('button', { name: 'Annuler D-3' }).click();
+	await expect(coffre).toHaveCount(1);
 	expect(errors).toEqual([]);
 });
 
@@ -56,5 +64,34 @@ test('the right-click menu isolates a node with its neighbours and deletes a han
 	await page.getByLabel('Chercher un nœud').fill('hotel');
 	await page.getByLabel('Chercher un nœud').press('Enter');
 	await expect(page.getByRole('heading', { name: /hôtel/i }).first()).toBeVisible();
+	expect(errors).toEqual([]);
+});
+
+test('approved repairs are in the history: undone, then brought back with the choice', async ({ page }) => {
+	const errors: string[] = [];
+	page.on('pageerror', (e) => errors.push(e.message));
+	await page.goto('/scan');
+	await page.waitForLoadState('networkidle');
+	const historique = page.getByRole('region', { name: /Historique/ });
+
+	await page.getByRole('button', { name: /Plafond repas en déplacement/ }).first().click();
+	await page.getByRole('button', { name: 'Choisir 28 €' }).click();
+	await page.getByRole('button', { name: 'Valider le choix' }).click();
+	await page.getByRole('button', { name: 'Tout approuver' }).click();
+	await expect(page.getByRole('heading', { name: 'Réparer · 5 / 5' })).toBeVisible();
+	await expect(historique).toContainText('Réparation approuvée');
+
+	await historique.getByRole('button', { name: 'Annuler D-2' }).click();
+	await expect(historique).toContainText('Réparation retirée');
+	await page.getByRole('button', { name: /Plafond repas en déplacement/ }).first().click();
+	await expect(page.getByRole('heading', { name: 'Réparer · 0 / 5' })).toBeVisible();
+
+	// Back before the choice, then forward again: the value and its repairs return together.
+	await historique.getByRole('button', { name: 'Annuler D-3' }).click();
+	await historique.getByRole('button', { name: 'Revenir avant D-1' }).click();
+	await expect(page.getByTestId('compteurs')).toContainText('5 en conflit');
+	await historique.getByRole('button', { name: 'Annuler D-5' }).click();
+	await page.getByRole('button', { name: /Plafond repas en déplacement/ }).first().click();
+	await expect(page.getByRole('heading', { name: 'Réparer · 5 / 5' })).toBeVisible();
 	expect(errors).toEqual([]);
 });

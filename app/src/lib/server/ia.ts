@@ -193,6 +193,12 @@ export async function agir(client: Client, consigne: string, etat: Etat): Promis
 	proposer('proposer_lien', 'Propose de relier deux nœuds existants.', z.object({ source: z.string(), cible: z.string(), raison }), 'lien');
 	proposer('proposer_suppression', 'Propose de retirer un nœud ajouté à la main (pas une page ni un fait).', z.object({ noeud: z.string(), raison }), 'suppression');
 	proposer(
+		'proposer_retrait_lien',
+		'Propose de retirer un lien faux ou inutile entre deux nœuds (pas un lien tiré des documents).',
+		z.object({ source: z.string(), cible: z.string(), raison }),
+		'retrait'
+	);
+	proposer(
 		'proposer_choix',
 		'Propose la valeur à retenir pour un fait en conflit, parmi celles que les pages énoncent.',
 		z.object({ fait: z.string(), valeur: z.string(), raison }),

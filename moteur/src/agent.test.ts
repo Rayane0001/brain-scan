@@ -31,6 +31,8 @@ describe('what the agent may propose', () => {
 		expect(refus(donnees, { type: 'lien', source: 'E-rh', cible: 'O-notes-frais', raison })).toBeNull();
 		expect(refus(donnees, { type: 'suppression', noeud: 'P-incident', raison })).toBeNull();
 		expect(refus(donnees, { type: 'choix', fait: 'F-plafond-repas', valeur: '28', raison })).toBeNull();
+		// Either way round: the neighbours tool does not say which way a link was drawn.
+		expect(refus(donnees, { type: 'retrait', source: 'F-plafond-repas', cible: 'P-remboursement', raison })).toBeNull();
 	});
 
 	it('refuses what would break the brain or invent a value', () => {
@@ -40,5 +42,7 @@ describe('what the agent may propose', () => {
 		expect(refus(donnees, { type: 'suppression', noeud: 'F-plafond-repas', raison })).toMatch(/documents/);
 		expect(refus(donnees, { type: 'choix', fait: 'F-plafond-repas', valeur: '25', raison })).toMatch(/Aucune page/);
 		expect(refus(donnees, { type: 'choix', fait: 'F-plafond-repas', valeur: '28', raison: ' ' })).toMatch(/raison/);
+		expect(refus(donnees, { type: 'retrait', source: 'F-plafond-repas', cible: 'S-frais-politique', raison })).toMatch(/documents/);
+		expect(refus(donnees, { type: 'retrait', source: 'E-rh', cible: 'E-finance', raison })).toMatch(/pas reliés/);
 	});
 });

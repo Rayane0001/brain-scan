@@ -12,9 +12,13 @@ export type Proposition = { raison: string } & (
 	| { type: 'ajout'; genre: (typeof TYPES_AJOUTABLES)[number]; libelle: string; liens: string[] }
 	| { type: 'lien'; source: string; cible: string }
 	| { type: 'suppression'; noeud: string }
+	| { type: 'retrait'; source: string; cible: string }
 	| { type: 'choix'; fait: string; valeur: string }
 );
 
+/** The link between two nodes, whichever way it was drawn. */
+export const lienEntre = (etat: Pick<Etat, 'liens'>, a: string, b: string) =>
+	etat.liens.find((l) => (l.source === a && l.cible === b) || (l.source === b && l.cible === a));
 const valeurs = (etat: Etat, fait: string) => [...new Set(etat.faits.find((f) => f.id === fait)?.enonces.map((e) => e.valeur))];
 
 export function chercher(etat: Etat, texte: string) {
@@ -77,13 +81,17 @@ export function refus(etat: Etat, p: Proposition): string | null {
 		case 'lien': {
 			if (!existe(p.source) || !existe(p.cible)) return `Nœud inconnu : ${existe(p.source) ? p.cible : p.source}`;
 			if (p.source === p.cible) return 'Un nœud ne se relie pas à lui-même.';
-			const deja = etat.liens.some((l) => (l.source === p.source && l.cible === p.cible) || (l.source === p.cible && l.cible === p.source));
-			return deja ? 'Ces deux nœuds sont déjà reliés.' : null;
+			return lienEntre(etat, p.source, p.cible) ? 'Ces deux nœuds sont déjà reliés.' : null;
 		}
 		case 'suppression': {
 			const n = etat.noeuds.find((x) => x.id === p.noeud);
 			if (!n) return `Nœud inconnu : ${p.noeud}`;
 			return DES_DOCUMENTS.includes(n.type) ? 'Une page ou un fait vient des documents : il change en les réimportant.' : null;
+		}
+		case 'retrait': {
+			const l = lienEntre(etat, p.source, p.cible);
+			if (!l) return 'Ces deux nœuds ne sont pas reliés.';
+			return l.type === 'enonce' ? 'Ce lien vient des documents : il change en les réimportant.' : null;
 		}
 		case 'choix': {
 			const fait = etat.faits.find((f) => f.id === p.fait);

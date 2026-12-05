@@ -3,10 +3,18 @@
 	import { TYPES } from './types-noeud.ts';
 	import type { Session } from './session.svelte.ts';
 
-	// The agent reads the whole brain and proposes; nothing changes until a human applies a proposal, one click each.
+	// The agent reads the whole brain and proposes. What the visitor allows it applies alone; the rest waits for one click each.
+	// Either way every change lands in the history, where it can be undone.
 	let { session }: { session: Session } = $props();
 
 	const EXEMPLES = ['Quels conflits trancher en premier, et pourquoi ?', 'Relie les outils aux équipes qui les utilisent', 'Quels rôles manquent au cerveau ?'];
+	const DROITS = [
+		['ajout', 'ajouter des nœuds'],
+		['lien', 'relier des nœuds'],
+		['suppression', 'retirer des nœuds ajoutés'],
+		['retrait', 'retirer des liens'],
+		['choix', 'choisir la valeur d’un conflit']
+	] as const;
 	let consigne = $state('');
 	// Applied or set aside, per proposal object: a new answer brings new objects, so this needs no reset.
 	let traitees = $state.raw(new Map<Proposition, 'appliquee' | 'ecartee'>());
@@ -17,6 +25,7 @@
 		if (p.type === 'ajout') return `Ajouter ${TYPES[p.genre].toLowerCase()} « ${p.libelle} »${p.liens.length ? `, relié à ${p.liens.map(nom).join(', ')}` : ''}`;
 		if (p.type === 'lien') return `Relier ${nom(p.source)} et ${nom(p.cible)}`;
 		if (p.type === 'suppression') return `Retirer ${nom(p.noeud)}`;
+		if (p.type === 'retrait') return `Délier ${nom(p.source)} et ${nom(p.cible)}`;
 		const fait = session.faits.find((f) => f.id === p.fait);
 		return `Retenir ${p.valeur} ${fait?.unite ?? ''} pour « ${fait?.sujet ?? p.fait} »`;
 	}
@@ -41,7 +50,13 @@
 			<button disabled={session.attente}>Lancer</button>
 		</div>
 	</form>
-	<p class="trace">Elle cherche, lit les pages et les voisins, puis propose. Vous appliquez chaque proposition, ou non.</p>
+	<p class="trace">Elle cherche, lit les pages et les voisins, puis propose. Ce que vous l'autorisez à faire, elle l'applique seule.</p>
+	<fieldset>
+		<legend>Sans vous demander, l'IA peut :</legend>
+		{#each DROITS as [type, libelle] (type)}
+			<label><input type="checkbox" checked={session.autorise.includes(type)} onchange={(e) => session.autoriser(type, e.currentTarget.checked)} /> {libelle}</label>
+		{/each}
+	</fieldset>
 
 	{#if !session.conseil}
 		<ul class="exemples" aria-label="Demandes préparées">
@@ -53,7 +68,7 @@
 
 	<div aria-live="polite">
 		{#if session.conseil}
-			{@const { consigne: demande, texte, propositions, panne } = session.conseil}
+			{@const { consigne: demande, texte, propositions, panne, appliquees } = session.conseil}
 			<div class={['conseil', { attente: session.attente && !texte && !panne }]} data-testid="conseil">
 				<p class="question">« {demande} »</p>
 				{#if panne}
@@ -65,14 +80,14 @@
 					{#if !propositions.length}<p class="trace">Aucune modification proposée.</p>{/if}
 					<ol>
 						{#each propositions as p, i (i)}
-							{@const etat = traitees.get(p)}
+							{@const etat = traitees.get(p) ?? (appliquees.includes(p) ? 'auto' : undefined)}
 							{@const perimee = etat ? null : session.refus(p)}
 							{#if etat !== 'ecartee'}
-								<li class={[p.type, { faite: etat === 'appliquee' }]}>
+								<li class={[p.type, { faite: etat === 'appliquee' || etat === 'auto' }]}>
 									<p><b>{decrire(p)}</b></p>
 									<q>{p.raison}</q>
-									{#if etat === 'appliquee'}
-										<p class="trace">Appliquée{p.type === 'lien' ? ' · clic droit sur le lien pour le retirer' : " · annulable dans l'historique"}.</p>
+									{#if etat === 'appliquee' || etat === 'auto'}
+										<p class="trace">{etat === 'auto' ? "Appliquée par l'IA, autorisée" : 'Appliquée'} · annulable dans l'historique.</p>
 									{:else if perimee}
 										<p class="trace">Plus applicable : {perimee}</p>
 									{:else}
@@ -102,6 +117,35 @@
 	}
 	.trace {
 		margin: 0.5rem 0 0;
+	}
+	fieldset {
+		display: grid;
+		gap: 0.2rem;
+		margin: 0.7rem 0 0;
+		padding: 0.5rem 0.7rem 0.6rem;
+		border: 1px solid var(--surface-2);
+		font-size: 0.85rem;
+	}
+	legend {
+		padding-inline: 0.3rem;
+		color: var(--discret);
+	}
+	fieldset label {
+		display: flex;
+		align-items: center;
+		gap: 0.5rem;
+		min-height: 1.9rem;
+		margin: 0;
+	}
+	fieldset input {
+		min-height: 0;
+		margin: 0;
+		accent-color: var(--accord);
+	}
+	@media (pointer: coarse) {
+		fieldset label {
+			min-height: 2.75rem;
+		}
 	}
 	.exemples {
 		display: flex;
@@ -155,6 +199,7 @@
 		border-left: 4px solid var(--accord);
 	}
 	ol li.suppression,
+	ol li.retrait,
 	ol li.choix {
 		border-left-color: var(--conflit);
 	}
