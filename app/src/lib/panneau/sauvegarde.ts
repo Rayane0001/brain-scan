@@ -1,10 +1,15 @@
 import type { DonneesCerveau } from '@brainscan/moteur/types.ts';
 import type { Instantane } from './session.svelte.ts';
 
-export const CLE = 'brainscan:session';
-
 /** Which brain a save belongs to: a save made on another corpus must not be applied to this one. */
 export const empreinte = (d: DonneesCerveau) => `${d.sections.length}:${d.faits.map((f) => f.id).join(',')}`;
+
+/** Browser storage key: one save per brain, so opening another corpus does not overwrite this one. */
+export const cle = (d: DonneesCerveau) => {
+	let h = 5381;
+	for (const c of empreinte(d)) h = (h * 33 + c.charCodeAt(0)) >>> 0;
+	return `brainscan:${h.toString(36)}`;
+};
 
 export const ecrire = (i: Instantane, d: DonneesCerveau) => JSON.stringify({ cerveau: empreinte(d), ...i });
 

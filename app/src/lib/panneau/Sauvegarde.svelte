@@ -1,6 +1,6 @@
 <script lang="ts">
 	import { onMount } from 'svelte';
-	import { CLE, ecrire, lire } from './sauvegarde.ts';
+	import { cle, ecrire, lire } from './sauvegarde.ts';
 	import type { Session } from './session.svelte.ts';
 
 	// The visitor's work survives a reload (browser storage) and travels as a file (export, import).
@@ -10,7 +10,7 @@
 	let pret = $state(false);
 
 	onMount(() => {
-		const texte = persister ? localStorage.getItem(CLE) : null;
+		const texte = persister ? localStorage.getItem(cle(session.donnees)) : null;
 		if (texte) {
 			try {
 				session.restaurer(lire(texte, session.donnees));
@@ -24,7 +24,7 @@
 
 	$effect(() => {
 		const texte = ecrire(session.instantane, session.donnees);
-		if (persister && pret) localStorage.setItem(CLE, texte);
+		if (persister && pret) localStorage.setItem(cle(session.donnees), texte);
 	});
 
 	function exporter() {

@@ -56,6 +56,10 @@
 
 	<footer>
 		{#if session.donnees.fictif}<span class="trace">Entreprise et données fictives.</span>{/if}
+		{#if session.donnees.source}
+			{@const s = session.donnees.source}
+			<span class="trace">Données réelles : <a href={s.url} target="_blank" rel="noreferrer">{s.nom}</a>, licence {s.licence}.</span>
+		{/if}
 		<Sauvegarde {session} {persister} />
 		<button class="discret" onclick={() => session.remettreAZero()}>Remettre à zéro</button>
 	</footer>

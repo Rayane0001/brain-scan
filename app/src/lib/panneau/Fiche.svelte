@@ -31,9 +31,18 @@
 		note = '';
 	}
 
+	// A real page section can run for pages: show the quote with a little context, the full text is one click away.
+	const CONTEXTE = 160;
 	function citer(texte: string, citation: string) {
 		const i = texte.indexOf(citation);
-		return i < 0 ? [texte, '', ''] : [texte.slice(0, i), citation, texte.slice(i + citation.length)];
+		if (i < 0) return [texte, '', ''];
+		const avant = texte.slice(0, i);
+		const apres = texte.slice(i + citation.length);
+		return [
+			avant.length > CONTEXTE ? `… ${avant.slice(-CONTEXTE).replace(/^\S*\s/, '')}` : avant,
+			citation,
+			apres.length > CONTEXTE ? `${apres.slice(0, CONTEXTE).replace(/\s\S*$/, '')} …` : apres
+		];
 	}
 </script>
 
