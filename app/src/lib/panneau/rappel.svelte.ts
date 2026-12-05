@@ -1,6 +1,6 @@
 import { clePage } from '@brainscan/moteur/moteur.ts';
 import {
-	analyserImpact, appliquer, contexteCorrection, indexerRecus, instantaneReponses, peutRediger, rendre, secours,
+	analyserImpact, appliquer, contexteCorrection, indexerRecus, instantaneReponses, peutRediger, progression, rendre, secours,
 	verifierApresResolution
 } from '@brainscan/moteur/rappel/index.ts';
 import type {
@@ -10,6 +10,7 @@ import type {
 import type { Approbations, DonneesCerveau, Fait, Section } from '@brainscan/moteur/types.ts';
 import { redigerPersonne } from '#lib/assistant/rappel.ts';
 import { correctionValide, corrigerPassage } from '#lib/assistant/reparation.ts';
+import { effets, type Entree } from './historique.ts';
 
 /** What a decision says beyond its value: Rappel-only, kept on the incident's resolution. */
 export type OptionsDecision = Pick<Resolution, 'nature' | 'effetLe' | 'valeurPrecedente' | 'exceptions'>;
@@ -21,6 +22,7 @@ export type ContexteRappel = {
 	rediger?: (fait: string, section: string, verite: string) => Promise<string>;
 	faits(): Fait[];
 	recus(): RecuTrace[];
+	journal(): Entree[];
 	choisi(): Fait | null;
 	generation(): number;
 	leFait(id: string): Fait;
@@ -29,6 +31,9 @@ export type ContexteRappel = {
 };
 
 export const registreVide = (): RegistreRappel => ({ incidents: {}, journal: [] });
+/** Who the journal writes for a change the AI applied alone, under the visitor's permission. */
+export const PAR_IA = 'IA';
+const A_CONFIRMER = 'Valeur choisie par l’IA : un humain doit la confirmer avant toute correction.';
 const couvert = new Set(['juste', 'perime', 'exception', 'deja_corrige']);
 const messageErreur = (erreur: unknown) => (erreur instanceof Error ? erreur.message : String(erreur));
 
@@ -95,6 +100,23 @@ export function creerRappel(ctx: ContexteRappel) {
 			) || Object.values(i.corrections).some((c) => c.etat === 'revue_manuelle')
 		)).map((i) => i.fait);
 	});
+
+	/**
+	 * A value the AI chose alone repairs nothing until a human vouches for it: the AI is never the last word on what gets corrected.
+	 * Read from the journal, a return or an undo included.
+	 */
+	const aConfirmer = (i: Incident | undefined) => {
+		if (!i || i.resolution.par !== PAR_IA) return false;
+		const solde = ctx.journal().flatMap(effets).reduce((n, e) =>
+			e.type === 'confirmation' && e.decision === i.resolution.decision ? n + 1
+				: e.type === 'infirmation' && e.decision === i.resolution.decision ? n - 1 : n, 0);
+		return solde <= 0;
+	};
+	/** Approving or sending under an unconfirmed AI choice is refused, with the reason on screen. */
+	const libre = (i: Incident | undefined) => {
+		if (aConfirmer(i)) ctx.dire(A_CONFIRMER);
+		return !aConfirmer(i);
+	};
 
 	function agir(action: ActionRappel): boolean {
 		const resultat = appliquer(registre, action, new Date().toISOString());
@@ -199,6 +221,17 @@ export function creerRappel(ctx: ContexteRappel) {
 
 	const actions = {
 		get registre() { return registre; },
+		/** Every incident of the session, every version, oldest first. Read-only. */
+		get incidents() { return Object.values(registre.incidents); },
+		/** The incidents that count now: one per fact still decided with the value it was opened for. */
+		get incidentsActifs() { return [...incidents.values()]; },
+		incident(id: string): Incident | null { return Object.hasOwn(registre.incidents, id) ? registre.incidents[id] : null; },
+		/** How many corrections of an incident are in each state. */
+		progression(id: string) {
+			const i = Object.hasOwn(registre.incidents, id) ? registre.incidents[id] : null;
+			if (!i) throw new Error(`Incident inconnu : ${id}`);
+			return progression(i);
+		},
 		get panne() { return panne; },
 		get raisons() { return raisons; },
 		get redactions() { return redactions; },
@@ -228,20 +261,27 @@ export function creerRappel(ctx: ContexteRappel) {
 				return recu ? [{ recu, texte: c.proposition.texte }] : [];
 			}));
 		},
-		approuver(c: Correction) { agir({ type: 'approuver', ...versionDe(c) }); },
+		/** The decision the AI applied alone, still waiting for a human, on this fact: its journal id, or null. */
+		aConfirmer(faitId: string) {
+			const i = incidents.get(faitId);
+			return i && aConfirmer(i) ? i.resolution.decision ?? null : null;
+		},
+		approuver(c: Correction) {
+			if (libre(registre.incidents[c.incident])) agir({ type: 'approuver', ...versionDe(c) });
+		},
 		approuverPage(faitId: string, sectionId: string) {
 			const page = correctionPage(faitId, sectionId);
-			if (page) agir({ type: 'approuver', ...versionDe(page.correction) });
+			if (page && libre(page.incident)) agir({ type: 'approuver', ...versionDe(page.correction) });
 		},
 		toutApprouver(faitId: string) {
 			const i = incidents.get(faitId);
-			if (i) agir({ type: 'approuverTout', incident: i.id, version: i.version });
+			if (i && libre(i)) agir({ type: 'approuverTout', incident: i.id, version: i.version });
 		},
 		prevenir(recuId: string) {
 			const recu = ctx.recus().find((r) => r.id === recuId);
 			const i = recu && incidents.get(recu.fait);
 			const c = i && Object.values(i.corrections).find((c) => c.cible.type === 'personne' && c.cible.recus.includes(recuId));
-			if (c) agir({ type: 'envoyer', id: c.id });
+			if (c && libre(i)) agir({ type: 'envoyer', id: c.id });
 		},
 		rejeter(id: string, motif: string) { agir({ type: 'rejeter', id, motif }); },
 		revue(id: string) { agir({ type: 'revue', id }); },
@@ -254,6 +294,7 @@ export function creerRappel(ctx: ContexteRappel) {
 		},
 		envoyerTout(faitId: string) {
 			const i = incidents.get(faitId);
+			if (!libre(i)) return;
 			for (const c of Object.values(i ? registre.incidents[i.id].corrections : {})) {
 				if (c.cible.type === 'personne' && c.etat === 'approuvee' && !agir({ type: 'envoyer', id: c.id })) break;
 			}
