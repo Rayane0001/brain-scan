@@ -3,6 +3,7 @@
 	import { DES_DOCUMENTS, type ActionMenu, type CibleMenu } from '@brainscan/moteur/types.ts';
 	import { replaceState } from '$app/navigation';
 	import { page } from '$app/state';
+	import { lien } from '#lib/rappel/centre/bandeau.svelte.ts';
 	import Logo from '#lib/Logo.svelte';
 	import Accroche from '#lib/panneau/Accroche.svelte';
 	import Demo from '#lib/panneau/Demo.svelte';
@@ -65,6 +66,7 @@
 			</div>
 		</div>
 		<nav aria-label="Brain Scan">
+			<a class="bouton discret" href={lien('/scan/rappel', page.url)}>Rappel</a>
 			{#if data.cerveau === 'nordia'}
 				<a class="bouton discret" href="/scan?corpus=gitlab" data-sveltekit-reload>
 					<span class="large">Vrai handbook (GitLab)</span><span class="etroit">GitLab</span>

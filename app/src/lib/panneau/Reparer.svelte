@@ -1,4 +1,6 @@
 <script lang="ts">
+	import { page } from '$app/state';
+	import { lien } from '#lib/rappel/centre/bandeau.svelte.ts';
 	import type { Classement, Incident, RecuClasse } from '@brainscan/moteur/rappel/index.ts';
 	import { jour } from '#lib/assistant/reparation.ts';
 	import type { Session } from './session.svelte.ts';
@@ -49,6 +51,7 @@
 		{/if}
 	</dl>
 	<div class="actions">
+		<a class="bouton discret" href={lien('/scan/rappel/incidents', page.url, { incident: incident.id })}>Ouvrir l’incident dans Rappel</a>
 		{#if incident.statut === 'ouvert'}
 			<button disabled={!aApprouver} onclick={() => session.toutApprouver(incident.fait)}>Tout approuver</button>
 			<button disabled={!aEnvoyer} onclick={() => session.envoyerTout(incident.fait)}>Envoyer les approuvées (simulé)</button>

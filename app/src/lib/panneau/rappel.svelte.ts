@@ -10,7 +10,7 @@ import type {
 import type { Approbations, DonneesCerveau, Fait, Section } from '@brainscan/moteur/types.ts';
 import { redigerPersonne } from '#lib/assistant/rappel.ts';
 import { correctionValide, corrigerPassage } from '#lib/assistant/reparation.ts';
-import { effets, type Entree } from './historique.ts';
+import { effets, type Approbation, type Entree } from './historique.ts';
 
 /** What a decision says beyond its value: Rappel-only, kept on the incident's resolution. */
 export type OptionsDecision = Pick<Resolution, 'nature' | 'effetLe' | 'valeurPrecedente' | 'exceptions'>;
@@ -28,6 +28,7 @@ export type ContexteRappel = {
 	leFait(id: string): Fait;
 	section(id: string): Section;
 	dire(message: string | null): void;
+	approbation?(fait: string, pages: string[], personnes: string[], corrections: string[]): void;
 };
 
 export const registreVide = (): RegistreRappel => ({ incidents: {}, journal: [] });
@@ -43,6 +44,16 @@ function derniersIncidents(registre: RegistreRappel): Map<string, Incident> {
 		if (i.version > (derniers.get(i.fait)?.version ?? 0)) derniers.set(i.fait, i);
 	}
 	return derniers;
+}
+
+function memeCible(a: Correction, b: Correction) {
+	if (a.cible.type === 'page') return b.cible.type === 'page' && a.cible.section === b.cible.section;
+	return b.cible.type === 'personne' && a.cible.destinataire === b.cible.destinataire;
+}
+
+function precedentEtatApprouve(c: Correction) {
+	const dernier = c.journal.findLast((e) => e.type !== 'rouvrir' && e.type !== 'obsolete');
+	return dernier?.type === 'approuver' || dernier?.type === 'approuverTout';
 }
 
 function recueillirApprobations(incidents: Iterable<Incident>): Approbations {
@@ -118,13 +129,25 @@ export function creerRappel(ctx: ContexteRappel) {
 		return !aConfirmer(i);
 	};
 
-	function agir(action: ActionRappel): boolean {
+	function agir(action: ActionRappel, inscrire = true): boolean {
+		const avant = registre;
 		const resultat = appliquer(registre, action, new Date().toISOString());
 		if ('refus' in resultat) {
 			ctx.dire(resultat.refus);
 			return false;
 		}
 		registre = resultat.registre;
+		if (inscrire && (action.type === 'approuver' || action.type === 'approuverTout')) {
+			for (const i of Object.values(registre.incidents)) {
+				if (i === avant.incidents[i.id]) continue;
+				const changements = Object.values(i.corrections).filter((c) =>
+					c.etat === 'approuvee' && avant.incidents[i.id]?.corrections[c.id]?.etat !== 'approuvee');
+				if (changements.length) ctx.approbation?.(i.fait,
+					changements.flatMap((c) => c.cible.type === 'page' ? [clePage(i.fait, c.cible.section)] : []),
+					changements.flatMap((c) => c.cible.type === 'personne' ? c.cible.recus : []),
+					changements.map((c) => c.id));
+			}
+		}
 		ctx.dire(null);
 		return true;
 	}
@@ -275,7 +298,7 @@ export function creerRappel(ctx: ContexteRappel) {
 		},
 		toutApprouver(faitId: string) {
 			const i = incidents.get(faitId);
-			if (i && libre(i)) agir({ type: 'approuverTout', incident: i.id, version: i.version });
+			if (i && Object.values(i.corrections).some((c) => c.etat === 'proposee') && libre(i)) agir({ type: 'approuverTout', incident: i.id, version: i.version });
 		},
 		prevenir(recuId: string) {
 			const recu = ctx.recus().find((r) => r.id === recuId);
@@ -342,6 +365,17 @@ export function creerRappel(ctx: ContexteRappel) {
 
 	/** Called only by the session's decision lifecycle, never by the panel. */
 	const cycle = {
+		approbation(e: Approbation) {
+			const i = incidents.get(e.fait);
+			if (!i || i.statut !== 'ouvert') return;
+			for (const c of Object.values(i.corrections)) {
+				const touche = c.cible.type === 'page' ? e.pages.includes(clePage(i.fait, c.cible.section))
+					: c.cible.recus.some((id) => e.personnes.includes(id));
+				if (!touche) continue;
+				if (e.type === 'desapprobation' && c.etat === 'approuvee') agir({ type: 'desapprouver', id: c.id }, false);
+				if (e.type === 'approbation' && c.etat === 'proposee') agir({ type: 'approuver', ...versionDe(c) }, false);
+			}
+		},
 		/** Open the incident of a decision about to be recorded. False, with the reason on screen, when Rappel refuses it: then nothing is recorded. */
 		ouvrir(ligne: Ligne, options?: OptionsDecision): boolean {
 			try {
@@ -375,13 +409,23 @@ export function creerRappel(ctx: ContexteRappel) {
 			}
 		},
 		/** Once the decided fact is in place: draft the page fixes, then ask for the notes to people. */
-		preparer(faitId: string) {
+		preparer(faitId: string, restaurer = false) {
 			const incident = incidents.get(faitId);
 			if (!incident) throw new Error(`Fait ${faitId} : aucun incident ouvert`);
+			const ancien = restaurer ? Object.values(registre.incidents).findLast((i) => i.id !== incident.id &&
+				i.fait === faitId && i.resolution.valeur === incident.resolution.valeur) : undefined;
 			for (const c of Object.values(incident.corrections)) {
-				if (c.cible.type === 'page' && c.etat === 'a_rediger') proposerPage(c, incident);
+				const precedente = ancien && Object.values(ancien.corrections).find((p) => memeCible(p, c));
+				if (precedente?.proposition && (precedente.etat === 'approuvee' ||
+					(precedente.etat === 'obsolete' && precedentEtatApprouve(precedente)))) {
+					if (agir({ type: 'proposer', id: c.id, proposition: precedente.proposition })) {
+						agir({ type: 'approuver', ...versionDe(c) }, false);
+						continue;
+					}
+				}
+				if (c.cible.type === 'page'  && c.etat === 'a_rediger') proposerPage(c, incident);
 			}
-			return redigerIncident(incident);
+			return redigerIncident(registre.incidents[incident.id]);
 		},
 		/** The decision behind the open incident was taken back: whatever it had not delivered yet is obsolete. */
 		rouvrir(faitId: string, decision: string) {

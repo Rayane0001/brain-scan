@@ -1,6 +1,7 @@
 <script lang="ts">
 	import '#lib/rappel/centre/centre.css';
 	import { afterNavigate } from '$app/navigation';
+	import { lireSession } from '#lib/panneau/contexte.ts';
 	import { page } from '$app/state';
 	import { creerBandeau, GENRES, lien } from '#lib/rappel/centre/bandeau.svelte.ts';
 	import Navigation from '#lib/rappel/centre/Navigation.svelte';
@@ -9,26 +10,37 @@
 
 	let { data, children }: LayoutProps = $props();
 	const bandeau = creerBandeau();
+	const session = lireSession();
 	let menu = $state(false);
+	let ouvrir: HTMLButtonElement;
 	afterNavigate(() => (menu = false));
 
 	const avance = $derived(estAvance(page.url.pathname));
 	const ici = $derived(rubrique(page.url.pathname));
-	const actuel = $derived(bandeau.actuel);
+	const incident = $derived(session.incident(page.url.searchParams.get('incident') ?? '') ??
+		(!page.url.searchParams.has('incident') ? session.incidentsActifs.at(-1) : null));
+	const actuel = $derived(bandeau.actuel ?? {
+		genre: avance ? 'simulation' : 'session',
+		source: avance ? 'Scénario synthétique' : data.corpus.nom,
+		incident: avance ? null : incident?.id ?? null,
+		version: avance ? null : incident?.version ?? null
+	});
 </script>
 
 <svelte:head><title>{ici ? `${ici.libelle} · ` : ''}Rappel · Brain Scan</title></svelte:head>
 
+<svelte:window onkeydown={(e) => { if (menu && e.key === 'Escape') { menu = false; ouvrir?.focus(); } }} />
+
 <div class="centre ui">
 	<a class="saut bouton" href="#contenu">Aller au contenu</a>
 	<header class="haut">
-		<button class="discret ouvrir" aria-expanded={menu} aria-controls="navigation" onclick={() => (menu = !menu)}>
+		<button bind:this={ouvrir} class="discret ouvrir" aria-expanded={menu} aria-controls="navigation" onclick={() => (menu = !menu)}>
 			<span aria-hidden="true">☰</span> Menu
 		</button>
 		<a class="marque" href={lien('/scan/rappel', page.url)}><span class="sigle" aria-hidden="true">◎</span> Rappel</a>
 	</header>
 
-	<Navigation id="navigation" avanceOuvert={data.avance} ouvert={menu} />
+	<Navigation id="navigation" avanceOuvert={data.laboAutorise} ouvert={menu} />
 
 	<div class="principal">
 		<div class="contexte" aria-label="Contexte">
