@@ -11,7 +11,7 @@ const ANCIENNES = ['2025-11-25', '2025-06-18', '2025-03-26'];
 const VERSION = 'io.modelcontextprotocol/protocolVersion';
 const SERVEUR = { name: 'brain-scan', title: 'Brain Scan', version: '1.0.0' };
 const CONSIGNES =
-	"Brain Scan donne la valeur en vigueur d'un fait de l'entreprise avec sa source, ou refuse quand les pages se contredisent. Ne devine jamais une valeur refusée : dis qu'un humain doit trancher.";
+	"Brain Scan donne la valeur en vigueur d'un fait de l'entreprise avec sa source, ou refuse quand les pages se contredisent. Ne devine jamais une valeur refusée : dis qu'un humain doit choisir la bonne valeur.";
 
 const OUTILS = [
 	{
@@ -48,7 +48,7 @@ function enTexte(fait: Fait, reponse: Reponse, donnees: DonneesCerveau, origine:
 		const s = donnees.sections.find((x) => x.id === e.section)!;
 		return `- ${s.page} · ${s.titre} dit ${e.valeur} ${fait.unite} (« ${e.citation} », ${origine}${s.url})`;
 	});
-	return `${fait.sujet} : pas de réponse, les pages se contredisent. Un humain doit trancher dans Brain Scan.\n${pages.join('\n')}`;
+	return `${fait.sujet} : pas de réponse, les pages se contredisent. Un humain doit choisir la bonne valeur dans Brain Scan.\n${pages.join('\n')}`;
 }
 
 function appeler(id: Message['id'], params: Record<string, unknown>, donnees: DonneesCerveau, vue: Vue, origine: string): ReponseMcp {

@@ -24,9 +24,9 @@
 		<dt><Forme etat="accorde" />Accordé</dt>
 		<dd>Toutes les pages qui citent ce fait donnent la même valeur. L'assistant peut répondre.</dd>
 		<dt><Forme etat="conflit" />En conflit</dt>
-		<dd>Deux pages donnent deux valeurs différentes. L'assistant refuse de répondre tant qu'un humain n'a pas tranché.</dd>
+		<dd>Deux pages donnent deux valeurs différentes. L'assistant refuse de répondre tant qu'un humain n'a pas choisi la bonne valeur.</dd>
 		<dt><Forme etat="desynchronise" />À réparer</dt>
-		<dd>Un humain a tranché, mais une page ou une réponse déjà envoyée porte encore l'ancienne valeur.</dd>
+		<dd>Un humain a choisi la bonne valeur, mais une page ou une réponse déjà envoyée porte encore l'ancienne valeur.</dd>
 		<dt><Forme etat="neutre" />Autre</dt>
 		<dd>Une équipe, un outil ou un processus : rien à vérifier.</dd>
 		<dt><Forme etat="choisi" />Sélectionné</dt>

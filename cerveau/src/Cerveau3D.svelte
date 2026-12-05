@@ -13,13 +13,14 @@
 	let scene = $state.raw<Scene | null>(null);
 	let erreur = $state('');
 	let liste = $state(false);
-	let leger = $state(false);
+	let halo = $state(false);
 	let silhouette = $state(false);
 	let trouves = $state<number | null>(null);
 	// Link mode: pick a first node, then a second; the page decides what the link becomes (`onlien`).
 	let relier = $state(false);
 	let premier = $state<string | null>(null);
 
+	const id = $props.id();
 	const nomEtat: Record<EtatNoeud, string> = { neutre: '', accorde: 'accordé', conflit: 'en conflit', desynchronise: 'à réparer' };
 	const libelle = (id: string) => noeuds.find((n) => n.id === id)?.libelle ?? id;
 
@@ -48,7 +49,7 @@
 					reduit: matchMedia('(prefers-reduced-motion: reduce)').matches,
 					petit: matchMedia('(max-width: 760px)').matches,
 					oncompte: (n) => (trouves = n),
-					onlent: () => (leger = true)
+					onlent: () => (halo = false)
 				});
 				scene = s;
 			})
@@ -67,7 +68,7 @@
 	$effect(() => scene?.selection(selection));
 	$effect(() => scene?.etats(etats, onde));
 	$effect(() => scene?.chemin([...chemin]));
-	$effect(() => scene?.leger(leger));
+	$effect(() => scene?.halo(halo));
 	$effect(() => scene?.silhouette(silhouette));
 </script>
 
@@ -114,15 +115,18 @@
 		{#if onlien}
 			<button aria-pressed={relier} onclick={basculerRelier} title="Créer une relation entre deux nœuds">Relier</button>
 		{/if}
-		<button aria-pressed={silhouette} onclick={() => (silhouette = !silhouette)} disabled={!scene} title="Afficher le contour du cerveau">Silhouette</button>
 		<button aria-pressed={liste} onclick={() => (liste = !liste)} disabled={!!erreur} title="Tous les nœuds en liste, au clavier">Liste</button>
-		<button
-			aria-pressed={leger}
-			onclick={() => (leger = !leger)}
-			disabled={!scene}
-			title="Sans halo, pour les machines lentes (activé tout seul si le cerveau tourne sous 30 images/s)">Léger</button
-		>
+		<button class="affichage" popovertarget="affichage-{id}" disabled={!scene} aria-label="Options d'affichage" title="Options d'affichage">
+			<svg viewBox="0 0 16 16" aria-hidden="true"><circle cx="3" cy="8" r="1.2" /><circle cx="8" cy="8" r="1.2" /><circle cx="13" cy="8" r="1.2" /></svg>
+		</button>
+		<div id="affichage-{id}" popover class="options">
+			<label><input type="checkbox" bind:checked={halo} /> Halo néon</label>
+			<label><input type="checkbox" bind:checked={silhouette} /> Contour du cerveau</label>
+		</div>
 	</div>
+	{#if liste}
+		<button class="fermer-liste" onclick={() => (liste = false)} aria-label="Fermer la liste">✕</button>
+	{/if}
 
 	<Legende />
 </div>
@@ -282,6 +286,51 @@
 	.outils button:disabled {
 		opacity: 0.4;
 		cursor: default;
+	}
+	.outils .affichage {
+		display: grid;
+		place-items: center;
+		padding: 0 0.5rem;
+		anchor-name: --affichage;
+	}
+	.affichage svg {
+		width: 1rem;
+		height: 1rem;
+		fill: currentColor;
+	}
+	/* Small and out of the way: the halo and the outline are optional looks, not part of the reading. */
+	.options {
+		position-anchor: --affichage;
+		inset: anchor(bottom) anchor(right) auto auto;
+		margin: 0.3rem 0 0;
+		padding: 0.5rem 0.7rem;
+		border: 1px solid var(--surface-2);
+		background: var(--surface);
+		color: var(--creme);
+		font: 400 0.75rem var(--police-texte);
+	}
+	.options label {
+		display: flex;
+		align-items: center;
+		gap: 0.45rem;
+		padding: 0.25rem 0;
+		cursor: pointer;
+	}
+	.fermer-liste {
+		position: absolute;
+		top: 3.2rem;
+		right: 0.6rem;
+		z-index: 2;
+		width: 2.25rem;
+		height: 2.25rem;
+		border: 1px solid var(--surface-2);
+		background: var(--surface);
+		color: var(--creme);
+		font-size: 1rem;
+		cursor: pointer;
+	}
+	.fermer-liste:hover {
+		border-color: var(--jaune);
 	}
 
 	/* One line at the top centre: the scan count, or what link mode expects next. */

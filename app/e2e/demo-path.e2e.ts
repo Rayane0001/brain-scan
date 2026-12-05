@@ -23,7 +23,7 @@ test('demo path runs with zero console or uncaught errors', async ({ page }) => 
 
 	// Decide: a human picks the true value.
 	await page.getByRole('button', { name: /Plafond repas en déplacement/ }).click();
-	await page.getByRole('button', { name: 'Trancher : 28 €' }).click();
+	await page.getByRole('button', { name: 'Choisir 28 €' }).click();
 	await expect(compteurs).toContainText('4 en conflit');
 	await expect(compteurs).toContainText('1 à réparer');
 
@@ -141,7 +141,7 @@ test('the list of facts leads through the journey without the brain, from the ke
 
 	// The sheet says how often an AI already gave each value, then lets a human decide.
 	await expect(page.getByText('Déjà donnée 3 fois par une IA')).toBeVisible();
-	await page.getByRole('button', { name: 'Trancher : 28 €' }).click();
+	await page.getByRole('button', { name: 'Choisir 28 €' }).click();
 	await expect(page.getByRole('heading', { name: 'Réparer · 0 / 5' })).toBeVisible();
 
 	await page.getByRole('button', { name: 'Fermer' }).click();

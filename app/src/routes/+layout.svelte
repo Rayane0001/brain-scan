@@ -11,7 +11,7 @@
 	<link rel="icon" href={favicon} />
 	<meta
 		name="description"
-		content="Brain Scan montre où les documents d'une entreprise se contredisent, empêche l'IA de répondre sur ce point, fait trancher un humain, puis répare ce qui en dépend."
+		content="Brain Scan montre où les documents d'une entreprise se contredisent, empêche l'IA de répondre sur ce point, fait choisir la bonne valeur par un humain, puis répare ce qui en dépend."
 	/>
 </svelte:head>
 
