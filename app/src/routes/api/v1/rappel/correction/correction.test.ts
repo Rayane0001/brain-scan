@@ -64,7 +64,7 @@ describe('POST /api/v1/rappel/correction', () => {
 
 	it('builds the context from the published data and flags the fallback when unconfigured', async () => {
 		const corps = await appeler({ ...valide, nature: 'changement', effetLe: '2026-11-01' });
-		expect(corps).toMatchObject({ mode: 'secours', erreur: { type: 'non_configure' }, validation: { ok: true } });
+		expect(corps).toMatchObject({ mode: 'secours', tentative: 'aucune', brouillonRejete: null, erreur: { type: 'non_configure' }, validation: { ok: true } });
 		expect(corps.contexte).toMatchObject({ valeur: '28', cible: 'personne', nature: 'changement', effetLe: '2026-11-01' });
 		expect(f).not.toHaveBeenCalled();
 	});
@@ -73,7 +73,7 @@ describe('POST /api/v1/rappel/correction', () => {
 		Object.assign(env, { RAPPEL_IA_BASE_URL: 'http://ia.test', RAPPEL_IA_MODELE: 'm' });
 		expect(await appeler({ ...valide, sortieInjectee: bon })).toMatchObject({ mode: 'injecte', validation: { ok: true } });
 		expect(await appeler({ ...valide, sortieInjectee: { ...bon, corps: bon.corps + ' (ex-20)' } }))
-			.toMatchObject({ mode: 'secours', erreur: { type: 'rejet_validation' } });
+			.toMatchObject({ mode: 'secours', tentative: 'injectee', brouillonRejete: { corps: bon.corps + ' (ex-20)' }, erreur: { type: 'rejet_validation' } });
 		expect(f).not.toHaveBeenCalled();
 	});
 
