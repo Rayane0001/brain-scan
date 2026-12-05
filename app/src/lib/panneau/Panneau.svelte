@@ -90,7 +90,8 @@
 	<Demander {session} />
 	{#if session.modele}<Agent {session} />{/if}
 
-	{#if session.faitChoisi}<Fiche {session} />{/if}
+	{#if session.message}<p class="erreur" role="alert">{session.message}</p>{/if}
+	{#if session.faitChoisi}{#key session.faitChoisi.id}<Fiche {session} />{/key}{/if}
 	{#if session.noeudChoisi}<Noeud {session} />{/if}
 	{#if !session.faitChoisi}<Faits {session} />{/if}
 	{#if !session.selection}<Ajouter {session} />{/if}
@@ -126,6 +127,7 @@
 </aside>
 
 <style>
+	.erreur { border-left: 2px solid var(--conflit); margin-inline: 1.1rem; padding-left: .5rem; }
 	aside {
 		min-height: 0;
 		overflow-y: auto;

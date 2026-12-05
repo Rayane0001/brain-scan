@@ -14,7 +14,11 @@ export default defineConfig({
 	// Tests hit the built Worker in local wrangler, the same code that ships to Cloudflare.
 	webServer: { command: 'npm run build && npm run preview', port, reuseExistingServer: false },
 	// CI uses the runner's preinstalled Chrome instead of downloading Chromium.
-	use: { baseURL: `http://localhost:${port}`, channel: process.env.CI ? 'chrome' : undefined },
+	use: {
+		baseURL: `http://localhost:${port}`,
+		channel: process.env.CI ? 'chrome' : undefined,
+		launchOptions: { executablePath: process.env.PLAYWRIGHT_CHROME_PATH }
+	},
 	projects: [
 		{ name: 'mobile', use: { ...devices['Pixel 7'] } },
 		{ name: 'desktop', use: { ...devices['Desktop Chrome'] } }

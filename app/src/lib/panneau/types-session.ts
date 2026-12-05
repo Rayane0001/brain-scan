@@ -1,5 +1,6 @@
 import type { Proposition } from '@brainscan/moteur/agent.ts';
-import type { Approbations, DonneesCerveau, Fait, Lien, Noeud, Recu, Reponse } from '@brainscan/moteur/types.ts';
+import type { RecuTrace, RegistreRappel } from '@brainscan/moteur/rappel/index.ts';
+import type { DonneesCerveau, Fait, Lien, Noeud, Reponse } from '@brainscan/moteur/types.ts';
 import type { Entree } from './historique.ts';
 
 // The session's shapes, apart so the session itself stays readable.
@@ -36,14 +37,13 @@ export type Suivi = {
 	/** How the answers were found: counted, so the frugal path is shown and not claimed. */
 	usage: { questions: number; parModele: number; jetons: number };
 };
-/** Everything a visitor changed: what a reload or an export must bring back. */
+/** Everything a visitor changed: what a reload or an export must bring back. Approvals live in the Rappel registry. */
 export type Instantane = {
 	faits: Fait[];
-	recus: Recu[];
+	recus: RecuTrace[];
 	noeuds: Noeud[];
 	liens: Lien[];
-	approuve: Approbations;
-	redigees: Record<string, string>;
+	registre: RegistreRappel;
 	journal: Entree[];
 	suivi: Suivi;
 };

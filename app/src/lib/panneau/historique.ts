@@ -1,38 +1,32 @@
 import { trancher } from '@brainscan/moteur/moteur.ts';
-import type { Approbations, Fait, Lien, Noeud, Recu } from '@brainscan/moteur/types.ts';
+import type { Fait, Lien, Noeud, Recu } from '@brainscan/moteur/types.ts';
 
 // The journal is the only way the graph changes: every entry applies through `appliquer` and has an exact inverse.
 // So one entry can be undone, and the brain can go back to the moment before any entry; going back is an entry too.
 
 /** `annule`: the entry this one undoes. */
 type Base = { id: string; par: string; date: string; note: string; annule?: string };
-/** The repairs approved under a value, dropped when the choice is reopened: kept so that undoing the reopening brings them back. */
-export type Retirees = { pages: string[]; personnes: string[]; redigees: Record<string, string> };
 /** A value chosen for a fact, or a choice reopened. */
-export type Decision = Base & {
-	type: 'choix' | 'reouverture';
-	fait: string;
-	sujet: string;
-	valeur: string;
-	unite: string;
-	ecartees: string[];
-	retirees?: Retirees;
+export type Decision = Base & { type: 'choix' | 'reouverture'; fait: string; sujet: string; valeur: string; unite: string; ecartees: string[]; incidentRetire?: string };
+export type Approbation = Base & {
+	type: 'approbation' | 'desapprobation'; fait: string; sujet: string; pages: string[]; personnes: string[];
+	incident: string; corrections: string[];
 };
-/** Page fixes (`fait:section` keys) and people to notify (receipt ids), approved for a fact or taken back. */
-export type Approbation = Base & { type: 'approbation' | 'desapprobation'; fait: string; sujet: string; pages: string[]; personnes: string[] };
 /** A node added or removed, with the links that came or went with it. */
 export type Modification = Base & { type: 'ajout' | 'suppression'; noeud: Noeud; liens: Lien[] };
 /** A link drawn, removed, validated or sent back to review. */
 export type Liaison = Base & { type: 'liaison' | 'deliaison' | 'validation' | 'devalidation'; lien: Lien };
 export type Renommage = Base & { type: 'renommage'; cible: string; avant: string; apres: string };
+/** A human vouches for a value the AI chose alone (`decision`), or takes that back. The value itself does not change. */
+export type Confirmation = Base & { type: 'confirmation' | 'infirmation'; fait: string; sujet: string; valeur: string; unite: string; decision: string };
 /** Back to the moment before entry `vers`: every entry from it on, undone in reverse order. */
 export type Retour = Base & { type: 'retour'; vers: string; annulees: Entree[] };
-export type Entree = Decision | Approbation | Modification | Liaison | Renommage | Retour;
+export type Entree = Decision | Approbation | Confirmation | Modification | Liaison | Renommage | Retour;
 
-/** What the journal changes. */
-export type Graphe = { faits: Fait[]; noeuds: Noeud[]; liens: Lien[]; approuve: Approbations; redigees: Record<string, string> };
+/** What the journal changes. Repairs are not in it: the Rappel registry follows the values the journal sets. */
+export type Graphe = { faits: Fait[]; noeuds: Noeud[]; liens: Lien[] };
 
-const contraire = { choix: 'reouverture', reouverture: 'choix', approbation: 'desapprobation', desapprobation: 'approbation', ajout: 'suppression', suppression: 'ajout', liaison: 'deliaison', deliaison: 'liaison', validation: 'devalidation', devalidation: 'validation' } as const;
+const contraire = { choix: 'reouverture', reouverture: 'choix', approbation: 'desapprobation', desapprobation: 'approbation', confirmation: 'infirmation', infirmation: 'confirmation', ajout: 'suppression', suppression: 'ajout', liaison: 'deliaison', deliaison: 'liaison', validation: 'devalidation', devalidation: 'validation' } as const;
 const meme = (a: Lien, b: Lien) => a.source === b.source && a.cible === b.cible;
 
 export function inverse(e: Entree): Entree {
@@ -41,12 +35,18 @@ export function inverse(e: Entree): Entree {
 	return { ...e, type: contraire[e.type] } as Entree;
 }
 
+/** The plain entries an entry amounts to, in the order they apply: a return is the inverses of what it undoes. */
+export function effets(e: Entree): Entree[] {
+	return 'annulees' in e ? e.annulees.toReversed().flatMap((a) => effets(inverse(a))) : [e];
+}
+
 /** What an entry is about. A later entry on the same subject means this one no longer matches the state. */
 export function sujets(e: Entree): string[] {
 	if ('annulees' in e) return e.annulees.flatMap(sujets);
 	if ('lien' in e) return [`${e.lien.source}>${e.lien.cible}`, e.lien.source, e.lien.cible];
 	if ('noeud' in e) return [e.noeud.id];
 	if ('avant' in e) return [e.cible];
+	if ('corrections' in e) return e.corrections.map((id) => `approbation:${id}`);
 	return [`valeur:${e.fait}`];
 }
 
@@ -66,51 +66,21 @@ export function annulable(journal: Entree[], e: Entree) {
 }
 
 /** The graph after one entry. Pure: the session keeps the result. */
-/** What reopening this fact would drop: its approved repairs and its reworded pages. */
-export function retirees(g: Graphe, fait: string, recus: Recu[]): Retirees {
-	const duFait = (cle: string) => cle.startsWith(`${fait}:`);
-	return {
-		pages: g.approuve.pages.filter(duFait),
-		personnes: g.approuve.personnes.filter((id) => recus.find((r) => r.id === id)?.fait === fait),
-		redigees: Object.fromEntries(Object.entries(g.redigees).filter(([k]) => duFait(k)))
-	};
-}
-
 export function appliquer(g: Graphe, e: Entree, recus: Recu[]): Graphe {
 	switch (e.type) {
 		case 'choix': {
 			const fait = g.faits.find((f) => f.id === e.fait);
 			if (!fait) throw new Error(`Fait inconnu : ${e.fait}`);
 			const decide = trancher(fait, e.valeur, e.par, recus).fait;
-			const r = e.retirees ?? { pages: [], personnes: [], redigees: {} };
-			return {
-				faits: g.faits.map((f) => (f === fait ? decide : f)),
-				noeuds: g.noeuds,
-				liens: g.liens,
-				approuve: { pages: [...new Set([...g.approuve.pages, ...r.pages])], personnes: [...new Set([...g.approuve.personnes, ...r.personnes])] },
-				redigees: { ...g.redigees, ...r.redigees }
-			};
+			return { ...g, faits: g.faits.map((f) => (f === fait ? decide : f)) };
 		}
-		case 'reouverture': {
-			// The repairs approved under the value taken back go with it.
-			const r = retirees(g, e.fait, recus);
-			return {
-				...g,
-				faits: g.faits.map((f) => (f.id === e.fait ? { ...f, verite: null, tranche_par: null } : f)),
-				approuve: { pages: g.approuve.pages.filter((k) => !r.pages.includes(k)), personnes: g.approuve.personnes.filter((id) => !r.personnes.includes(id)) },
-				redigees: Object.fromEntries(Object.entries(g.redigees).filter(([k]) => !(k in r.redigees)))
-			};
-		}
+		case 'reouverture':
+			return { ...g, faits: g.faits.map((f) => (f.id === e.fait ? { ...f, verite: null, tranche_par: null } : f)) };
 		case 'approbation':
-			return {
-				...g,
-				approuve: { pages: [...new Set([...g.approuve.pages, ...e.pages])], personnes: [...new Set([...g.approuve.personnes, ...e.personnes])] }
-			};
 		case 'desapprobation':
-			return {
-				...g,
-				approuve: { pages: g.approuve.pages.filter((k) => !e.pages.includes(k)), personnes: g.approuve.personnes.filter((id) => !e.personnes.includes(id)) }
-			};
+		case 'confirmation':
+		case 'infirmation':
+			return g;
 		case 'ajout': {
 			const ids = new Set([...g.noeuds.map((n) => n.id), e.noeud.id]);
 			return { ...g, noeuds: [...g.noeuds, e.noeud], liens: [...g.liens, ...e.liens.filter((l) => ids.has(l.source) && ids.has(l.cible))] };

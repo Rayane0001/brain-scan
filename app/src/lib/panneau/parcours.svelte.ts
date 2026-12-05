@@ -34,10 +34,14 @@ export function parcours(session: Session) {
 		},
 		{
 			temps: 'Réparer',
+			// VCA keeps the prevenus wording; Rappel also simulates the send after approval (no-op when nobody was warned).
 			texte: prevenus
 				? "On approuve : les pages sont corrigées, les personnes qui avaient reçu l'ancienne valeur sont prévenues."
 				: "On approuve : la page fautive est corrigée, et le code vérifie que l'ancienne valeur n'y est plus.",
-			action: () => session.toutApprouver(cible.id)
+			action: () => {
+				session.toutApprouver(cible.id);
+				session.envoyerTout(cible.id);
+			}
 		},
 		{
 			temps: 'Réparer',

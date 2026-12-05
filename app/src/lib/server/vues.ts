@@ -27,9 +27,38 @@ export function laQuestion(url: URL): string {
 	return question;
 }
 
-/** A JSON object body, or a 400: a malformed body is the caller's mistake, not a server failure. */
-export async function corpsJson(requete: Request): Promise<Record<string, unknown>> {
-	const corps: unknown = await requete.json().catch(() => null);
+async function lireCorpsBorne(requete: Request, maxOctets: number): Promise<string> {
+	if (Number(requete.headers.get('content-length') ?? 0) > maxOctets) error(413, 'Requête trop volumineuse.');
+	const lecteur = requete.body?.getReader();
+	if (!lecteur) return '';
+	const decodeur = new TextDecoder();
+	let total = 0;
+	let texte = '';
+	try {
+		for (;;) {
+			const { value, done } = await lecteur.read();
+			if (done) return texte + decodeur.decode();
+			total += value.byteLength;
+			if (total > maxOctets) {
+				void lecteur.cancel().catch(() => {});
+				error(413, 'Requête trop volumineuse.');
+			}
+			texte += decodeur.decode(value, { stream: true });
+		}
+	} finally {
+		lecteur.releaseLock();
+	}
+}
+
+/** A JSON object body, or a 400 for malformed input. Some routes also cap the byte length. */
+export async function corpsJson(requete: Request, maxOctets?: number): Promise<Record<string, unknown>> {
+	const texte = maxOctets === undefined ? undefined : await lireCorpsBorne(requete, maxOctets);
+	let corps: unknown;
+	try {
+		corps = texte === undefined ? await requete.json() : JSON.parse(texte);
+	} catch {
+		error(400, 'Le corps de la requête doit être un objet JSON.');
+	}
 	if (!corps || typeof corps !== 'object' || Array.isArray(corps)) error(400, 'Le corps de la requête doit être un objet JSON.');
 	return corps as Record<string, unknown>;
 }

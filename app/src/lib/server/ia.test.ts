@@ -1,5 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { donnees } from '@brainscan/moteur/donnees.ts';
+import { resumePourAgent } from '@brainscan/moteur/rappel/index.ts';
+import { autreCorpus, decision, incident, recusAutre } from '@brainscan/moteur/rappel/intelligence/fixtures.test-utils.ts';
 import { agir, creerClient, PanneIA, rediger, router, type Client } from './ia.ts';
 import { autoriser } from './limite.ts';
 
@@ -99,5 +101,88 @@ describe('agir', () => {
 
 	it('turns a refusal into a failure the screen can show', async () => {
 		await expect(agir(faux({ refusal: 'non' }), 'x', donnees)).rejects.toThrow(/refusé/);
+	});
+
+	it('exposes read-only Rappel tools that return data and never mutate or leak names', async () => {
+		const plein = incident(
+			autreCorpus,
+			decision('F-retention', '45', {
+				exceptions: [{ destinataire: 'Alice Martin', valeur: '30', motif: 'Accord RH pour Alice Martin' }]
+			}),
+			recusAutre
+		);
+		const rappel = resumePourAgent([plein], recusAutre);
+		const etat = { ...autreCorpus, noeuds: autreCorpus.noeuds ?? [], liens: autreCorpus.liens ?? [] };
+		const copie = structuredClone(rappel);
+		const appels: [string, object][] = [
+			['lister_incidents', {}],
+			['resumer_incident', { incident: plein.id }],
+			['resumer_impact', { incident: plein.id }],
+			['expliquer_recu', { incident: plein.id, recu: 'R1' }],
+			['proposer_remediation', { incident: plein.id }],
+			['verifier_resolution', { incident: plein.id }],
+			['expliquer_recu', { incident: plein.id, recu: 'R-inconnu' }],
+			['resumer_incident', { incident: 'I-inconnu' }]
+		];
+		const journal: string[] = [];
+		let phase = 0;
+		const espion: Client = async (corps) => {
+			if (phase === 0) {
+				phase = 1;
+				expect((corps as { tools?: { function: { name: string } }[] }).tools?.map((t) => t.function.name)).toEqual(
+					expect.arrayContaining([
+						'lister_incidents',
+						'resumer_incident',
+						'resumer_impact',
+						'expliquer_recu',
+						'proposer_remediation',
+						'verifier_resolution',
+						'proposer_retrait_lien'
+					])
+				);
+				return {
+					usage: { total_tokens: 0 },
+					choices: [
+						{
+							message: {
+								role: 'assistant',
+								content: null,
+								tool_calls: appels.map(([name, x], i) => ({ id: `a${i}`, function: { name, arguments: JSON.stringify(x) } }))
+							}
+						}
+					]
+				};
+			}
+			for (const m of corps.messages) {
+				if (m.role === 'tool' && typeof m.content === 'string') journal.push(m.content);
+			}
+			return { usage: { total_tokens: 0 }, choices: [{ message: { role: 'assistant', content: 'Résumé.' } }] };
+		};
+		const { texte } = await agir(espion, 'explique le rappel', etat, rappel);
+		expect(texte).toBe('Résumé.');
+		expect(JSON.parse(journal[0])).toEqual([expect.objectContaining({ id: plein.id, fait: 'F-retention' })]);
+		expect(JSON.parse(journal[1]).resume).toContain('45');
+		expect(JSON.parse(journal[2]).totaux.recus).toBe(4);
+		expect(JSON.parse(journal[3])).toMatchObject({ recu: 'R1', destinataire: 'D1' });
+		expect(JSON.parse(journal[4]).ok).toBe(true);
+		expect(JSON.parse(journal[5]).length).toBeGreaterThan(0);
+		expect(journal[6]).toMatch(/Erreur :.*Reçu inconnu/);
+		expect(journal[7]).toMatch(/Erreur :.*Incident inconnu/);
+		const fuite = journal.join('\n');
+		for (const nom of ['Alice Martin', 'Bruno', 'Chloé', 'Dan', 'Accord RH']) expect(fuite).not.toContain(nom);
+		expect(rappel).toEqual(copie);
+		expect(autreCorpus.faits[0].verite).toBeNull();
+	});
+
+	it('omits Rappel tools when no rappel snapshot is sent', async () => {
+		const noms: string[] = [];
+		const capture: Client = async (corps) => {
+			noms.push(...((corps as { tools?: { function: { name: string } }[] }).tools ?? []).map((t) => t.function.name));
+			return { usage: { total_tokens: 0 }, choices: [{ message: { role: 'assistant', content: 'sans' } }] };
+		};
+		await agir(capture, 'x', donnees);
+		expect(noms).not.toContain('lister_incidents');
+		expect(noms).toContain('rechercher');
+		expect(noms).toContain('proposer_retrait_lien');
 	});
 });

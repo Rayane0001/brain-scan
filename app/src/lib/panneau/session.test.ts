@@ -64,7 +64,7 @@ describe('the assistant', () => {
 describe('repair', () => {
 	it('proposes a checked fix per page and a note per person once approved', async () => {
 		const session = creerSession(donnees, ia(async () => ({ fait: null, jetons: 120 })));
-		session.trancher('F-plafond-repas', '28');
+		await session.trancher('F-plafond-repas', '28');
 		expect(session.corrections.map((c) => c.valide)).toEqual([true, true]);
 		expect(session.envois).toEqual([]);
 
@@ -72,6 +72,9 @@ describe('repair', () => {
 		expect(session.corrections[0]).toMatchObject({ parIA: true, valide: true, texte: 'Le plafond est de 28 € par repas.' });
 
 		session.toutApprouver('F-plafond-repas');
+		expect(session.envois).toEqual([]);
+		expect(session.compteurs).toMatchObject({ desynchronises: 1 });
+		session.envoyerTout('F-plafond-repas');
 		expect(session.compteurs).toMatchObject({ desynchronises: 0 });
 		expect(session.envois).toHaveLength(session.aReparer.personnes.length);
 		expect(session.envois[0].texte).toContain('28 €');
@@ -99,7 +102,10 @@ describe('a choice', () => {
 		// The other value this time: the page that now needs fixing gets the fix written for this value.
 		session.trancher('F-plafond-repas', '20');
 		expect(session.corrections.every((c) => !c.parIA)).toBe(true);
-		expect(session.instantane.redigees).toEqual({});
+		// The model's rewording for 28 went with the reopening: obsolete in the registry, in no outbox.
+		const premier = Object.values(session.registre.incidents).find((i) => i.resolution.valeur === '28')!;
+		expect(Object.values(premier.corrections).filter((c) => c.proposition?.mode === 'ia').map((c) => c.etat)).toEqual(['obsolete']);
+		expect(session.reports.every((c) => !c.parIA)).toBe(true);
 	});
 
 	it('handed back an earlier state, shows nothing left over from the one it leaves', async () => {
@@ -420,25 +426,32 @@ describe('the agent removes a link', () => {
 });
 
 describe('repairs in the history', () => {
-	it('an approval undoes alone, and undoing a reopening brings back the repairs it dropped', () => {
+	it('an approval undoes alone, and undoing a reopening brings back the repairs it dropped', async () => {
 		const session = creerSession(donnees);
-		session.trancher('F-plafond-repas', '28');
+		await session.trancher('F-plafond-repas', '28');
 		session.toutApprouver('F-plafond-repas');
 		const approuve = session.approuve;
+		const etats = () => Object.values(session.incidentChoisi!.corrections).map((c) => c.etat);
+		const etatsApprouves = etats();
 		expect(approuve.pages.length + approuve.personnes.length).toBeGreaterThan(0);
 		// Nothing left to approve: no empty line in the journal.
 		session.toutApprouver('F-plafond-repas');
 		expect(session.journal).toHaveLength(2);
 
-		session.annuler('D-2');
-		expect(session.approuve).toEqual({ pages: [], personnes: [] });
-		session.annuler('D-3');
-		expect(session.approuve).toEqual(approuve);
+		for (let n = 0; n < 6; n++) {
+			session.annuler(session.journal.at(-1)!.id);
+			expect(session.approuve.pages).toEqual([]);
+			expect(etats()).not.toContain('approuvee');
+			session.annuler(session.journal.at(-1)!.id);
+			expect(session.approuve).toEqual(approuve);
+			expect(etats()).toEqual(etatsApprouves);
+		}
 
 		session.rouvrir('F-plafond-repas');
 		expect(session.approuve).toEqual({ pages: [], personnes: [] });
 		session.annuler(session.journal.at(-1)!.id);
 		expect(session.faits.find((f) => f.id === 'F-plafond-repas')?.verite).toBe('28');
 		expect(session.approuve).toEqual(approuve);
+		expect(etats()).toEqual(etatsApprouves);
 	});
 });

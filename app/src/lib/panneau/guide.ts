@@ -37,7 +37,7 @@ export function guider({ faits, recus, approuve, choisi, echange }: Etat): Guide
 			personnes.filter((r) => !approuve.personnes.includes(r.id)).length;
 		return {
 			temps: 2,
-			texte: `Valeur choisie. Il reste ${reste} correction${reste > 1 ? 's' : ''} à approuver ci-dessous : les pages qui disent encore l'ancienne valeur, les personnes qui l'ont reçue.`,
+			texte: `Valeur choisie. Il reste ${reste} correction${reste > 1 ? 's' : ''} à approuver ou à envoyer ci-dessous : les pages qui disent encore l'ancienne valeur, les personnes qui l'ont reçue.`,
 			action: null
 		};
 	}

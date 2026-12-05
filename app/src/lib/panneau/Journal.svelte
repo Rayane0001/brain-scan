@@ -46,6 +46,10 @@
 							{#if d.type === 'choix'}
 								<b>{d.valeur} {d.unite}</b>
 								{#if d.ecartees.length}<s>{d.ecartees.map((v) => `${v} ${d.unite}`).join(', ')}</s>{/if}
+							{:else if d.type === 'confirmation'}
+								<b>Confirmé</b> {d.valeur} {d.unite} <small>choix de l’IA</small>
+							{:else if d.type === 'infirmation'}
+								<b>À confirmer</b> {d.valeur} {d.unite} <small>choix de l’IA</small>
 							{:else}
 								<b>Rouvert</b> <s>{d.valeur} {d.unite}</s>
 							{/if}
