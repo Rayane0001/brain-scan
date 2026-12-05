@@ -41,8 +41,8 @@ describe('verifier', () => {
 
 describe('see, decide, repair', () => {
 	it('finds the facts whose pages disagree', () => {
-		expect(conflits(donnees.faits).map((f) => f.id)).toEqual(['F-plafond-repas', 'F-teletravail']);
-		expect(etat(donnees.faits, donnees.recus, rien)).toEqual({ accordes: 2, enConflit: 2, desynchronises: 0 });
+		expect(conflits(donnees.faits).map((f) => f.id)).toEqual(['F-plafond-repas', 'F-teletravail', 'F-plafond-hotel', 'F-periode-essai', 'F-longueur-mdp']);
+		expect(etat(donnees.faits, donnees.recus, rien)).toEqual({ accordes: 7, enConflit: 5, desynchronises: 0 });
 	});
 
 	it('refuses to answer on a fact in conflict, answers with its source otherwise', () => {
@@ -67,7 +67,7 @@ describe('see, decide, repair', () => {
 	it('stays out of sync until every page and person is approved', () => {
 		const { fait: decide, pages, personnes } = trancher(fait('F-plafond-repas'), '28', 'resp-finance', donnees.recus);
 		const faits = donnees.faits.map((f) => (f.id === decide.id ? decide : f));
-		expect(etat(faits, donnees.recus, rien)).toEqual({ accordes: 2, enConflit: 1, desynchronises: 1 });
+		expect(etat(faits, donnees.recus, rien)).toEqual({ accordes: 7, enConflit: 4, desynchronises: 1 });
 		expect(etatsNoeuds(donnees, faits, donnees.recus, rien)).toMatchObject({
 			'F-plafond-repas': 'desynchronise',
 			'S-frais-politique': 'accorde',
@@ -80,7 +80,7 @@ describe('see, decide, repair', () => {
 			pages: pages.map((e) => clePage(decide.id, e.section)),
 			personnes: personnes.map((r) => r.id)
 		};
-		expect(etat(faits, donnees.recus, tout)).toEqual({ accordes: 3, enConflit: 1, desynchronises: 0 });
+		expect(etat(faits, donnees.recus, tout)).toEqual({ accordes: 8, enConflit: 4, desynchronises: 0 });
 	});
 });
 
@@ -99,7 +99,7 @@ describe('rechercher', () => {
 		for (const r of donnees.recus) expect(rechercher(r.question, donnees).faits[0], r.question).toBe(r.fait);
 	});
 	it('does not answer a question about an unknown subject that shares only a unit', () => {
-		expect(rechercher('Combien de jours de congés par an ?', donnees).faits).toEqual([]);
+		expect(rechercher('Combien de jours de formation par an ?', donnees).faits).toEqual([]);
 	});
 	it('stays inside the view it is given', () => {
 		const frais = donnees.vues.find((v) => v.id === 'frais')!;
