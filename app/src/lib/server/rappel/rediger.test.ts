@@ -97,6 +97,29 @@ describe('rediger', () => {
 		expect(f).not.toHaveBeenCalled();
 	});
 
+	it('reports what was attempted and the rejected draft, truncated, never as the correction', async () => {
+		const long = { objet: 'Plafond 20', corps: 'x'.repeat(5000), autre: 1 };
+		const live = await rediger(ctx, interdites, { ia: monter(() => contenu(JSON.stringify(long))).ia });
+		expect(live).toMatchObject({ mode: 'secours', tentative: 'fournisseur', brouillonRejete: { objet: 'Plafond 20' } });
+		expect(live.brouillonRejete!.corps).toHaveLength(1200);
+		expect(live.brouillonRejete).not.toHaveProperty('autre');
+		expect(live.proposition.objet).not.toContain('Plafond 20');
+
+		const injecte = await rediger(ctx, interdites, { ia: null, injection: { sortie: { objet: 3, corps: 'sans balises' } } });
+		expect(injecte).toMatchObject({ mode: 'secours', tentative: 'injectee', brouillonRejete: { corps: 'sans balises' } });
+		expect(injecte.brouillonRejete).not.toHaveProperty('objet');
+
+		expect(await rediger(ctx, interdites, { ia: monter(() => contenu('pas du JSON')).ia }))
+			.toMatchObject({ tentative: 'fournisseur', brouillonRejete: { corps: 'pas du JSON' } });
+		expect(await rediger(ctx, interdites, { ia: null })).toMatchObject({ tentative: 'aucune', brouillonRejete: null });
+		expect(await rediger(ctx, interdites, { ia: monter(() => new Response('{}', { status: 500 })).ia }))
+			.toMatchObject({ tentative: 'fournisseur', brouillonRejete: null });
+		expect(await rediger(ctx, interdites, { ia: null, injection: { sortie: bon } }))
+			.toMatchObject({ mode: 'injecte', tentative: 'injectee', brouillonRejete: null });
+		expect(await rediger(ctx, interdites, { ia: monter(() => contenu(JSON.stringify(bon))).ia }))
+			.toMatchObject({ mode: 'ia', tentative: 'fournisseur', brouillonRejete: null });
+	});
+
 	it('does not mask a programming error as a provider failure', async () => {
 		const ia = { fournisseur: { completer: async () => { throw new RangeError('bug'); } }, limiteur: creerLimiteur({ parClient: 1, fenetreMs: 1, maxAppels: 1 }), client: 'c' };
 		await expect(rediger(ctx, interdites, { ia })).rejects.toThrow('bug');
