@@ -10,24 +10,39 @@ const slug = (texte: string) =>
 		.replace(/[^a-z0-9]+/g, '-')
 		.replace(/^-|-$/g, '');
 
+// Contest rule 9.4 and plain decency: no personal data leaves the import. Done line by line, so line numbers hold.
+const anonymiser = (ligne: string) =>
+	ligne.replace(/[\w.+-]+@[\w-]+(\.[\w-]+)+/g, '[adresse retirée]').replace(/(^|[\s(\[])@[a-z0-9][\w.-]*/gi, '$1[@ retiré]');
+
 /**
  * One section per heading (levels 1 to 4), headings inside code blocks ignored.
  * The url points at the section's lines (`#L12-L20`, as GitHub and GitLab show them),
  * so every quote can be checked on its page in one click.
  */
 export function decouper(fichier: string, markdown: string, base: string, commit: string): Section[] {
-	const lignes = markdown.split('\n');
+	const lignes = markdown.split('\n').map(anonymiser);
+	// Front matter (Hugo, Jekyll, Docusaurus): its title names the page, its lines are not content.
+	const fm = lignes[0] === '---' ? lignes.indexOf('---', 1) : -1;
+	const entete = fm > 0 ? lignes.slice(1, fm) : [];
+	const titreFm = entete
+		.map((l) => /^title:\s*["']?(.*?)["']?\s*$/.exec(l)?.[1])
+		.find(Boolean);
+	const corps = fm + 1;
 	const page =
+		titreFm ||
 		lignes
+			.slice(corps)
 			.find((l) => /^# /.test(l))
 			?.slice(2)
-			.trim() || fichier.replace(/\.md$/, '');
-	const titres: { titre: string; debut: number }[] = [{ titre: page, debut: 0 }];
+			.trim() ||
+		fichier.replace(/\.md$/, '');
+	const titres: { titre: string; debut: number }[] = [{ titre: page, debut: corps }];
 	let code = false;
 	lignes.forEach((l, i) => {
+		if (i < corps) return;
 		if (/^(```|~~~)/.test(l)) code = !code;
 		const t = !code && /^#{1,4} +(.+)/.exec(l);
-		if (t && i > 0) titres.push({ titre: t[1].trim(), debut: i });
+		if (t && i > corps) titres.push({ titre: t[1].trim(), debut: i });
 		else if (t) titres[0].titre = t[1].trim();
 	});
 

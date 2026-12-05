@@ -34,6 +34,28 @@ describe('decouper', () => {
 	});
 });
 
+describe('decouper on a real-world page', () => {
+	const hugo = `---
+title: "Expenses"
+description: ignore me
+---
+
+Ask @jdoe or write to jane.doe@example.com before booking.
+
+## Meals
+Up to 75 USD per day.`;
+	const [intro, repas] = decouper('finance/expenses.md', hugo, 'https://h.example', 'c1');
+
+	it('names the page from its front matter and keeps the front matter out of the text', () => {
+		expect(intro).toMatchObject({ page: 'Expenses', titre: 'Expenses', url: 'https://h.example/finance/expenses.md#L5-L7' });
+		expect(intro.texte).not.toContain('title:');
+		expect(repas).toMatchObject({ id: 'S-finance-expenses-meals', url: 'https://h.example/finance/expenses.md#L8-L9' });
+	});
+	it('removes e-mail addresses and handles', () => {
+		expect(intro.texte).toBe('Ask [@ retiré] or write to [adresse retirée] before booking.');
+	});
+});
+
 describe('changements', () => {
 	it('re-reads only new or modified sections', () => {
 		expect(changements({ a: '1', b: '2', c: '3' }, { a: '1', b: '9', d: '4' })).toEqual({
