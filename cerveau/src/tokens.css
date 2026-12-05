@@ -1,21 +1,25 @@
-/* Fonts: self-hosted (OFL-1.1, see CREDITS.md), latin subset only. */
-@import '@fontsource/barlow/latin-600.css';
-@import '@fontsource/barlow/latin-800.css';
+/* Charte « IRM fonctionnelle ». One place to change a colour:
+   the 3D brain reads these same variables (scene.ts). Fonts self-hosted, OFL-1.1, see CREDITS.md. */
+@import '@fontsource-variable/tektur/wght.css';
 @import '@fontsource/jetbrains-mono/latin-400.css';
 @import '@fontsource/jetbrains-mono/latin-600.css';
 
-/* Palette read from the Vibe Coding Arena II site (5 Dec 2026). One place to change a colour. */
 :root {
-	--fond: #0b0b0e;
-	--surface: #16161d;
-	--surface-2: #2a2a35;
-	--jaune: #f8cc00;
-	--orange: #f09018;
-	--rouge: #f04830;
-	--creme: #f5f2ea;
-	--gris: #8a877f;
-	--influx: #2bb3ff;
-	--police-titre: 'Barlow', system-ui, sans-serif;
+	/* The scanner room: cold, blue-black, never pure black. Values are OKLCH, written in hex for three.js. */
+	--fond: #060a12; /* oklch(14.5% 0.018 262) */
+	--surface: #0f151f; /* oklch(19.5% 0.022 262) */
+	--surface-2: #29313e; /* oklch(31% 0.026 262) */
+	--gris: #848d98; /* oklch(64% 0.02 255), the anatomy: what needs no one */
+	--creme: #ecf1f5; /* oklch(95.5% 0.008 245), ink, like film on a lightbox */
+	/* The hot scale: where a human is needed, from alarm to settled. */
+	--rouge: #f93d30; /* oklch(64.5% 0.225 29), in conflict */
+	--orange: #ff9127; /* oklch(76% 0.17 58), to repair */
+	--jaune: #fced48; /* oklch(93% 0.175 104), agreed; also the one primary action */
+	/* The cold scale: the machine at work (search path, scan beam). */
+	--influx: #54cff5; /* oklch(80% 0.12 222) */
+	--coeur: #657383; /* oklch(55% 0.03 250), the brain's body, inside */
+	--chaleur: linear-gradient(90deg, var(--rouge), var(--orange), var(--jaune));
+	--police-titre: 'Tektur Variable', system-ui, sans-serif;
 	--police-texte: 'JetBrains Mono', ui-monospace, monospace;
 
 	color-scheme: dark;

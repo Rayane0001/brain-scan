@@ -6,14 +6,15 @@
 
 	// 3D brain, same props as the flat one. three.js loads in the browser only; every node is also
 	// a real button laid over its neuron, so the mouse, the keyboard and the tests use the same thing.
-	let { noeuds, liens, etats, selection, chemin, onde, onselect, onlien }: PropsCerveau = $props();
+	let { noeuds, liens, etats, selection, chemin, onde, onselect, onlien, halo: haloDepart = false }: PropsCerveau & { halo?: boolean } = $props();
 
 	let toile: HTMLCanvasElement;
 	const boutons = $state<HTMLElement[]>([]);
 	let scene = $state.raw<Scene | null>(null);
 	let erreur = $state('');
 	let liste = $state(false);
-	let halo = $state(false);
+	// svelte-ignore state_referenced_locally (only the starting look: the display menu takes over)
+	let halo = $state(haloDepart);
 	let silhouette = $state(false);
 	let trouves = $state<number | null>(null);
 	// Link mode: pick a first node, then a second; the page decides what the link becomes (`onlien`).
