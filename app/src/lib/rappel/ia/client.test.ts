@@ -11,7 +11,7 @@ const incident = {
 } as unknown as Incident;
 const recu = (fait: string, i = 0) => ({ id: `R${i}`, fait, destinataire: 'x' }) as unknown as RecuTrace;
 
-it('scopes analyse and patch with corpus/vue, and fails loudly with the server message', async () => {
+it('always scopes with corpus (default nordia) and vue, and fails loudly with the server message', async () => {
 	const f = vi.fn<typeof fetch>(async () => Response.json({ mode: 'secours' }));
 	await demanderAnalyse(incident, [recu('F-a'), recu('F-b')], { corpus: 'gitlab', vue: 'rh privée', f });
 	const [url, init] = f.mock.calls[0];
@@ -24,13 +24,13 @@ it('scopes analyse and patch with corpus/vue, and fails loudly with the server m
 	expect(corps).not.toHaveProperty('exceptions');
 
 	await demanderCorrectif(incident, 'S-1', {
-		corpus: 'nordia', sortieInjectee: { propose: 'x' },
-		sourceAttendue: { commit: 'abc', original: 'plafond 20 €' }, f
+		sortieInjectee: { propose: 'x' },
+		source: { commit: 'abc', original: 'plafond 20 €' }, f
 	});
 	expect(f.mock.calls[1][0]).toBe('/api/v1/rappel/patch?corpus=nordia');
 	expect(JSON.parse(f.mock.calls[1][1]!.body as string)).toMatchObject({
 		section: 'S-1', sortieInjectee: { propose: 'x' },
-		sourceAttendue: { commit: 'abc', original: 'plafond 20 €' }
+		commit: 'abc', original: 'plafond 20 €'
 	});
 
 	const refus = vi.fn<typeof fetch>(async () => Response.json({ message: 'Sortie injectée réservée au mode avancé.' }, { status: 403 }));
@@ -46,6 +46,7 @@ it('can attach structural exceptions and correction ids without free-text motifs
 		f
 	});
 	const corps = JSON.parse(f.mock.calls[0][1]!.body as string);
+	expect(f.mock.calls[0][0]).toBe('/api/v1/rappel/analyse?corpus=nordia');
 	expect(corps.exceptions).toEqual([{ destinataire: 'Ana', valeur: '30' }]);
 	expect(corps.exceptions[0]).not.toHaveProperty('motif');
 	expect(corps.corrections).toEqual([{ id: 'c1', etat: 'proposee' }]);

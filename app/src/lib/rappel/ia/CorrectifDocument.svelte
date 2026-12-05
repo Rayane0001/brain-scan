@@ -42,8 +42,11 @@
 		echec = null;
 		approuve = null;
 		try {
+			if (!section || !('patch' in local)) throw new Error('refus' in local ? local.refus : 'Page introuvable.');
 			reponse = await demanderCorrectif(incident, sectionId, {
-				corpus, vue, ...(sortieInjectee === undefined ? {} : { sortieInjectee })
+				corpus, vue,
+				source: { commit: section.commit, original: local.patch.original },
+				...(sortieInjectee === undefined ? {} : { sortieInjectee })
 			});
 		} catch (e) {
 			echec = (e as Error).message;

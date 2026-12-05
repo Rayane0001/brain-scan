@@ -9,8 +9,8 @@ export type ReponseCorrectif = ResultatCorrectif & { fournisseur: Fournisseur; c
 /** W11 query contract: which published brain and which view the call is scoped to. */
 export type PorteeApi = { corpus?: string | null; vue?: string | null };
 
-/** Optional optimistic concurrency for /patch: 409 when the page moved under us. */
-export type SourceAttendue = { commit: string; original: string };
+/** Exact page snapshot for /patch: 409 when commit or cited passage drifted. */
+export type SourceAttendue = { commit: string | null; original: string };
 
 /** Same cap as the endpoint: beyond it, the server refuses rather than truncating silently. */
 export const RECUS_ENVOYES_MAX = 2000;
@@ -25,10 +25,10 @@ const exceptionsSansTexte = (incident: Incident) =>
 	incident.resolution.exceptions.map(({ destinataire, valeur }) => ({ destinataire, valeur }));
 
 function urlAvecPortee(chemin: string, portee: PorteeApi): string {
-	const parts: string[] = [];
-	if (portee.corpus) parts.push(`corpus=${encodeURIComponent(portee.corpus)}`);
+	const corpus = portee.corpus?.trim() || 'nordia';
+	const parts = [`corpus=${encodeURIComponent(corpus)}`];
 	if (portee.vue) parts.push(`vue=${encodeURIComponent(portee.vue)}`);
-	return parts.length ? `${chemin}?${parts.join('&')}` : chemin;
+	return `${chemin}?${parts.join('&')}`;
 }
 
 async function poster<T>(chemin: string, corps: object, portee: PorteeApi, f: typeof fetch): Promise<T> {
@@ -45,7 +45,7 @@ async function poster<T>(chemin: string, corps: object, portee: PorteeApi, f: ty
 export type OptionsAnalyse = PorteeApi & {
 	/**
 	 * When true, send resolution exceptions (destinataire + valeur only).
-	 * Off by default until the analyse endpoint accepts that field.
+	 * Off by default until the analyse endpoint accepts that field on feat/rappel.
 	 */
 	avecExceptions?: boolean;
 	/** Correction ids / états only — never proposition text (the model must not see it). */
@@ -71,8 +71,8 @@ export function demanderAnalyse(
 }
 
 export type OptionsCorrectif = PorteeApi & {
-	/** When set, the server answers 409 if the page commit/text no longer match. */
-	sourceAttendue?: SourceAttendue;
+	/** Required by current /patch clients: bind the proposal to this exact source snapshot. */
+	source?: SourceAttendue;
 	sortieInjectee?: unknown;
 	f?: typeof fetch;
 };
@@ -81,11 +81,11 @@ export function demanderCorrectif(
 	incident: Incident, section: string,
 	options: OptionsCorrectif = {}
 ): Promise<ReponseCorrectif> {
-	const { corpus, vue, sourceAttendue, f, ...reste } = options;
+	const { corpus, vue, source, f, ...reste } = options;
 	return poster('/api/v1/rappel/patch', {
 		...decision(incident),
 		section,
-		...(sourceAttendue ? { sourceAttendue } : {}),
+		...(source ? { commit: source.commit, original: source.original } : {}),
 		...('sortieInjectee' in reste ? { sortieInjectee: reste.sortieInjectee } : {})
 	}, { corpus, vue }, f ?? fetch);
 }
