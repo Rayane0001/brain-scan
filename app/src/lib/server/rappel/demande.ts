@@ -1,6 +1,6 @@
 import { error } from '@sveltejs/kit';
 import * as env from '$app/env/private';
-import { donnees } from '@brainscan/moteur/donnees.ts';
+import { cerveau } from '@brainscan/moteur/donnees.ts';
 import type { Resolution } from '@brainscan/moteur/rappel/index.ts';
 import type { DonneesCerveau, Fait } from '@brainscan/moteur/types.ts';
 import { ouvrirVue } from '../vues.ts';
@@ -17,17 +17,26 @@ export function clesAutorisees(brut: Record<string, unknown>, cles: readonly str
 	if (inconnue) error(400, `Champ non autorisé : ${inconnue.slice(0, 40)}`);
 }
 
-export type CorpusVue = Pick<DonneesCerveau, 'faits' | 'sections' | 'liens' | 'noeuds'> & { nom: string };
+export type CorpusVue = Pick<DonneesCerveau, 'faits' | 'sections' | 'liens' | 'noeuds'> & {
+	id: string; vue: string; publique: boolean;
+};
 
-/** The published brain as seen by `?vue=` (public views by default). Dependencies never leave the view. */
+/** The published brain as seen by `?corpus=&vue=` (public views by default). */
 export function corpusDeLaVue(request: Request): CorpusVue {
-	const vue = new URL(request.url).searchParams.get('vue');
-	const domaines = vue === null ? domainesPublics(donnees)
-		: ouvrirVue(donnees.vues, vue, request.headers.get('authorization'), env.API_TOKEN).domaines;
+	const params = new URL(request.url).searchParams;
+	const id = params.get('corpus') ?? 'nordia';
+	const donnees = cerveau(id);
+	if (!donnees) error(404, `Cerveau inconnu : ${id}`);
+	const vue = params.get('vue');
+	const selection = vue === null ? null : ouvrirVue(donnees.vues, vue, request.headers.get('authorization'), env.API_TOKEN);
+	const domaines = selection?.domaines ?? domainesPublics(donnees);
 	const noeuds = donnees.noeuds.filter((n) => domaines.includes(n.domaine));
 	const ids = new Set(noeuds.map((n) => n.id));
 	const liens = donnees.liens.filter((l) => ids.has(l.source) && ids.has(l.cible));
-	return { ...corpusRappel(donnees, domaines), liens, noeuds, nom: vue ?? 'public' };
+	return {
+		...corpusRappel(donnees, domaines), liens, noeuds,
+		id, vue: vue ?? 'public', publique: selection?.publique ?? true
+	};
 }
 
 /** A human decision on a fact of the corpus: the value must be one a page states. */
