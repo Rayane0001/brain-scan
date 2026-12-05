@@ -24,6 +24,8 @@ test('the real GitLab handbook: from its contradiction to a sourced answer', asy
 	await page.getByLabel('Motif (facultatif)').fill('La politique de frais fait foi');
 	await page.getByRole('button', { name: 'Valider le choix' }).click();
 	await expect(compteurs).toContainText('1 à réparer');
+	await expect(page.getByText('Aucun reçu enregistré pour cette décision.')).toBeVisible();
+	await expect(page.getByTestId('bilan-rappel')).toContainText('0 reçu affecté');
 
 	await page.getByRole('button', { name: 'Tout approuver' }).click();
 	await expect(compteurs).toContainText('11 accordés');
@@ -32,6 +34,17 @@ test('the real GitLab handbook: from its contradiction to a sourced answer', asy
 	await page.getByRole('button', { name: 'Demander', exact: true }).click();
 	await expect(page.getByTestId('reponse')).toContainText('80 USD');
 	await expect(page.getByTestId('reponse')).toContainText('Global Travel and Expense Policy');
+	await page.getByText('Impact', { exact: true }).click();
+	await expect(page.getByRole('heading', { name: 'Reçus de la session après la décision' })).toBeVisible();
+	const ids = () => page.evaluate(() => {
+		const cle = Object.keys(localStorage).find((cle) => cle.startsWith('brainscan:'))!;
+		return Object.keys(JSON.parse(localStorage.getItem(cle)!).registre.incidents);
+	});
+	const incidents = await ids();
+	expect(incidents).toHaveLength(1);
+	await page.goto(`/scan?${new URLSearchParams({ corpus: 'gitlab', incident: incidents[0] })}`);
+	await expect(page.getByTestId('bilan-rappel')).toBeVisible();
+	expect(await ids()).toEqual(incidents);
 	expect(errors).toEqual([]);
 });
 

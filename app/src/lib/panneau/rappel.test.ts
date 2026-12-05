@@ -139,11 +139,11 @@ describe('the history and the AI', () => {
 		expect(new Set(session.registre.journal.filter((e) => e.type === 'rouvrir').map((e) => e.decision))).toEqual(new Set([retour.id]));
 		expect(session.approuve.pages).toEqual([]);
 
-		// Undoing the return: the value is back, as a new incident version linked to the undo, with fresh repairs.
+		// Undoing the return: the value is back, as a new incident version linked to the undo, with the applicable approvals restored.
 		await session.annuler(retour.id);
 		const [, second] = incidentsDe(session);
 		expect(second).toMatchObject({ version: 2, statut: 'ouvert', resolution: { valeur: '28', decision: session.journal.at(-1)!.id } });
-		expect(etats(second).some((e) => e === 'obsolete')).toBe(false);
+		expect(etats(second)).toEqual(['approuvee', 'approuvee', 'approuvee', 'approuvee', 'approuvee']);
 		expect(session.faits.find((f) => f.id === FAIT)?.verite).toBe('28');
 		expect(session.noeuds.some((n) => n.id === id)).toBe(true);
 	});

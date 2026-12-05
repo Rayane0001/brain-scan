@@ -1,7 +1,9 @@
 <script lang="ts">
 	import Cerveau from '@brainscan/cerveau/Cerveau3D.svelte';
 	import { DES_DOCUMENTS, type ActionMenu, type CibleMenu } from '@brainscan/moteur/types.ts';
-	import { replaceState } from '$app/navigation';
+	import { prefersReducedMotion } from 'svelte/motion';
+	import { tick } from 'svelte';
+	import { afterNavigate, replaceState } from '$app/navigation';
 	import { page } from '$app/state';
 	import Logo from '#lib/Logo.svelte';
 	import Accroche from '#lib/panneau/Accroche.svelte';
@@ -14,6 +16,29 @@
 
 	// The only wiring in the app: the brain and the panel share one session and nothing else. The /scan layout creates it.
 	const session = lireSession();
+	const etats = $derived.by(() => {
+		const etats = { ...session.etats };
+		for (const incident of session.incidentsActifs) {
+			for (const { section } of incident.impact.pages) {
+				if (etats[section] && etats[section] !== 'conflit') etats[section] = 'desynchronise';
+			}
+		}
+		return etats;
+	});
+	const chemin = $derived.by(() => {
+		const incident = session.incidentChoisi;
+		if (!incident) return session.chemin;
+		const sections = new Set(incident.impact.pages.map((p) => p.section));
+		const voisines = session.liens.filter((l) => l.valide && l.type === 'enonce' && l.source === incident.fait && sections.has(l.cible));
+		return [incident.fait, ...voisines.flatMap((l) => [l.cible, incident.fait])];
+	});
+	afterNavigate(async () => {
+		await tick();
+		const retour = page.url.searchParams.get('incident');
+		if (!retour) return;
+		const incident = session.incident(retour);
+		if (incident && session.incidentsActifs.includes(incident)) session.selectionner(incident.fait);
+	});
 
 	// What the brain's right-click menu adds: the session's own actions on that node or link.
 	function actions(cible: CibleMenu): ActionMenu[] {
@@ -37,7 +62,11 @@
 	function quitter() {
 		demo = false;
 		// A reload must not start the tour again.
-		if (page.url.searchParams.has('demo')) replaceState('/scan', {});
+		if (page.url.searchParams.has('demo')) {
+			const url = new URL(page.url.href);
+			url.searchParams.delete('demo');
+			replaceState(url, {});
+		}
 	}
 
 	// The welcome is shown once: once gone, for whatever reason, the server no longer renders it.
@@ -80,10 +109,10 @@
 		<Cerveau
 			noeuds={session.noeuds}
 			liens={session.liens}
-			etats={session.etats}
+			{etats}
 			selection={session.selection}
-			chemin={session.chemin}
-			onde={session.onde}
+			{chemin}
+			onde={prefersReducedMotion.current ? null : session.onde}
 			onselect={session.selectionner}
 			onlien={session.lier}
 			{actions}
@@ -96,7 +125,7 @@
 		{/if}
 	</div>
 	<!-- A visit opened on the tour neither reads nor writes the visitor's save; while the tour plays, nothing is written. -->
-	<Panneau {session} accueil={accroche} persister={sauvegarde && !demo} />
+	<Panneau {session} corpus={data.cerveau} laboAutorise={data.laboAutorise} accueil={accroche} persister={sauvegarde && !demo} />
 </main>
 
 <style>

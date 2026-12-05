@@ -6,7 +6,7 @@
 	import type { Session } from './session.svelte.ts';
 
 	// Decide: what each page says about one fact, one column per value, then the repair.
-	let { session }: { session: Session } = $props();
+	let { session, corpus, laboAutorise = false }: { session: Session; corpus?: string; laboAutorise?: boolean } = $props();
 
 	const fait = $derived(session.faitChoisi);
 	const versions = $derived(
@@ -174,7 +174,7 @@
 			{/each}
 		</div>
 
-		{#if fait.verite !== null && session.incidentChoisi}<Reparer {session} incident={session.incidentChoisi} />{/if}
+		{#if fait.verite !== null && session.incidentChoisi}<Reparer {session} {corpus} {laboAutorise} incident={session.incidentChoisi} />{/if}
 	</section>
 {/if}
 

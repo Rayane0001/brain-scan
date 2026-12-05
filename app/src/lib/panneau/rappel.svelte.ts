@@ -147,7 +147,8 @@ export function creerRappel(ctx: ContexteRappel) {
 
 	async function redigerIncident(
 		incident: Incident,
-		corrections = Object.values(incident.corrections).filter((c) => c.etat === 'a_rediger')
+		corrections = Object.values(incident.corrections).filter((c) => c.etat === 'a_rediger'),
+		horsLigne = false
 	) {
 		const courante = ctx.generation();
 		const encoreActif = () => ctx.generation() === courante && registre.incidents[incident.id]?.statut === 'ouvert';
@@ -156,7 +157,10 @@ export function creerRappel(ctx: ContexteRappel) {
 		if (!aRediger.length) return;
 		redactions = new Set([...redactions, ...aRediger.map((c) => c.id)]);
 		try {
-			const brouillon = await redigerPersonne(incident, donnees);
+			const contexte = contexteCorrection(incident.impact, incident.resolution, 'personne', donnees);
+			const brouillon = horsLigne
+				? { proposition: { ...rendre(secours(contexte), contexte), mode: 'secours' as const }, raison: 'Modèle déterministe de la démonstration.' }
+				: await redigerPersonne(incident, donnees);
 			if (!encoreActif()) return;
 			for (const c of aRediger) {
 				if (registre.incidents[incident.id].corrections[c.id] !== c) continue;
@@ -372,7 +376,11 @@ export function creerRappel(ctx: ContexteRappel) {
 		reporterApprobations(fait: string, ancienId: string) {
 			const ancien = registre.incidents[ancienId];
 			const nouveau = incidents.get(fait);
-			if (!ancien || !nouveau || ancien.fait !== fait || ancien.resolution.valeur !== nouveau.resolution.valeur || !libre(nouveau)) return;
+			if (!ancien || !nouveau || ancien.fait !== fait || !libre(nouveau)) return;
+			const { valeur, nature, effetLe, valeurPrecedente, exceptions } = ancien.resolution;
+			const resolution = nouveau.resolution;
+			if (valeur !== resolution.valeur || nature !== resolution.nature || effetLe !== resolution.effetLe ||
+				valeurPrecedente !== resolution.valeurPrecedente || JSON.stringify(exceptions) !== JSON.stringify(resolution.exceptions)) return;
 			for (const c of Object.values(nouveau.corrections)) {
 				const precedente = Object.values(ancien.corrections).find((p) => JSON.stringify(p.cible) === JSON.stringify(c.cible));
 				const dernier = precedente?.journal.at(-1)?.type;
@@ -417,13 +425,13 @@ export function creerRappel(ctx: ContexteRappel) {
 			}
 		},
 		/** Once the decided fact is in place: draft the page fixes, then ask for the notes to people. */
-		preparer(faitId: string) {
+		preparer(faitId: string, horsLigne = false) {
 			const incident = incidents.get(faitId);
 			if (!incident) throw new Error(`Fait ${faitId} : aucun incident ouvert`);
 			for (const c of Object.values(incident.corrections)) {
 				if (c.cible.type === 'page' && c.etat === 'a_rediger') proposerPage(c, incident);
 			}
-			return redigerIncident(incident);
+			return redigerIncident(incident, undefined, horsLigne);
 		},
 		/** The decision behind the open incident was taken back: whatever it had not delivered yet is obsolete. */
 		rouvrir(faitId: string, decision: string) {

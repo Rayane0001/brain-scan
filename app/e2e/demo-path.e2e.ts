@@ -36,12 +36,21 @@ test('demo path runs with zero console or uncaught errors', async ({ page }) => 
 	await expect(page.getByRole('region', { name: /Historique/ })).toContainText('note de service');
 	await expect(compteurs).toContainText('1 à réparer');
 
+	const graphe = page.getByRole('group', { name: /Cerveau/ });
+	const source = graphe.getByRole('button', { name: /FAQ nouveaux arrivants · Frais/ });
+	await expect(source).toContainText('à réparer');
+	await expect(graphe.getByRole('button', { name: /Jours de télétravail/ })).toContainText('en conflit');
+
 	// Repair: pages and people that still carry the old value.
+	await page.getByText('Analyse intelligente', { exact: true }).click();
+	await expect(page.getByText('Modèle déterministe', { exact: true })).toBeVisible();
+	await page.getByText('Corrections', { exact: true }).click();
 	await expect(page.getByText('Texte de secours', { exact: true })).toHaveCount(5);
 	expect(brouillons).toEqual(['personne']);
-	await expect(page.getByTestId('bilan-rappel')).toContainText('3 destinataire(s) unique(s)');
+	await expect(page.getByTestId('bilan-rappel')).toContainText('3 destinataires uniques');
 	await page.getByRole('button', { name: 'Tout approuver' }).click();
 	await expect(page.getByText('Correction approuvée — page non modifiée', { exact: true })).toHaveCount(2);
+	await expect(source).toContainText('à réparer');
 	await expect(compteurs).toContainText('1 à réparer');
 	await page.getByRole('button', { name: 'Envoyer les approuvées (simulé)' }).click();
 	await expect(compteurs).toContainText('8 accordés');
@@ -184,7 +193,9 @@ test('les reçus incertains cessent de bloquer après une décision de revue', a
 	await expect(destinataires).toHaveCount(2);
 	await expect(compteurs).toContainText('1 à réparer');
 	await page.getByRole('button', { name: 'Tout approuver' }).click();
+	await page.getByText('Vérification et rapport', { exact: true }).click();
 	await expect(page.getByRole('button', { name: 'Clore le rappel' })).toBeDisabled();
+	await page.getByText('Corrections', { exact: true }).click();
 
 	for (const destinataire of await destinataires.all()) {
 		await expect(destinataire).toContainText('Revue manuelle');
@@ -215,6 +226,7 @@ test('une correction éligible peut être rédigée à nouveau après revue', as
 	await page.getByRole('button', { name: 'Choisir 3 jours' }).click();
 	await page.getByRole('button', { name: 'Valider le choix' }).click();
 	await expect(page.getByText('Texte de secours', { exact: true })).toHaveCount(2);
+	await page.getByText('Corrections', { exact: true }).click();
 	const cible = page.getByTestId('correction-destinataire').first();
 	await cible.getByRole('button', { name: 'Revue manuelle' }).click();
 	await cible.getByRole('button', { name: 'Rédiger à nouveau' }).click();
@@ -249,6 +261,11 @@ test('demo mode plays the whole journey from the keyboard', async ({ page }) => 
 	page.on('console', (m) => m.type() === 'error' && errors.push(m.text()));
 	page.on('pageerror', (e) => errors.push(e.message));
 
+	const tentativesIA: string[] = [];
+	await page.route(/\/api\/(assistant|v1\/rappel)\//, async (route) => {
+		tentativesIA.push(route.request().url());
+		await route.abort();
+	});
 	await page.goto('/scan?demo');
 	await page.waitForLoadState('networkidle');
 	const demo = page.getByRole('region', { name: 'Mode démo' });
@@ -268,6 +285,8 @@ test('demo mode plays the whole journey from the keyboard', async ({ page }) => 
 	await expect(page.getByTestId('compteurs')).toContainText('8 accordés');
 	await expect(page.getByTestId('reponse')).toContainText('28 €');
 	await expect(page.getByText("Boîte d'envoi")).toBeVisible();
+	await expect(page.getByText(/Vérification et rapport · 13 \/ 13 réussies/)).toBeVisible();
+	expect(tentativesIA).toEqual([]);
 
 	// The tour was a film: leaving it hands the brain back as it was, with nothing of the film left on screen.
 	await demo.getByRole('button', { name: "À vous d'essayer" }).click();

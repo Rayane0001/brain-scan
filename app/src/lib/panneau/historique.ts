@@ -20,7 +20,7 @@ export type Renommage = Base & { type: 'renommage'; cible: string; avant: string
 /** A human vouches for a value the AI chose alone (`decision`), or takes that back. The value itself does not change. */
 export type Confirmation = Base & { type: 'confirmation' | 'infirmation'; fait: string; sujet: string; valeur: string; unite: string; decision: string };
 /** Back to the moment before entry `vers`: every entry from it on, undone in reverse order. */
-export type Retour = Base & { type: 'retour'; vers: string; annulees: Entree[] };
+export type Retour = Base & { type: 'retour'; vers: string; annulees: Entree[]; incidentsRetires?: { fait: string; id: string }[] };
 export type Entree = Decision | Approbation | Confirmation | Modification | Liaison | Renommage | Retour;
 
 /** What the journal changes. Repairs are not in it: the Rappel registry follows the values the journal sets. */

@@ -22,16 +22,18 @@ export function parcours(session: Session) {
 		{
 			temps: 'Choisir',
 			texte: "On pose la question à l'assistant. Il refuse de répondre : les pages se contredisent.",
-			action: () => session.demander(question)
+			action: () => session.demander(question, 'visiteur', 'assistant intégré', true)
 		},
 		{
 			temps: 'Choisir',
-			texte: `Un humain choisit la valeur en vigueur : ${valeur} ${cible.unite}. Tout ce qui porte encore l'ancienne apparaît.`,
-			action: () => session.trancher(cible.id, valeur)
+			texte: `Un humain choisit la valeur en vigueur : ${valeur} ${cible.unite}. Rappel montre les documents et les reçus affectés, avec une analyse par modèle déterministe.`,
+			action: () => session.trancher(cible.id, valeur, 'visiteur', '', undefined, true)
 		},
 		{
 			temps: 'Réparer',
-			texte: "On approuve les corrections des pages, puis on simule l’envoi aux personnes concernées.",
+			texte: session.donnees.recus.some((r) => r.fait === cible.id)
+				? "On approuve les corrections, puis on simule l’envoi aux personnes concernées."
+				: "Aucun reçu historique. On approuve les corrections à reporter dans les documents.",
 			action: () => {
 				session.toutApprouver(cible.id);
 				session.envoyerTout(cible.id);
@@ -40,7 +42,10 @@ export function parcours(session: Session) {
 		{
 			temps: 'Réparer',
 			texte: "La même question : l'assistant répond maintenant, avec sa source.",
-			action: () => session.demander(question)
+			action: () => {
+				session.verifier();
+				return session.demander(question, 'visiteur', 'assistant intégré', true);
+			}
 		}
 	];
 

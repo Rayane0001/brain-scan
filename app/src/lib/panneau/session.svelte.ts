@@ -105,7 +105,7 @@ export function creerSession(donnees: DonneesCerveau, ia?: IA) {
 	 * first (if Rappel refuses it, nothing is recorded); a value taken back makes its undelivered repairs obsolete.
 	 * Resolves once the notes to people are drafted.
 	 */
-	function faire(e: Entree, options?: OptionsDecision) {
+	function faire(e: Entree, options?: OptionsDecision, horsLigne = false) {
 		if ('corrections' in e && !rappel.cycle.rejouerApprobation(e)) {
 			message = 'Cette approbation ne correspond plus aux corrections en attente.';
 			return;
@@ -119,6 +119,11 @@ export function creerSession(donnees: DonneesCerveau, ia?: IA) {
 		const avant = (id: string) => faits.find((f) => f.id === id)?.verite ?? null;
 		const changes = g.faits.filter((f) => f.verite !== avant(f.id));
 		const poses = changes.filter((f) => f.verite !== null);
+		const annuleRetour = e.type === 'retour' && e.annule ? e.incidentsRetires ?? [] : [];
+		if (e.type === 'retour') {
+			e = { ...e, incidentsRetires: rappel.actions.incidentsActifs.filter((i) => changes.some((f) => f.id === i.fait))
+				.map(({ fait, id }) => ({ fait, id })) };
+		}
 		// A value chosen here is this entry's; one an undo or a return brings back is re-applied by whoever did it.
 		const ligne = (f: Fait) => ({ id: e.id, par: e.par, date: e.date, fait: f.id, valeur: f.verite! });
 		const direct = (f: Fait) => e.type === 'choix' && !e.annule && e.fait === f.id;
@@ -141,11 +146,14 @@ export function creerSession(donnees: DonneesCerveau, ia?: IA) {
 		}
 		if (e.type === 'choix' && e.annule && e.incidentRetire) rappel.cycle.reporterApprobations(e.fait, e.incidentRetire);
 		if (e.type === 'retour') {
+			for (const { fait, id } of annuleRetour) {
+				if (poses.some((f) => f.id === fait)) rappel.cycle.reporterApprobations(fait, id);
+			}
 			for (const effet of effets(e)) {
 				if ('corrections' in effet && !changes.some((f) => f.id === effet.fait)) rappel.cycle.rejouerApprobation(effet);
 			}
 		}
-		const brouillons = poses.map((f) => rappel.cycle.preparer(f.id));
+		const brouillons = poses.map((f) => rappel.cycle.preparer(f.id, horsLigne));
 		return brouillons.length ? Promise.all(brouillons).then(() => undefined) : undefined;
 	}
 	const decision = (type: 'choix' | 'reouverture', fait: Fait, valeur: string, par: string, note: string): Entree => {
@@ -154,8 +162,8 @@ export function creerSession(donnees: DonneesCerveau, ia?: IA) {
 	};
 
 	/** Choose a value: by hand, by an applied proposal, or by the AI alone where the visitor allows it. */
-	const choisir = (faitId: string, valeur: string, par = 'visiteur', note = '', options?: OptionsDecision) =>
-		faire(decision('choix', leFait(faitId), valeur, par, note), options);
+	const choisir = (faitId: string, valeur: string, par = 'visiteur', note = '', options?: OptionsDecision, horsLigne = false) =>
+		faire(decision('choix', leFait(faitId), valeur, par, note), options, horsLigne);
 	/** Undo a choice: the fact is in conflict again, and whatever its repair had not delivered yet becomes obsolete. */
 	function rouvrir(faitId: string, par = 'visiteur', note = '') {
 		const fait = leFait(faitId);
@@ -339,14 +347,14 @@ export function creerSession(donnees: DonneesCerveau, ia?: IA) {
 		 * Ask the assistant. The search finds the fact; a model is asked only when the search finds nothing.
 		 * Either way the value comes from the engine. A given value leaves a traced receipt; a refusal or a miss leaves none.
 		 */
-		async demander(question: string, destinataire = 'visiteur', via = 'assistant intégré') {
+		async demander(question: string, destinataire = 'visiteur', via = 'assistant intégré', horsLigne = false) {
 			const courante = generation;
 			const trouve = rechercher(question, { noeuds, faits });
 			let id: string | null = trouve.faits[0] ?? null;
 			let par: Echange['par'] = 'recherche';
 			let enPanne: string | null = null;
 			let jetons = 0;
-			if (!id && ia) {
+			if (!id && ia && !horsLigne) {
 				attente = true;
 				try {
 					({ fait: id, jetons } = await ia.router(question));

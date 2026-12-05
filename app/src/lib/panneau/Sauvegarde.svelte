@@ -1,7 +1,12 @@
+<script module lang="ts">
+	import type { Session } from './session.svelte.ts';
+
+	const dejaChargees = new WeakSet<Session>();
+</script>
+
 <script lang="ts">
 	import { onMount } from 'svelte';
 	import { cle, ecrire, lire } from './sauvegarde.ts';
-	import type { Session } from './session.svelte.ts';
 
 	// The visitor's work survives a reload (browser storage) and travels as a file (export, import).
 	let { session, persister }: { session: Session; persister: boolean } = $props();
@@ -10,7 +15,9 @@
 	let pret = $state(false);
 
 	onMount(() => {
-		const texte = persister ? localStorage.getItem(cle(session.donnees)) : null;
+		const charger = persister && !dejaChargees.has(session);
+		const texte = charger ? localStorage.getItem(cle(session.donnees)) : null;
+		if (charger) dejaChargees.add(session);
 		if (texte) {
 			try {
 				session.restaurer(lire(texte, session.donnees));
