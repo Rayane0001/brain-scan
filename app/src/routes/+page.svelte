@@ -144,7 +144,8 @@
 		z-index: 300;
 		height: var(--nav);
 		background: var(--fond);
-		border-bottom: var(--trait);
+		border-bottom: 1px solid;
+		border-image: var(--chaleur) 1;
 	}
 	.nav .borne {
 		display: flex;
@@ -241,7 +242,7 @@
 	.fin {
 		padding-block: var(--s-4xl);
 		color: var(--fond);
-		background: var(--jaune);
+		background: var(--chaleur);
 	}
 	.fin .borne {
 		display: grid;

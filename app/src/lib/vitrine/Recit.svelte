@@ -45,6 +45,10 @@
 				En direct sur Nordia, une entreprise fictive : {donnees.sections.length} pages, {conflits(donnees.faits).length}
 				contradictions.
 			</p>
+			<figure class="echelle">
+				<div class="barre" aria-hidden="true"></div>
+				<figcaption><span>en conflit</span><span>à réparer</span><span>accordé</span></figcaption>
+			</figure>
 		</section>
 
 		<section class="chapitre" id="refus" aria-labelledby="t-refus" {@attach etape(2)}>
@@ -107,6 +111,7 @@
 			chemin={session.chemin}
 			onde={session.onde}
 			onselect={session.selectionner}
+			halo
 		/>
 	</div>
 </div>
@@ -158,6 +163,53 @@
 	.preuve {
 		color: var(--discret);
 		font-size: 0.9rem;
+	}
+	/* The brain's colour bar, read like an fMRI activation scale: hot means a human is needed. */
+	.echelle {
+		width: min(100%, 24rem);
+		margin: 0;
+	}
+	.barre {
+		height: 0.3rem;
+		background: var(--chaleur);
+	}
+	.echelle figcaption {
+		display: flex;
+		justify-content: space-between;
+		margin-top: var(--s-xs);
+		font-size: 0.8rem;
+		color: var(--discret);
+	}
+
+	/* The scan: one ice-blue slice sweeps the brain on arrival, the machine reading the company. */
+	.cerveau::before {
+		content: '';
+		position: absolute;
+		inset: 0 0 auto;
+		z-index: 1;
+		height: 22%;
+		background: linear-gradient(transparent, color-mix(in oklab, var(--influx) 14%, transparent) 92%, var(--influx) 99%, transparent);
+		opacity: 0;
+		pointer-events: none;
+		animation: balayage 1.9s 1.4s cubic-bezier(0.3, 0, 0.7, 1) 1;
+	}
+	@keyframes balayage {
+		0% {
+			translate: 0 -100%;
+			opacity: 1;
+		}
+		85% {
+			opacity: 1;
+		}
+		100% {
+			translate: 0 455%;
+			opacity: 0;
+		}
+	}
+	@media (prefers-reduced-motion: reduce) {
+		.cerveau::before {
+			display: none;
+		}
 	}
 
 	.valeurs {
