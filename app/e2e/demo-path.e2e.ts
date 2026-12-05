@@ -14,7 +14,7 @@ test('demo path runs with zero console or uncaught errors', async ({ page }) => 
 
 	// See: the brain shows where the company contradicts itself.
 	const compteurs = page.getByTestId('compteurs');
-	await expect(compteurs).toContainText('2 en conflit');
+	await expect(compteurs).toContainText('5 en conflit');
 
 	// The assistant refuses to answer on a fact in conflict.
 	await page.getByLabel('Votre question').fill('Quel est le plafond pour un repas ?');
@@ -24,12 +24,12 @@ test('demo path runs with zero console or uncaught errors', async ({ page }) => 
 	// Decide: a human picks the true value.
 	await page.getByRole('button', { name: /Plafond repas en déplacement/ }).click();
 	await page.getByRole('button', { name: 'Trancher : 28 €' }).click();
-	await expect(compteurs).toContainText('1 en conflit');
+	await expect(compteurs).toContainText('4 en conflit');
 	await expect(compteurs).toContainText('1 à réparer');
 
 	// Repair: pages and people that still carry the old value.
 	await page.getByRole('button', { name: 'Tout approuver' }).click();
-	await expect(compteurs).toContainText('3 accordés');
+	await expect(compteurs).toContainText('8 accordés');
 	await expect(compteurs).toContainText('0 à réparer');
 
 	// The assistant now answers, with its source.
@@ -100,7 +100,7 @@ test('demo mode plays the whole journey from the keyboard', async ({ page }) => 
 	await expect(page.getByTestId('reponse')).toBeHidden();
 	await page.keyboard.press('ArrowRight');
 	await expect(demo).toContainText('6 / 6');
-	await expect(page.getByTestId('compteurs')).toContainText('3 accordés');
+	await expect(page.getByTestId('compteurs')).toContainText('8 accordés');
 	await expect(page.getByTestId('reponse')).toContainText('28 €');
 	await expect(page.getByText("Boîte d'envoi")).toBeVisible();
 
