@@ -3,7 +3,7 @@ import * as env from '$app/env/private';
 import { iaBranchee, ouvrir } from '../acces.ts';
 import { MODELE } from '../ia.ts';
 import { autoriser } from '../limite.ts';
-import { fournisseurAnthropic } from './anthropic.ts';
+import { fournisseurAssistant } from './assistant.ts';
 import { ErreurIA, type FournisseurIA } from './fournisseur.ts';
 import { configDepuisEnv, fournisseurOpenAI, maxAppelsDepuisEnv } from './openai.ts';
 
@@ -16,14 +16,24 @@ function compter(max: number) {
 	appels++;
 }
 
-/** The OpenAI-compatible gateway when configured, else the assistant's Anthropic model, else null (deterministic). */
+/**
+ * OpenAI-compatible gateway when RAPPEL_IA_* is valid; else the assistant's NVIDIA client; else null.
+ * Misconfigured RAPPEL_IA_* never throws: configDepuisEnv returns null and we fall through.
+ */
 export function fournisseurRappel(event: RequestEvent): FournisseurChoisi | null {
-	if (env.RAPPEL_IA_BASE_URL?.trim()) {
-		const config = configDepuisEnv(env);
-		if (!config) return null;
+	const config = configDepuisEnv(env as Record<string, string | undefined>);
+	if (config) {
 		const compatible = fournisseurOpenAI(config);
+		let hote: string;
+		try {
+			hote = new URL(config.baseUrl).host;
+		} catch {
+			hote = 'rappel-ia';
+		}
 		return {
-			nom: new URL(config.baseUrl).host, modele: config.modele, delaiMs: config.timeoutMs + 1000,
+			nom: hote,
+			modele: config.modele,
+			delaiMs: config.timeoutMs + 1000,
 			fournisseur: {
 				async completer(requete) {
 					if (!autoriser(event.getClientAddress())) throw new ErreurIA('limite', 'Trop de demandes en une minute. Réessayez dans un instant.');
@@ -34,10 +44,12 @@ export function fournisseurRappel(event: RequestEvent): FournisseurChoisi | null
 		};
 	}
 	if (!iaBranchee()) return null;
-	const max = maxAppelsDepuisEnv(env);
+	const max = maxAppelsDepuisEnv(env as Record<string, string | undefined>);
 	return {
-		nom: 'anthropic', modele: MODELE, delaiMs: 25_000,
-		fournisseur: fournisseurAnthropic(() => {
+		nom: 'nvidia',
+		modele: MODELE,
+		delaiMs: 61_000,
+		fournisseur: fournisseurAssistant(() => {
 			const client = ouvrir(event);
 			compter(max);
 			return client;

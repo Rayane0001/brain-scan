@@ -48,6 +48,37 @@ test('the real GitLab handbook: from its contradiction to a sourced answer', asy
 	expect(errors).toEqual([]);
 });
 
+// The hackathon's own rules, FAQ and kickoff slides: the tour plays on them, with no logged answer to repair.
+test("the hackathon's own documents: the tour goes from the contradiction to the sourced answer", async ({ page }) => {
+	const errors: string[] = [];
+	page.on('console', (m) => m.type() === 'error' && errors.push(m.text()));
+	page.on('pageerror', (e) => errors.push(e.message));
+	await page.goto('/scan?corpus=vca&demo');
+	await page.waitForLoadState('networkidle');
+	const demo = page.getByRole('region', { name: 'Mode démo' });
+	const compteurs = page.getByTestId('compteurs');
+
+	await page.keyboard.press('ArrowRight');
+	await expect(compteurs).toContainText('3 en conflit');
+	await page.keyboard.press('ArrowRight');
+	await expect(demo).toContainText('3 / 6');
+	await expect(page.getByTestId('reponse')).toContainText('Je ne réponds pas');
+	await page.keyboard.press('ArrowRight');
+	await expect(demo).toContainText("page d'équipe");
+	await page.keyboard.press('ArrowRight');
+	await expect(demo).toContainText('la page fautive est corrigée');
+	await page.keyboard.press('ArrowRight');
+	await expect(demo).toContainText('6 / 6');
+	await expect(page.getByTestId('reponse')).toContainText("page d'équipe");
+	await expect(page.getByTestId('reponse')).toContainText('Règlement');
+	await expect(compteurs).toContainText('2 en conflit');
+
+	// Leaving the tour stays on this brain.
+	await demo.getByRole('button', { name: "À vous d'essayer" }).click();
+	expect(new URL(page.url()).search).toBe('?corpus=vca');
+	expect(errors).toEqual([]);
+});
+
 test('an unknown brain is a 404, not the demo brain', async ({ page }) => {
 	const reponse = await page.goto('/scan?corpus=toString');
 	expect(reponse?.status()).toBe(404);

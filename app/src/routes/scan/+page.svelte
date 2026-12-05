@@ -54,6 +54,12 @@
 		];
 	}
 
+	const AUTRES = [
+		{ id: 'vca', nom: 'Ce hackathon (réel)', court: 'Hackathon' },
+		{ id: 'gitlab', nom: 'Vrai handbook (GitLab)', court: 'GitLab' },
+		{ id: 'nordia', nom: 'Démo Nordia', court: 'Nordia' }
+	];
+
 	let demo = $state(page.url.searchParams.has('demo'));
 	// Arriving plays the scan once: conflicts light up one by one while the count climbs. Demo mode plays it as its step 2.
 	if (!page.url.searchParams.has('demo')) session.scanner();
@@ -61,7 +67,7 @@
 	const sauvegarde = !page.url.searchParams.has('demo');
 	function quitter() {
 		demo = false;
-		// A reload must not start the tour again.
+		// A reload must not start the tour again. Keep corpus=… (and any other params) when leaving demo.
 		if (page.url.searchParams.has('demo')) {
 			const url = new URL(page.url.href);
 			url.searchParams.delete('demo');
@@ -94,13 +100,11 @@
 			</div>
 		</div>
 		<nav aria-label="Brain Scan">
-			{#if data.cerveau === 'nordia'}
-				<a class="bouton discret" href="/scan?corpus=gitlab" data-sveltekit-reload>
-					<span class="large">Vrai handbook (GitLab)</span><span class="etroit">GitLab</span>
+			{#each AUTRES.filter((a) => a.id !== data.cerveau) as a (a.id)}
+				<a class="bouton discret" href={a.id === 'nordia' ? '/scan' : `/scan?corpus=${a.id}`} data-sveltekit-reload>
+					<span class="large">{a.nom}</span><span class="etroit">{a.court}</span>
 				</a>
-			{:else}
-				<a class="bouton discret" href="/scan" data-sveltekit-reload><span class="large">Démo Nordia</span><span class="etroit">Nordia</span></a>
-			{/if}
+			{/each}
 			<a class="bouton discret" href="/connecter"><span class="large">Connecter une IA</span><span class="etroit">Connecter</span></a>
 			<button class="discret" aria-pressed={demo} onclick={() => (demo ? quitter() : (demo = true))}>Mode démo</button>
 		</nav>

@@ -4,7 +4,7 @@ import { versTrace } from '@brainscan/moteur/rappel/index.ts';
 
 // vi.mock needs every export the modules read to exist, even when unset.
 const env = vi.hoisted((): Record<string, string | undefined> => Object.fromEntries(
-	['API_TOKEN', 'ANTHROPIC_API_KEY', 'RAPPEL_IA_BASE_URL', 'RAPPEL_IA_CLE', 'RAPPEL_IA_MODELE', 'RAPPEL_IA_TIMEOUT_MS',
+	['API_TOKEN', 'NVIDIA_API_KEY', 'RAPPEL_IA_BASE_URL', 'RAPPEL_IA_CLE', 'RAPPEL_IA_MODELE', 'RAPPEL_IA_TIMEOUT_MS',
 		'RAPPEL_IA_SANS_REFLEXION', 'RAPPEL_IA_MAX_APPELS', 'RAPPEL_LABO'].map((k) => [k, undefined])));
 const app = vi.hoisted(() => ({ dev: false, browser: false, building: false, version: 't' }));
 vi.mock('$app/env/private', () => env);
