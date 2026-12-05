@@ -18,6 +18,12 @@ export type Disposition = { largeur: number; hauteur: number; noeuds: NoeudPlace
 
 const LIGNE = 40;
 const MARGE = 34;
+export const LARGEUR_MOBILE = 760;
+export type ModeGraphe = 'graphe' | 'liste';
+
+export function modePourLargeur(largeur: number, actuel: ModeGraphe, choisiManuellement: boolean): ModeGraphe {
+	return choisiManuellement ? actuel : largeur <= LARGEUR_MOBILE ? 'liste' : 'graphe';
+}
 
 export function disposer(g: GrapheImpact, largeur = 1320): Disposition {
 	const utilisees = [...new Set(g.noeuds.map((n) => COLONNES[n.genre]))].sort((a, b) => a - b);
