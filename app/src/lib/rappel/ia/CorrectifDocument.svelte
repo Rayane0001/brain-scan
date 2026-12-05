@@ -1,15 +1,16 @@
 <script lang="ts">
-	import { diffMots, diffUnifie, patchSecours } from '@brainscan/moteur/rappel/index.ts';
+	import { diffMots, diffUnifie, patchSecours, validerPatch } from '@brainscan/moteur/rappel/index.ts';
 	import type { Incident, PatchDocument } from '@brainscan/moteur/rappel/index.ts';
 	import type { DonneesCerveau } from '@brainscan/moteur/types.ts';
 	import { demanderCorrectif, type ReponseCorrectif } from './client.ts';
 	import InspecteurConfidentialite from './InspecteurConfidentialite.svelte';
 	import ModeIA from './ModeIA.svelte';
 
-	let { incident, donnees, section: sectionId, vue = null, avance = false, onapprouver }: {
+	let { incident, donnees, section: sectionId, corpus, vue = null, avance = false, onapprouver }: {
 		incident: Incident;
 		donnees: Pick<DonneesCerveau, 'faits' | 'sections'>;
 		section: string;
+		corpus: string;
 		vue?: string | null;
 		avance?: boolean;
 		/** The approved proposal. Approving never writes to the source document. */
@@ -34,22 +35,52 @@
 
 	const patch = $derived(reponse ? reponse.valeur : 'patch' in local ? local.patch : null);
 	const segments = $derived(patch ? diffMots(patch.original, patch.propose) : []);
+	const sourceCourante = $derived(!!section && !!fait && !!patch &&
+		validerPatch(patch, [section], incident.resolution, fait).ok);
 
 	async function proposer(sortieInjectee?: unknown) {
+		if (!section || !('patch' in local)) {
+			echec = 'La source exacte de la page est indisponible.';
+			return;
+		}
 		enCours = true;
 		echec = null;
 		approuve = null;
 		try {
-			reponse = await demanderCorrectif(incident, sectionId, { vue, ...(sortieInjectee === undefined ? {} : { sortieInjectee }) });
+			reponse = await demanderCorrectif(incident, sectionId, {
+				corpus, vue, source: { commit: section.commit, original: local.patch.original },
+				...(sortieInjectee === undefined ? {} : { sortieInjectee })
+			});
 		} catch (e) {
 			echec = (e as Error).message;
 		} finally {
 			enCours = false;
 		}
 	}
+	function validerPourAction(p: PatchDocument): PatchDocument | null {
+		if (!section || !fait) {
+			echec = 'La source exacte de la page est indisponible.';
+			return null;
+		}
+		const validation = validerPatch(p, [section], incident.resolution, fait);
+		if (!validation.ok) {
+			echec = validation.raisons.join(' ');
+			return null;
+		}
+		return validation.patch;
+	}
+	function approuver(p: PatchDocument) {
+		const valide = validerPourAction(p);
+		if (!valide) return;
+		echec = null;
+		approuve = valide;
+		onapprouver?.(valide);
+	}
 	function exporter(p: PatchDocument) {
-		if (!section) return;
-		const url = URL.createObjectURL(new Blob([`${diffUnifie(p, section)}\n`], { type: 'text/x-diff' }));
+		const valide = validerPourAction(p);
+		if (!valide || !section) return;
+		echec = null;
+		const url = URL.createObjectURL(new Blob([`${diffUnifie(valide, section)}\n`], { type: 'text/x-diff' }));
 		const lien = Object.assign(document.createElement('a'), { href: url, download: `correctif-${section.id}.diff` });
 		lien.click();
 		URL.revokeObjectURL(url);
@@ -75,6 +106,9 @@
 		{#if reponse?.erreur}
 			<p class="repli">{reponse.tentative === 'aucune' ? 'IA non utilisée' : 'Proposition refusée'} : {reponse.erreur.message}</p>
 		{/if}
+		{#if !sourceCourante}
+			<p class="repli" role="status">La source a changé : cette proposition ne peut pas être approuvée ni exportée.</p>
+		{/if}
 		<p class="diff" aria-label="Différences entre le passage actuel et la proposition">
 			{#each segments as s, i (i)}
 				{#if s.genre === 'retire'}<del>{s.texte}</del>{:else if s.genre === 'ajoute'}<ins>{s.texte}</ins>{:else}<span>{s.texte}</span>{/if}
@@ -83,14 +117,14 @@
 		<p class="valide">Vérifié par le code : seul l’échange de valeur change, nombres et conditions voisins intacts.</p>
 		<details>
 			<summary>Diff unifié</summary>
-			{#if section}<pre>{diffUnifie(patch, section)}</pre>{/if}
+			{#if section && sourceCourante}<pre>{diffUnifie(patch, section)}</pre>{/if}
 		</details>
 		<footer>
 			{#if approuve}
 				<p class="approuve" role="status">Approuvé — la page source n’est pas modifiée.</p>
-				<button class="primaire" onclick={() => exporter(approuve!)}>Exporter le correctif (.diff)</button>
+				<button class="primaire" disabled={!sourceCourante} onclick={() => exporter(approuve!)}>Exporter le correctif (.diff)</button>
 			{:else}
-				<button class="primaire" onclick={() => { approuve = patch; onapprouver?.(patch); }}>Approuver la proposition</button>
+				<button class="primaire" disabled={!sourceCourante} onclick={() => approuver(patch)}>Approuver la proposition</button>
 				<button class="discret" disabled={enCours} onclick={() => proposer()}>{enCours ? 'Proposition en cours…' : 'Proposer avec l’IA'}</button>
 			{/if}
 		</footer>

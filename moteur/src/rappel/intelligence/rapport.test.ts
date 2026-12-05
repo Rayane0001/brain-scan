@@ -77,6 +77,9 @@ describe('validerRapport rejects', () => {
 		['an invented receipt', avec({ plan: [{ type: 'examiner_incertain', cible: 'recu:R99', raison: 'Vérifier.' }] }), /référence/],
 		['a hypothesis without refs', avec({ hypotheses: [{ ...base.hypotheses[0], preuves: [] }] }), /au moins une preuve/],
 		['a certain hypothesis', avec({ hypotheses: [{ ...base.hypotheses[0], texte: 'Le wiki est la cause de l’incident.' }] }), /conclusion/],
+		['an assertive statement prefixed as a hypothesis', avec({
+			hypotheses: [{ ...base.hypotheses[0], texte: 'Hypothèse : le wiki est à l’origine du problème.' }]
+		}), /conclusion/],
 		['an unknown action', avec({ plan: [{ type: 'supprimer_page' as never, cible: 'section:S-wiki', raison: 'Nettoyer.' }] }), /inconnu/],
 		['an action on the wrong kind of target', avec({ plan: [{ type: 'corriger_document', cible: 'recu:R1', raison: 'Corriger.' }] }), /autre genre/],
 		['an invented number', avec({ resume: 'Environ 280 personnes concernées.' }), /nombre/],

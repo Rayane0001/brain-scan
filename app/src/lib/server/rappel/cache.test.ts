@@ -12,6 +12,12 @@ it('keys are stable digests that change with every part and reveal nothing', asy
 	}
 });
 
+it('isolates identical incident IDs and views across corpora', async () => {
+	const nordia = await cleCache({ ...base, corpus: 'nordia:public', incident: 'F-same' });
+	const gitlab = await cleCache({ ...base, corpus: 'gitlab:public', incident: 'F-same' });
+	expect(gitlab).not.toBe(nordia);
+});
+
 it('evicts the least recently used entry and expires old ones', () => {
 	let t = 0;
 	const c = creerCache<number>({ max: 2, dureeMs: 100, maintenant: () => t });

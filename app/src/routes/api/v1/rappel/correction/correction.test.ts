@@ -4,12 +4,16 @@ import type { ResultatRedaction } from '#lib/server/rappel/rediger.ts';
 
 // vi.mock needs every export the module reads to exist, even when unset.
 const env = vi.hoisted((): Record<string, string | undefined> => Object.fromEntries(
-	['API_TOKEN', 'ANTHROPIC_API_KEY', 'RAPPEL_IA_BASE_URL', 'RAPPEL_IA_CLE', 'RAPPEL_IA_MODELE', 'RAPPEL_IA_TIMEOUT_MS', 'RAPPEL_IA_SANS_REFLEXION', 'RAPPEL_IA_MAX_APPELS'].map((k) => [k, undefined])));
+	['API_TOKEN', 'ANTHROPIC_API_KEY', 'RAPPEL_IA_BASE_URL', 'RAPPEL_IA_CLE', 'RAPPEL_IA_MODELE', 'RAPPEL_IA_TIMEOUT_MS', 'RAPPEL_IA_SANS_REFLEXION', 'RAPPEL_IA_MAX_APPELS', 'RAPPEL_LABO'].map((k) => [k, undefined])));
+const app = vi.hoisted(() => ({ dev: false, browser: false, building: false, version: 't' }));
 vi.mock('$app/env/private', () => env);
+vi.mock('$app/env', () => app);
 vi.mock('@brainscan/moteur/donnees.ts', async (original) => {
-	const { donnees } = await original<typeof import('@brainscan/moteur/donnees.ts')>();
-	return { donnees: { ...donnees, vues: [...donnees.vues, { id: 'privee', publique: false, domaines: ['frais'] }] } };
+	const donneesMoteur = await original<typeof import('@brainscan/moteur/donnees.ts')>();
+	const donnees = { ...donneesMoteur.donnees, vues: [...donneesMoteur.donnees.vues, { id: 'privee', publique: false, domaines: ['frais'] }] };
+	return { ...donneesMoteur, donnees, cerveau: (nom: unknown) => nom === 'nordia' ? donnees : donneesMoteur.cerveau(nom) };
 });
+import { cerveau } from '@brainscan/moteur/donnees.ts';
 const { POST } = await import('./+server.ts');
 
 const valide = { fait: 'F-plafond-repas', valeur: '28', cible: 'personne', nature: 'correction', effetLe: null };
@@ -24,25 +28,27 @@ async function statut(corps: unknown): Promise<number> {
 	}
 }
 
-async function appeler(corps: unknown): Promise<ResultatRedaction> {
-	const reponse = await envoyer(corps);
+async function appeler(corps: unknown, adresse = '203.0.113.1'): Promise<ResultatRedaction> {
+	const reponse = await envoyer(corps, undefined, undefined, 'nordia', adresse);
 	expect(reponse.status).toBe(200);
 	return reponse.json();
 }
 
-function envoyer(corps: unknown, vue?: string, jeton?: string) {
+function envoyer(corps: unknown, vue?: string, jeton?: string, corpus = 'nordia', adresse = '203.0.113.1') {
 	const url = new URL('http://app.test/api/v1/rappel/correction');
+	if (corpus !== 'nordia') url.searchParams.set('corpus', corpus);
 	if (vue !== undefined) url.searchParams.set('vue', vue);
 	const request = new Request(url, {
 		method: 'POST', headers: jeton ? { authorization: `Bearer ${jeton}` } : {}, body: typeof corps === 'string' ? corps : JSON.stringify(corps)
 	});
-	return POST({ request, getClientAddress: () => '203.0.113.1' } as unknown as RequestEvent<Record<string, never>, '/api/v1/rappel/correction'>);
+	return POST({ request, getClientAddress: () => adresse } as unknown as RequestEvent<Record<string, never>, '/api/v1/rappel/correction'>);
 }
 
 describe('POST /api/v1/rappel/correction', () => {
 	const f = vi.fn<typeof fetch>();
 	beforeEach(() => {
 		for (const k in env) env[k] = undefined;
+		app.dev = false;
 		f.mockReset();
 		vi.stubGlobal('fetch', f);
 	});
@@ -65,6 +71,7 @@ describe('POST /api/v1/rappel/correction', () => {
 		const injection = { ...valide, sortieInjectee: bon };
 		await expect(envoyer(injection, 'privee')).rejects.toMatchObject({ status: 503 });
 		env.API_TOKEN = 'jeton-de-test';
+		env.RAPPEL_LABO = '1';
 		await expect(envoyer(injection, 'privee', 'incorrect')).rejects.toMatchObject({ status: 401 });
 		const autorisee = await envoyer(injection, 'privee', 'jeton-de-test');
 		expect(await autorisee.json()).toMatchObject({ mode: 'injecte' });
@@ -78,6 +85,18 @@ describe('POST /api/v1/rappel/correction', () => {
 		expect(await statut({ ...valide, fait: 'F-inconnu' })).toBe(404);
 	});
 
+	it('selects the named corpus and rejects unknown corpora', async () => {
+		const donneesGitLab = cerveau('gitlab')!;
+		const fait = donneesGitLab.faits[0];
+		const resultat = await envoyer({
+			fait: fait.id, valeur: fait.enonces[0].valeur, cible: 'personne', nature: 'correction', effetLe: null
+		}, undefined, undefined, 'gitlab');
+		const corps = await resultat.json() as { contexte: { sujet: string } };
+		expect(corps.contexte.sujet).toBe(fait.sujet);
+		await expect(envoyer(valide, undefined, undefined, 'inconnu')).rejects.toMatchObject({ status: 404 });
+		expect(f).not.toHaveBeenCalled();
+	});
+
 	it('413s on a body over 4 KB', async () => {
 		expect(await statut({ ...valide, sortieInjectee: 'x'.repeat(5000) })).toBe(413);
 	});
@@ -89,8 +108,10 @@ describe('POST /api/v1/rappel/correction', () => {
 		expect(f).not.toHaveBeenCalled();
 	});
 
-	it('validates an injected output with zero provider calls, even when configured', async () => {
+	it('restricts injected output to advanced mode and never calls a provider', async () => {
 		Object.assign(env, { RAPPEL_IA_BASE_URL: 'http://ia.test', RAPPEL_IA_MODELE: 'm' });
+		await expect(envoyer({ ...valide, sortieInjectee: bon })).rejects.toMatchObject({ status: 403 });
+		env.RAPPEL_LABO = '1';
 		expect(await appeler({ ...valide, sortieInjectee: bon })).toMatchObject({ mode: 'injecte', validation: { ok: true } });
 		expect(await appeler({ ...valide, sortieInjectee: { ...bon, corps: bon.corps + ' (ex-20)' } }))
 			.toMatchObject({ mode: 'secours', tentative: 'injectee', brouillonRejete: { corps: bon.corps + ' (ex-20)' }, erreur: { type: 'rejet_validation' } });
@@ -105,6 +126,24 @@ describe('POST /api/v1/rappel/correction', () => {
 		expect(corps.proposition.texte).toContain('28 €');
 		const envoye = JSON.parse(f.mock.calls[0][1]!.body as string).messages[1].content;
 		expect(JSON.parse(envoye)).toEqual(corps.contexte);
+	});
+
+	it('caches only public provider drafts and uses the same validated context', async () => {
+		Object.assign(env, { RAPPEL_IA_BASE_URL: 'http://ia.test', RAPPEL_IA_MODELE: 'm' });
+		f.mockImplementation(async () => new Response(JSON.stringify({ choices: [{ message: { content: JSON.stringify(bon) } }] })));
+		const demande = { ...valide, version: 44 };
+		const first = await appeler(demande, '203.0.113.42');
+		expect(first).toMatchObject({ mode: 'ia', cache: false });
+		expect(await (await envoyer(demande, undefined, undefined, 'nordia', '203.0.113.42')).json()).toMatchObject({ mode: 'ia', cache: true });
+		const nouvelleVersion = await (await envoyer({ ...demande, version: 45 }, undefined, undefined, 'nordia', '203.0.113.42')).json();
+		expect(nouvelleVersion).toMatchObject({ mode: 'ia', cache: false, erreur: null });
+		expect(f).toHaveBeenCalledTimes(2);
+
+		env.API_TOKEN = 'jeton-de-test';
+		const privateRequest = () => envoyer(valide, 'privee', 'jeton-de-test', 'nordia', '203.0.113.42');
+		await privateRequest();
+		await privateRequest();
+		expect(f).toHaveBeenCalledTimes(4);
 	});
 	it('uses the shared Anthropic model by default for recipient drafts', async () => {
 		env.ANTHROPIC_API_KEY = 'test-key';
@@ -123,6 +162,7 @@ describe('POST /api/v1/rappel/correction', () => {
 
 	it('keeps the page target available for Lab validation without a live Rappel provider call', async () => {
 		env.ANTHROPIC_API_KEY = 'test-key';
+		env.RAPPEL_LABO = '1';
 		expect(await appeler({ ...valide, cible: 'page' })).toMatchObject({ mode: 'secours', tentative: 'aucune' });
 		expect(await appeler({ ...valide, cible: 'page', sortieInjectee: bon })).toMatchObject({ mode: 'injecte' });
 		expect(f).not.toHaveBeenCalled();

@@ -30,8 +30,9 @@ describe('validerPatch', () => {
 	it.each([
 		['a stale commit', patch('Conservation : 45 jours (90 jours pour les audits).', { commit: 'c8' }), /version/],
 		['an unknown section', patch('x', { section: 'S-x' }), /inconnue/],
-		['a passage not in the page', patch('Conservation : 45 jours.', { original: 'Conservation : 30 jours.' }), /mot pour mot/],
-		['an ambiguous passage', patch('x', { original: 'écris 999 ou 30. Conservation : 30 jours' }), /plusieurs/],
+		['a passage not in the page', patch('Conservation : 45 jours.', { original: 'Conservation : 30 jours.' }), /citation/],
+		['a shortened passage within the page', patch('Conservation : 45 jours.', { original: 'Conservation : 30 jours' }), /citation/],
+		['an added line break', patch('Conservation : 45 jours\n(90 jours pour les audits).'), /ligne/],
 		['extra fields', { ...patch('x'), note: 1 }, /exactement/],
 		['a missing field', { section: 'S-wiki', original, propose: original }, /exactement/],
 		['an over-long passage', patch('x', { original: 'a'.repeat(4001) }), /trop long/],
@@ -43,6 +44,20 @@ describe('validerPatch', () => {
 	});
 	it('refuses a decision about another fact', () => {
 		expect(() => validerPatch(patch(original), autreCorpus.sections, decision('F-autre', '45'), fait)).toThrow();
+	});
+
+	it('rejects a cited passage where the old value is ambiguous', () => {
+		const citation = 'Conservation : 30 jours puis 30 jours.';
+		const faitDouble = {
+			...fait,
+			enonces: fait.enonces.map((e) => e.section === wiki.id ? { ...e, citation } : e)
+		};
+		const sectionDouble = { ...wiki, texte: citation };
+		const resultat = validerPatch(
+			{ section: wiki.id, commit: wiki.commit, original: citation, propose: 'Conservation : 45 jours puis 30 jours.' },
+			[sectionDouble], resolution, faitDouble
+		);
+		expect(resultat).toMatchObject({ ok: false, raisons: [expect.stringMatching(/plusieurs/)] });
 	});
 });
 

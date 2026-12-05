@@ -25,7 +25,7 @@ const CIBLES: Record<TypeAction, readonly string[]> = {
 };
 const LIMITES = { resume: 400, explication: 1500, texte: 400, court: 300, hypotheses: 5, plan: 10, prevention: 5, preuves: 8 };
 // A hypothesis must read as one; certainty words turn it into an unverified conclusion.
-const PRUDENCE = /\b(?:hypothese|pourrai(?:t|en)t?|peut-etre|possible(?:ment)?|semble(?:nt)?|probablement|eventuellement|il se peut)\b/;
+const PRUDENCE = /\b(?:pourrai(?:t|en)t?|peut-etre|possible(?:ment)?|semble(?:nt)?|probablement|eventuellement|il se peut)\b/;
 const CERTITUDE = /\b(?:certainement|sans aucun doute|a coup sur|est la cause|en est la cause|prouve|demontre)\b/;
 // Accomplished actions: the model only drafts, humans approve, sending is simulated.
 const ACCOMPLI = /\b(?:a|ont|avons|ai|avez|est|sont|ete|etait|etaient)\s+(?:deja\s+|bien\s+)?(?:ete\s+)?(?:envoye|approuve|modifie|corrige|notifie|publie|supprime|mis a jour|applique|valide)e?s?\b|\b(?:c'est fait|c’est fait)\b/;
