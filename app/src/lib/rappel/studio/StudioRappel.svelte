@@ -189,7 +189,7 @@
 	});
 </script>
 
-<main class="ui exploration studio" aria-labelledby="studio-titre">
+<article class="ui exploration studio" aria-labelledby="studio-titre">
 	<header>
 		<p class="etiquette">Mode avancé · simulation locale</p>
 		<h1 id="studio-titre">Studio de scénarios</h1>
@@ -263,7 +263,7 @@
 			</Onglets>
 		</section>
 	{/if}
-</main>
+</article>
 
 <style>
 	.studio { display: grid; gap: 1.2rem; }
