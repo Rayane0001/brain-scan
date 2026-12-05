@@ -1,8 +1,7 @@
 // Import a folder of Markdown pages (a wiki export, a git repo) into sections, incrementally.
-// Usage: npm run importer -w @brainscan/moteur -- <folder> --base <url of the folder> [--commit <id>] [--sortie <file>]
+// Usage: npm run importer -w @brainscan/moteur -- <folder> --base <url of the folder> --commit <id> [--sortie <file>]
 // Only new or modified sections are listed for fact extraction; unchanged ones keep their facts.
 import { createHash } from 'node:crypto';
-import { execFileSync } from 'node:child_process';
 import { existsSync, readFileSync, readdirSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { parseArgs } from 'node:util';
@@ -19,13 +18,9 @@ const { positionals, values } = parseArgs({
 	}
 });
 const dossier = positionals[0];
-if (!dossier || !values.base)
-	throw new Error('Usage : importer <dossier> --base <url du dossier> [--commit <id>] [--sortie <fichier>]');
-const commit =
-	values.commit ??
-	execFileSync('git', ['-C', dossier, 'rev-parse', 'HEAD'], {
-		encoding: 'utf8'
-	}).trim();
+if (!dossier || !values.base || !values.commit)
+	throw new Error('Usage : importer <dossier> --base <url du dossier> --commit <id> [--sortie <fichier>]');
+const commit = values.commit;
 
 const fichiers = readdirSync(dossier, { recursive: true, encoding: 'utf8' })
 	.filter((f) => f.endsWith('.md'))

@@ -98,7 +98,7 @@
 		{ "id": "R-006", "question": "Télétravail : combien de jours par semaine ?", "fait": "F-teletravail", "valeur_donnee": "3", "section": "S-rh-accord", "destinataire": "salarié-09", "date": "2026-11-18", "via": "assistant intégré" }
 	],
 	"vues": [
-		{ "id": "tout", "nom": "Tout le cerveau", "domaines": ["frais", "rh", "securite"] },
-		{ "id": "frais", "nom": "Frais professionnels", "domaines": ["frais"] }
+		{ "id": "tout", "nom": "Tout le cerveau", "domaines": ["frais", "rh", "securite"], "publique": true },
+		{ "id": "frais", "nom": "Frais professionnels", "domaines": ["frais"], "publique": true }
 	]
 }
