@@ -1,7 +1,7 @@
 <script lang="ts">
 	import Cerveau from '@brainscan/cerveau/Cerveau3D.svelte';
-	import { donnees } from '@brainscan/moteur/donnees.ts';
-	import { conflits } from '@brainscan/moteur/moteur.ts';
+	import { corpus, donnees } from '@brainscan/moteur/donnees.ts';
+	import { conflits, enConflit } from '@brainscan/moteur/moteur.ts';
 	import { page } from '$app/state';
 	import { parcours } from '#lib/panneau/parcours.svelte.ts';
 	import { creerSession } from '#lib/panneau/session.svelte.ts';
@@ -21,12 +21,23 @@
 	const pagesFausses = cible.enonces.filter((e) => e.valeur !== valeur).length;
 	const pluriel = (n: number, mot: string) => `${n} ${mot}${n > 1 ? 's' : ''}`;
 
+	// Proof on a real company's documentation: GitLab's public handbook, read at a pinned commit.
+	const gitlab = corpus.gitlab;
+	const reel = gitlab.faits.find(enConflit);
+	if (!reel) throw new Error('Pitch : aucun conflit dans le cerveau GitLab');
+	const sectionReelle = (id: string) => {
+		const s = gitlab.sections.find((x) => x.id === id);
+		if (!s) throw new Error(`Pitch : section GitLab inconnue ${id}`);
+		return s;
+	};
+
 	const diapos = [
 		{ etape: 0, legende: 'Dans chaque entreprise, deux pages finissent par dire deux choses différentes.' },
 		{ etape: 1, legende: 'Personne ne le voit. Et l’IA interne répète la mauvaise version, avec aplomb.' },
 		{ etape: 2, legende: 'Brain Scan lit toute la documentation et allume chaque contradiction. L’IA refuse d’y répondre.' },
 		{ etape: 3, legende: 'Un humain choisit la bonne valeur. Brain Scan sait qui a reçu l’ancienne.' },
 		{ etape: 5, legende: 'Les pages sont corrigées, les personnes prévenues, et l’IA répond avec sa source.' },
+		{ etape: 5, legende: 'Pas qu’une démo : sur le vrai manuel de GitLab, deux plafonds pour le même repas.' },
 		{ etape: 5, legende: 'Toute IA de l’entreprise passe par le cerveau, par une API ou par MCP.' },
 		{ etape: 5, legende: 'Combien de contradictions chez vous\u00a0? La démo est en ligne, sans compte.' }
 	];
@@ -101,6 +112,18 @@
 						{valeur}&nbsp;{cible.unite} avec sa source.
 					</p>
 				{:else if i === 5}
+					<h2>Et chez GitLab&nbsp;?</h2>
+					<ul class="valeurs">
+						{#each reel.enonces as e (e.section)}
+							<li>
+								<strong>{e.valeur}&nbsp;{reel.unite}</strong>
+								<a href={sectionReelle(e.section).url}>{sectionReelle(e.section).page}</a>
+							</li>
+						{/each}
+					</ul>
+					<p>Même repas d’équipe, deux plafonds par personne, dans leur manuel public.</p>
+					<a class="bouton discret" href="/scan?corpus=gitlab">Scanner GitLab</a>
+				{:else if i === 6}
 					<h2>Une source de vérité pour toutes vos IA.</h2>
 					<pre><code>GET /api/v1/vues/frais/rechercher?q=…
 MCP /mcp/frais</code></pre>
@@ -229,6 +252,8 @@ MCP /mcp/frais</code></pre>
 	}
 	.valeurs strong {
 		min-width: 4ch;
+		flex-shrink: 0;
+		white-space: nowrap;
 		font: 700 2.2em / 1 var(--police-titre);
 		letter-spacing: -0.04em;
 		color: var(--conflit);

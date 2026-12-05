@@ -123,3 +123,64 @@ describe('corpora', () => {
 		expect(Object.keys(nordia.registre.incidents)).toHaveLength(1);
 	});
 });
+
+describe('the history and the AI', () => {
+	it('going back before a choice makes its undelivered repairs obsolete, and undoing the return reopens consistently', async () => {
+		const session = creerSession(donnees);
+		await session.trancher(FAIT, '28');
+		session.toutApprouver(FAIT);
+		const id = session.ajouter('role', 'Contrôleur de gestion');
+		session.revenir('D-1');
+		expect(session.noeuds.some((n) => n.id === id)).toBe(false);
+		const [premier] = incidentsDe(session);
+		expect(premier.statut).toBe('clos');
+		expect(etats(premier).every((e) => e === 'obsolete')).toBe(true);
+		const retour = session.journal.at(-1)!;
+		expect(new Set(session.registre.journal.filter((e) => e.type === 'rouvrir').map((e) => e.decision))).toEqual(new Set([retour.id]));
+		expect(session.approuve.pages).toEqual([]);
+
+		// Undoing the return: the value is back, as a new incident version linked to the undo, with fresh repairs.
+		await session.annuler(retour.id);
+		const [, second] = incidentsDe(session);
+		expect(second).toMatchObject({ version: 2, statut: 'ouvert', resolution: { valeur: '28', decision: session.journal.at(-1)!.id } });
+		expect(etats(second).some((e) => e === 'obsolete')).toBe(false);
+		expect(session.faits.find((f) => f.id === FAIT)?.verite).toBe('28');
+		expect(session.noeuds.some((n) => n.id === id)).toBe(true);
+	});
+
+	it('lets the AI choose alone where allowed, but no repair is approved or sent until a human confirms', async () => {
+		const ia = {
+			nom: 'modèle de test',
+			router: async () => ({ fait: null, jetons: 0 }),
+			rediger: async () => '',
+			agir: async () => ({ texte: '', propositions: [{ type: 'choix' as const, fait: FAIT, valeur: '28', raison: 'page de référence' }] })
+		};
+		const session = creerSession(donnees, ia);
+		session.autoriser('choix', true);
+		await session.consulter('tranche');
+		// The impact is computed at once, deterministically; the drafts wait for the human.
+		const [incident] = incidentsDe(session);
+		expect(incident.resolution).toMatchObject({ par: 'IA', valeur: '28' });
+		expect(incident.impact.pages.length).toBeGreaterThan(0);
+		await new Promise((r) => setTimeout(r));
+		expect(session.aConfirmer(FAIT)).toBe(incident.resolution.decision);
+
+		session.toutApprouver(FAIT);
+		session.envoyerTout(FAIT);
+		session.approuverPage(FAIT, incident.impact.pages[0].section);
+		expect(session.message).toMatch(/confirmer/);
+		expect(etats(incidentsDe(session)[0]).some((e) => e === 'approuvee' || e === 'envoyee_simulee')).toBe(false);
+
+		session.confirmer(FAIT);
+		expect(session.journal.at(-1)).toMatchObject({ type: 'confirmation', par: 'visiteur', decision: incident.resolution.decision });
+		expect(session.aConfirmer(FAIT)).toBeNull();
+		session.toutApprouver(FAIT);
+		expect(etats(incidentsDe(session)[0])).toContain('approuvee');
+
+		// Undoing the confirmation locks the repairs again.
+		session.annuler(session.journal.at(-1)!.id);
+		expect(session.aConfirmer(FAIT)).toBe(incident.resolution.decision);
+		session.envoyerTout(FAIT);
+		expect(etats(incidentsDe(session)[0])).not.toContain('envoyee_simulee');
+	});
+});
