@@ -15,10 +15,10 @@ it('expose seulement le contexte du fait décidé et rend les valeurs et la sour
 	expect(ctx).toEqual({
 		cible: 'personne', sujet: "Plafond de remboursement d'un repas en déplacement", valeur: '28', unite: '€',
 		citation: '28 € par repas', nature: 'correction', effetLe: null,
-		source: { page: 'Politique de frais', titre: 'Repas en déplacement', url: 'https://nordia.example/handbook/frais#repas' }
+		source: { page: 'Politique de frais', titre: 'Repas en déplacement', url: '/nordia/politique-de-frais#repas-en-deplacement' }
 	});
 	expect(validerProposition(p, ctx, ['20'])).toEqual({ ok: true, proposition: p });
-	expect(rendre(p, ctx).texte).toContain('28 €. Référence : « Repas en déplacement · Politique de frais »\nhttps://');
+	expect(rendre(p, ctx).texte).toContain('28 €. Référence : « Repas en déplacement · Politique de frais »\n/nordia/politique-de-frais#repas-en-deplacement');
 	expect(() => contexteCorrection(impact, { ...resolution, version: 2 }, 'page', donnees)).toThrow();
 });
 
@@ -75,7 +75,7 @@ it.each([
 
 it.each([
 	{
-		contexte: ctx,
+		contexte: { ...ctx, source: { ...ctx.source, url: 'https://nordia.example/handbook/frais#repas' } },
 		objet: 'Correction : plafond de remboursement repas en déplacement',
 		corps: "Bonjour,\n\nLa valeur applicable pour le plafond de remboursement d'un repas en déplacement est {{VALEUR}}.\n\nCette correction s'appuie sur la source officielle : {{SOURCE}}.\n\nCordialement,",
 		attendu: 'source officielle : « Repas en déplacement · Politique de frais ».'

@@ -1,6 +1,9 @@
 <script lang="ts">
 	import { executerRegressions, type LigneRegression } from './regressions.ts';
 
+	import type { Corpus } from './scenario.ts';
+	let { corpus }: { corpus: Corpus } = $props();
+
 	let lignes = $state.raw<LigneRegression[]>([]);
 	const echecs = $derived(lignes.filter((l) => !l.ok).length);
 </script>
@@ -8,7 +11,7 @@
 <section aria-labelledby="t-regressions">
 	<h2 id="t-regressions">7 · Régressions</h2>
 	<p class="note">Scénarios fixes, résultats attendus écrits à la main ; exécute <code>analyserImpact</code>, <code>validerProposition</code> et <code>verifierApresResolution</code>.</p>
-	<div class="actions"><button class="primaire" onclick={() => (lignes = executerRegressions())}>Lancer les régressions</button></div>
+	<div class="actions"><button class="primaire" onclick={() => (lignes = executerRegressions(corpus))}>Lancer les régressions</button></div>
 	{#if lignes.length}
 		<p data-testid="regressions-bilan" class={echecs ? 'ko' : 'ok'} aria-live="polite">
 			{echecs ? `${echecs} échec(s) sur ${lignes.length}` : `${lignes.length}/${lignes.length} réussies`}

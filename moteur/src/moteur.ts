@@ -90,7 +90,9 @@ export function etatsNoeuds(
 		monter(f.id, e);
 		for (const en of f.enonces) {
 			const fautive = e === 'desynchronise' && en.valeur !== f.verite && !approuve.pages.includes(clePage(f.id, en.section));
-			monter(en.section, e === 'conflit' ? 'conflit' : fautive ? 'desynchronise' : 'accorde');
+			let etatPage: EtatNoeud = fautive ? 'desynchronise' : 'accorde';
+			if (e === 'conflit') etatPage = 'conflit';
+			monter(en.section, etatPage);
 		}
 	}
 	return etats;

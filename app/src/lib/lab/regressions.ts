@@ -1,5 +1,4 @@
-import { donnees as cerveau } from '@brainscan/moteur/donnees.ts';
-import { trancher } from '@brainscan/moteur/moteur.ts';
+import { enConflit, trancher } from '@brainscan/moteur/moteur.ts';
 import {
 	analyserImpact, indexerRecus, instantaneReponses, secours, validerProposition, verifierApresResolution,
 	type ContexteCorrection, type Impact, type RecuTrace, type Resolution, type ResultatVerification
@@ -105,24 +104,28 @@ export const regressions: Regression[] = [
 		attendu: 'acceptée',
 		explication: 'Le modèle de secours est valide par construction.',
 		executer: () => verdict(secours(ctx))
-	},
-	{
-		nom: 'Vérification après décision sur le cerveau publié',
-		attendu: '5/5 ok',
-		explication: 'Fait décidé, fait en conflit, deux faits indépendants et un nouveau reçu (cerveau à 4 faits).',
-		executer: () => {
-			const decision = { ...correction, fait: 'F-plafond-repas' };
-			const avant = instantaneReponses(cerveau.faits, cerveau.sections);
-			const faits = cerveau.faits.map((f) => f.id === decision.fait ? trancher(f, '28', 'finance', []).fait : f);
-			return bilan(verifierApresResolution(cerveau, faits, decision, avant));
-		}
 	}
 ];
 
 export type LigneRegression = { nom: string; attendu: string; obtenu: string; ok: boolean; explication: string };
 
-export function executerRegressions(): LigneRegression[] {
-	return regressions.map(({ nom, attendu, explication, executer }) => {
+export function executerRegressions(cerveau: Corpus): LigneRegression[] {
+	const total = cerveau.faits.length + 1;
+	const verification = {
+		nom: 'Vérification après décision sur le cerveau publié',
+		attendu: `${total}/${total} ok`,
+		explication: 'Fait décidé, autres réponses inchangées et nouveau reçu.',
+		executer: () => {
+			const fait = cerveau.faits.find(enConflit);
+			if (!fait) throw new Error('Aucun fait public en conflit.');
+			const valeur = fait.enonces[0].valeur;
+			const decision = { ...correction, fait: fait.id, valeur };
+			const avant = instantaneReponses(cerveau.faits, cerveau.sections);
+			const faits = cerveau.faits.map((f) => f.id === fait.id ? trancher(f, valeur, 'finance', []).fait : f);
+			return bilan(verifierApresResolution(cerveau, faits, decision, avant));
+		}
+	};
+	return [...regressions, verification].map(({ nom, attendu, explication, executer }) => {
 		let obtenu: string;
 		try {
 			obtenu = executer();

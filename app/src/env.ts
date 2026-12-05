@@ -8,6 +8,11 @@ export const variables = defineEnvVars({
 		schema: (valeur) => valeur || undefined,
 		description: 'Server-side key of the model that routes free questions. Never sent to the browser.'
 	},
+	API_TOKEN: {
+		// Optional: without it, only public views answer; a private view then refuses with 503.
+		schema: (valeur) => valeur || undefined,
+		description: 'Bearer token an external AI sends to read a view that is not public.'
+	},
 	RAPPEL_IA_BASE_URL: optionnel('Optional OpenAI-compatible base URL for recipient drafts'),
 	RAPPEL_IA_CLE: optionnel('Optional key for the OpenAI-compatible provider'),
 	RAPPEL_IA_MODELE: optionnel('Model name for the OpenAI-compatible provider'),

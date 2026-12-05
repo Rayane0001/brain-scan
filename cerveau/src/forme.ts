@@ -37,6 +37,40 @@ const plis = (x: number, y: number, z: number) =>
 		0.7 * Math.sin(y * 0.19 + Math.cos(z * 0.07) * 2.6 + Math.sin(x * 0.05))) /
 	1.7;
 
+type Point = { p: [number, number, number]; teinte: number };
+
+// Brain stem: a slanted cylinder under the cerebellum.
+function tronc(alea: () => number): Point {
+	const a = alea() * 2 * Math.PI;
+	const y = -88 + alea() * 50;
+	return { p: [Math.cos(a) * 11, y, -22 + Math.sin(a) * 11 - (y + 40) * 0.3], teinte: 0.85 + alea() * 0.15 };
+}
+
+function lobe(tirage: number, cote: number) {
+	if (tirage < 0.17) return CERVELET;
+	return tirage >= 0.3 ? hemisphere(cote) : temporal(cote);
+}
+
+/** A point on (or, for the core, inside) a lobe; null when it falls in a sulcus or hidden inside the hemispheres. */
+function surLobe(tirage: number, cote: number, alea: () => number, gauss: () => number): Point | null {
+	const cortex = tirage >= 0.3;
+	const e = lobe(tirage, cote);
+	const [dx, dy, dz] = [gauss(), gauss(), gauss()];
+	const l = Math.hypot(dx, dy, dz) || 1;
+	const [ux, uy, uz] = [dx / l, dy / l, dz / l];
+	const s = [ux * e.rx, uy * (uy > 0 ? e.haut : e.bas), uz * (uz > 0 ? e.avant : e.arriere)];
+	const coeur = alea() < 0.12;
+	// The cerebellum has thin horizontal folia; the cortex has wavy gyri.
+	const pli = e === CERVELET ? Math.sin(s[1] * 0.9 + Math.sin(s[0] * 0.08) * 1.5) : plis(s[0], s[1], s[2]);
+	if (!coeur && pli < -0.2 && alea() > 0.12) return null;
+	const k = coeur ? Math.sqrt(alea()) * 0.7 : (1 + 0.04 * pli) * (1 - 0.05 * alea() ** 2);
+	const p: [number, number, number] = [e.c[0] + s[0] * k, e.c[1] + s[1] * k, e.c[2] + s[2] * k];
+	// Temporal lobes and cerebellum only show where they stick out of the hemispheres.
+	if (!cortex && dansCerveau(...p)) return null;
+	if (coeur) return { p, teinte: alea() * 0.15 };
+	return { p, teinte: Math.min(1, Math.max(0, 0.42 - p[1] / 130 + (e === CERVELET ? 0.35 : 0) + alea() * 0.2)) };
+}
+
 /** The decorative point cloud: positions, scattered start positions for the intro, gradient 0 (yellow) → 1 (red), seed. */
 export function nuage(n: number, alea = Math.random) {
 	const positions = new Float32Array(n * 3);
@@ -49,35 +83,13 @@ export function nuage(n: number, alea = Math.random) {
 	while (i < n) {
 		const tirage = alea();
 		const cote = alea() < 0.5 ? -1 : 1;
-		let x: number, y: number, z: number, teinte: number;
-		if (tirage < 0.03) {
-			// Brain stem: a slanted cylinder under the cerebellum.
-			const a = alea() * 2 * Math.PI;
-			y = -88 + alea() * 50;
-			[x, z] = [Math.cos(a) * 11, -22 + Math.sin(a) * 11 - (y + 40) * 0.3];
-			teinte = 0.85 + alea() * 0.15;
-		} else {
-			const cortex = tirage >= 0.3;
-			const e = tirage < 0.17 ? CERVELET : cortex ? hemisphere(cote) : temporal(cote);
-			const [dx, dy, dz] = [gauss(), gauss(), gauss()];
-			const l = Math.hypot(dx, dy, dz) || 1;
-			const [ux, uy, uz] = [dx / l, dy / l, dz / l];
-			const s = [ux * e.rx, uy * (uy > 0 ? e.haut : e.bas), uz * (uz > 0 ? e.avant : e.arriere)];
-			const coeur = alea() < 0.12;
-			// The cerebellum has thin horizontal folia; the cortex has wavy gyri.
-			const pli = e === CERVELET ? Math.sin(s[1] * 0.9 + Math.sin(s[0] * 0.08) * 1.5) : plis(s[0], s[1], s[2]);
-			if (!coeur && pli < -0.2 && alea() > 0.12) continue;
-			const k = coeur ? Math.sqrt(alea()) * 0.7 : (1 + 0.04 * pli) * (1 - 0.05 * alea() ** 2);
-			[x, y, z] = [e.c[0] + s[0] * k, e.c[1] + s[1] * k, e.c[2] + s[2] * k];
-			// Temporal lobes and cerebellum only show where they stick out of the hemispheres.
-			if (!cortex && dansCerveau(x, y, z)) continue;
-			teinte = coeur ? alea() * 0.15 : Math.min(1, Math.max(0, 0.42 - y / 130 + (e === CERVELET ? 0.35 : 0) + alea() * 0.2));
-		}
-		positions.set([x, y, z], i * 3);
+		const point = tirage < 0.03 ? tronc(alea) : surLobe(tirage, cote, alea, gauss);
+		if (!point) continue;
+		positions.set(point.p, i * 3);
 		const [ax, ay, az] = [gauss(), gauss(), gauss()];
 		const r = (260 + alea() * 220) / (Math.hypot(ax, ay, az) || 1);
 		departs.set([ax * r, ay * r, az * r], i * 3);
-		teintes[i] = teinte;
+		teintes[i] = point.teinte;
 		graines[i] = alea();
 		i++;
 	}

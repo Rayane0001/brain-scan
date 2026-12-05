@@ -1,21 +1,21 @@
 <script lang="ts">
-	import { donnees as cerveau } from '@brainscan/moteur/donnees.ts';
 	import type { Lab } from './lab.svelte.ts';
 
 	let { lab }: { lab: Lab } = $props();
 	const f = $derived(lab.form);
-	let source = $state('F-plafond-repas');
+	let source = $state('');
+	const choix = $derived(lab.corpus.faits.some((f) => f.id === source) ? source : lab.faitInitial);
 </script>
 
 <section aria-labelledby="t-scenario">
 	<h2 id="t-scenario">1 · Scénario</h2>
 	<div class="actions">
 		<label>Partir d’un fait du cerveau
-			<select bind:value={source}>
-				{#each cerveau.faits as fait (fait.id)}<option value={fait.id}>{fait.sujet}</option>{/each}
+			<select bind:value={() => choix, (v) => (source = v)}>
+				{#each lab.corpus.faits as fait (fait.id)}<option value={fait.id}>{fait.sujet}</option>{/each}
 			</select>
 		</label>
-		<button onclick={() => lab.charger(source)}>Charger</button>
+		<button onclick={() => lab.charger(choix)}>Charger</button>
 	</div>
 	<div class="grille">
 		<label>Sujet <input bind:value={f.sujet} /></label>

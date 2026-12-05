@@ -7,7 +7,7 @@
 <main class="ui">
 	<h1>{page.status === 404 ? "Cette page n'existe pas." : "Quelque chose s'est mal passé."}</h1>
 	<p>Erreur {page.status}{page.error?.message ? ` : ${page.error.message}` : ''}</p>
-	<a class="bouton" href="/">Retour au cerveau</a>
+	<a class="bouton" href="/scan">Retour au cerveau</a>
 </main>
 
 <style>

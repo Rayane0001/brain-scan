@@ -1,20 +1,18 @@
 import { error, json } from '@sveltejs/kit';
+import { API_TOKEN } from '$app/env/private';
 import { donnees } from '@brainscan/moteur/donnees.ts';
 import { creerRecu, LIMITES_RECU } from '@brainscan/moteur/rappel/index.ts';
 import { repondre } from '@brainscan/moteur/moteur.ts';
 import { rechercher } from '@brainscan/moteur/recherche.ts';
+import { laQuestion, ouvrirVue } from '#lib/server/vues.ts';
 import type { RequestHandler } from './$types';
 
 // The published brain returns a receipt for an answered value. The server does not store it.
-export const GET: RequestHandler = ({ params, url }) => {
-	const question = url.searchParams.get('q');
-	if (!question?.trim()) error(400, 'Paramètre q manquant');
+export const GET: RequestHandler = ({ params, url, request }) => {
+	const vue = ouvrirVue(donnees.vues, params.vue, request.headers.get('authorization'), API_TOKEN);
+	const question = laQuestion(url);
 	const via = url.searchParams.get('via');
-	if (question.length > LIMITES_RECU.question) error(400, `Paramètre q limité à ${LIMITES_RECU.question} caractères.`);
 	if (via && via.length > LIMITES_RECU.via) error(400, `Paramètre via limité à ${LIMITES_RECU.via} caractères.`);
-
-	const vue = donnees.vues.find((v) => v.id === params.vue);
-	if (!vue) error(404, `Vue inconnue : ${params.vue}`);
 
 	const { faits, chemin } = rechercher(question, donnees, vue);
 	const fait = donnees.faits.find((f) => f.id === faits[0]);

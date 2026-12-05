@@ -9,7 +9,10 @@
 	import PerformancePanneau from '#lib/lab/Performance.svelte';
 	import RegressionsPanneau from '#lib/lab/Regressions.svelte';
 
-	const lab = new Lab();
+	import type { PageProps } from './$types';
+
+	let { data }: PageProps = $props();
+	const lab = $derived(new Lab(data.corpus));
 </script>
 
 <svelte:head><title>Lab Rappel · Brain Scan</title></svelte:head>
@@ -20,8 +23,8 @@
 	<ScenarioPanneau {lab} />
 	<SynthesePanneau {lab} />
 	<ImpactPanneau {lab} />
-	<IAPanneau />
+	<IAPanneau corpus={data.corpus} />
 	<WorkflowPanneau {lab} />
 	<PerformancePanneau {lab} />
-	<RegressionsPanneau />
+	<RegressionsPanneau corpus={data.corpus} />
 </main>

@@ -3,10 +3,12 @@ import { expect, test } from '@playwright/test';
 // The developer lab runs the real Rappel functions and the real AI endpoint (injected mode: no provider call).
 test('le lab Rappel génère, analyse, passe ses régressions et rejette une sortie hostile', async ({ page }) => {
 	const errors: string[] = [];
-	page.on('console', (m) => m.type() === 'error' && errors.push(m.text()));
+	page.on('console', (m) => m.type() === 'error' && errors.push(`${m.text()} (${m.location().url})`));
 	page.on('pageerror', (e) => errors.push(e.message));
 
-	await page.goto('/lab/rappel');
+	const lab = await page.goto('/lab/rappel');
+	expect(lab?.headers()['content-security-policy']).toContain("connect-src 'self'");
+	expect(lab?.headers()['x-content-type-options']).toBe('nosniff');
 	await expect(page.getByRole('heading', { name: 'Lab Rappel' })).toBeVisible();
 
 	await page.getByLabel('Taille').selectOption('1000');

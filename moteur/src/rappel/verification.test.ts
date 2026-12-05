@@ -18,6 +18,14 @@ it('vérifie la valeur, sa source, les refus, les réponses indépendantes et le
 		{ nom: 'F-teletravail', obtenu: 'Refus pour conflit', ok: true },
 		{ nom: 'F-rotation-mdp', obtenu: '90 jours · S-secu-mdp · exemple-v3', ok: true },
 		{ nom: 'F-divulgation', obtenu: '90 jours · S-secu-failles · exemple-v3', ok: true },
+		{ nom: 'F-plafond-hotel', obtenu: 'Refus pour conflit', ok: true },
+		{ nom: 'F-delai-notes', obtenu: '30 jours · S-frais-delais · exemple-v3', ok: true },
+		{ nom: 'F-indemnite-km', obtenu: '0,45 € par km · S-frais-km · exemple-v3', ok: true },
+		{ nom: 'F-periode-essai', obtenu: 'Refus pour conflit', ok: true },
+		{ nom: 'F-conges', obtenu: '25 jours ouvrés · S-rh-conges · exemple-v3', ok: true },
+		{ nom: 'F-longueur-mdp', obtenu: 'Refus pour conflit', ok: true },
+		{ nom: 'F-delai-incident', obtenu: '24 heures · S-secu-incidents · exemple-v3', ok: true },
+		{ nom: 'F-sauvegardes', obtenu: '35 jours · S-it-sauvegardes · exemple-v3', ok: true },
 		{ nom: 'Reçu après la décision', obtenu: 'juste', ok: true }
 	]);
 });
@@ -37,7 +45,11 @@ it('détecte une mauvaise valeur, un conflit résolu par erreur et une autre sou
 		return f;
 	});
 	const resultats = verifierApresResolution(donnees, modifies, decision, avant);
-	expect(resultats.map(({ ok }) => ok)).toEqual([false, false, false, true, false]);
+	expect(resultats.map(({ nom }) => nom)).toEqual(['Réponse au fait décidé',
+		...donnees.faits.filter((f) => f.id !== decision.fait).map((f) => f.id), 'Reçu après la décision']);
+	expect(resultats.filter(({ ok }) => !ok).map(({ nom }) => nom)).toEqual([
+		'Réponse au fait décidé', 'F-teletravail', 'F-rotation-mdp', 'Reçu après la décision'
+	]);
 	expect(resultats[0]).toMatchObject({ attendu: '28 € · S-frais-politique · exemple-v3' });
 });
 

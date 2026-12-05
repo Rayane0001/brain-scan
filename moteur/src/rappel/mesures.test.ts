@@ -25,7 +25,7 @@ type RuntimeProcess = {
 	memoryUsage: () => { heapUsed: number };
 	report: { getReport: () => { header: { osName: string; osRelease: string; cpus: { model: string }[] } } };
 };
-const runtime = (globalThis as typeof globalThis & { process: RuntimeProcess }).process;
+const runtime = globalThis.process as unknown as RuntimeProcess;
 
 function prng(initialSeed: number) {
 	let seed = initialSeed >>> 0;

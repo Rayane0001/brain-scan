@@ -1,69 +1,18 @@
 <script lang="ts">
 	import { onMount } from 'svelte';
-	import { enConflit } from '@brainscan/moteur/moteur.ts';
 	import type { Session } from './session.svelte.ts';
+	import { parcours } from './parcours.svelte.ts';
 
 	// Demo mode: the whole journey from the arrow keys, a caption per step. Made for a pitch without sound.
 	let { session, onquitter }: { session: Session; onquitter: () => void } = $props();
 
 	// svelte-ignore state_referenced_locally (the script is written once, from the data as published)
-	const cible = session.donnees.faits.find(enConflit);
-	if (!cible) throw new Error('Mode démo : aucun fait en conflit dans les données');
-	const question = `${cible.sujet} ?`;
-	const valeur = cible.enonces[0].valeur;
-
+	const journee = parcours(session);
+	const { etapes, aller } = journee;
+	const i = $derived(journee.i);
 	const TEMPS = ['Voir', 'Trancher', 'Réparer'];
-	const etapes = [
-		{
-			temps: 'Voir',
-			texte: "Toute la documentation d'une entreprise : chaque point est une information, chaque trait un lien.",
-			action: () => session.remettreAZero()
-		},
-		{
-			temps: 'Voir',
-			texte: 'Le scan allume en rouge les faits que deux pages énoncent avec deux valeurs différentes.',
-			action: () => session.scanner()
-		},
-		{
-			temps: 'Trancher',
-			texte: "On pose la question à l'assistant. Il refuse de répondre : les pages se contredisent.",
-			action: () => session.demander(question)
-		},
-		{
-			temps: 'Trancher',
-			texte: `Un humain choisit la valeur en vigueur : ${valeur} ${cible.unite}. Tout ce qui porte encore l'ancienne apparaît.`,
-			action: () => session.trancher(cible.id, valeur)
-		},
-		{
-			temps: 'Réparer',
-			texte: "On approuve les corrections des pages, puis on simule l’envoi aux personnes concernées.",
-			action: () => {
-				session.toutApprouver(cible.id);
-				session.envoyerTout(cible.id);
-			}
-		},
-		{
-			temps: 'Réparer',
-			texte: "La même question : l'assistant répond maintenant, avec sa source.",
-			action: () => session.demander(question)
-		}
-	];
-
-	let i = $state(0);
-	let lecture = $state(false);
 	const dernier = $derived(i === etapes.length - 1);
 
-	// Every step builds on the ones before, and the first one resets: any step is reached by replaying from the start.
-	async function aller(n: number) {
-		if (lecture) return;
-		lecture = true;
-		try {
-			for (let k = n > i ? i + 1 : 0; k <= n; k++) await etapes[k].action();
-			i = n;
-		} finally {
-			lecture = false;
-		}
-	}
 	const suivant = () => aller(dernier ? 0 : i + 1);
 	const precedent = () => i > 0 && aller(i - 1);
 

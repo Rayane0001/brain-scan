@@ -4,8 +4,12 @@ import type { ResultatRedaction } from '#lib/server/rappel/rediger.ts';
 
 // vi.mock needs every export the module reads to exist, even when unset.
 const env = vi.hoisted((): Record<string, string | undefined> => Object.fromEntries(
-	['ANTHROPIC_API_KEY', 'RAPPEL_IA_BASE_URL', 'RAPPEL_IA_CLE', 'RAPPEL_IA_MODELE', 'RAPPEL_IA_TIMEOUT_MS', 'RAPPEL_IA_SANS_REFLEXION', 'RAPPEL_IA_MAX_APPELS'].map((k) => [k, undefined])));
+	['API_TOKEN', 'ANTHROPIC_API_KEY', 'RAPPEL_IA_BASE_URL', 'RAPPEL_IA_CLE', 'RAPPEL_IA_MODELE', 'RAPPEL_IA_TIMEOUT_MS', 'RAPPEL_IA_SANS_REFLEXION', 'RAPPEL_IA_MAX_APPELS'].map((k) => [k, undefined])));
 vi.mock('$app/env/private', () => env);
+vi.mock('@brainscan/moteur/donnees.ts', async (original) => {
+	const { donnees } = await original<typeof import('@brainscan/moteur/donnees.ts')>();
+	return { donnees: { ...donnees, vues: [...donnees.vues, { id: 'privee', publique: false, domaines: ['frais'] }] } };
+});
 const { POST } = await import('./+server.ts');
 
 const valide = { fait: 'F-plafond-repas', valeur: '28', cible: 'personne', nature: 'correction', effetLe: null };
@@ -26,9 +30,11 @@ async function appeler(corps: unknown): Promise<ResultatRedaction> {
 	return reponse.json();
 }
 
-function envoyer(corps: unknown) {
-	const request = new Request('http://app.test/api/v1/rappel/correction', {
-		method: 'POST', body: typeof corps === 'string' ? corps : JSON.stringify(corps)
+function envoyer(corps: unknown, vue?: string, jeton?: string) {
+	const url = new URL('http://app.test/api/v1/rappel/correction');
+	if (vue !== undefined) url.searchParams.set('vue', vue);
+	const request = new Request(url, {
+		method: 'POST', headers: jeton ? { authorization: `Bearer ${jeton}` } : {}, body: typeof corps === 'string' ? corps : JSON.stringify(corps)
 	});
 	return POST({ request, getClientAddress: () => '203.0.113.1' } as unknown as RequestEvent<Record<string, never>, '/api/v1/rappel/correction'>);
 }
@@ -49,9 +55,23 @@ describe('POST /api/v1/rappel/correction', () => {
 		['a bad target', { ...valide, cible: 'equipe' }],
 		['a change without date', { ...valide, nature: 'changement', effetLe: null }],
 		['a correction with a date', { ...valide, effetLe: '2026-01-01' }],
+		['an impossible effective date', { ...valide, nature: 'changement', effetLe: '2026-02-31' }],
 		['a value no page states', { ...valide, valeur: '35' }]
 	])('rejects %s with 400', async (_, corps) => {
 		expect(await statut(corps)).toBe(400);
+	});
+
+	it('authorizes the selected view before reading or drafting its facts', async () => {
+		const injection = { ...valide, sortieInjectee: bon };
+		await expect(envoyer(injection, 'privee')).rejects.toMatchObject({ status: 503 });
+		env.API_TOKEN = 'jeton-de-test';
+		await expect(envoyer(injection, 'privee', 'incorrect')).rejects.toMatchObject({ status: 401 });
+		const autorisee = await envoyer(injection, 'privee', 'jeton-de-test');
+		expect(await autorisee.json()).toMatchObject({ mode: 'injecte' });
+		expect(autorisee.headers.get('cache-control')).toBe('no-store');
+		await expect(envoyer({ ...injection, fait: 'F-teletravail', valeur: '3' }, 'frais'))
+			.rejects.toMatchObject({ status: 404 });
+		expect(f).not.toHaveBeenCalled();
 	});
 
 	it('404s on an unknown fact', async () => {

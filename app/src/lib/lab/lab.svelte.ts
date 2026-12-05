@@ -1,4 +1,4 @@
-import { donnees as cerveau } from '@brainscan/moteur/donnees.ts';
+import { enConflit } from '@brainscan/moteur/moteur.ts';
 import {
 	analyserImpact, appliquer, contexteCorrection, indexerRecus, rendre, secours, validerProposition,
 	type ActionRappel, type Correction, type Impact, type IndexRecus, type RegistreRappel, type Resolution
@@ -13,7 +13,7 @@ export const melangeParDefaut: Melange = {
 const message = (e: unknown) => (e instanceof Error ? e.message : String(e));
 
 export class Lab {
-	form = $state<FormScenario>(formDepuisFait(cerveau, 'F-plafond-repas'));
+	form: FormScenario;
 	erreursScenario = $state.raw<string[]>([]);
 	scenario = $state.raw<Scenario | null>(null);
 	melange = $state<Melange>({ ...melangeParDefaut });
@@ -27,7 +27,15 @@ export class Lab {
 	erreur = $state<string | null>(null);
 	erreurImpact = $state<string | null>(null);
 
-	constructor() {
+	readonly faitInitial: string;
+	readonly corpus: Corpus;
+
+	constructor(corpus: Corpus) {
+		const fait = corpus.faits.find(enConflit);
+		if (!fait) throw new Error('Aucun conflit public pour le Lab.');
+		this.corpus = corpus;
+		this.faitInitial = fait.id;
+		this.form = $state(formDepuisFait(corpus, fait.id));
 		this.construire();
 	}
 
@@ -44,7 +52,7 @@ export class Lab {
 	}
 
 	charger(id: string) {
-		this.form = formDepuisFait(cerveau, id);
+		this.form = formDepuisFait(this.corpus, id);
 		this.construire();
 	}
 

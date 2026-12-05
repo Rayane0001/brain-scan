@@ -11,7 +11,7 @@ test('demo path runs with zero console or uncaught errors', async ({ page }) => 
 		if (r.method() === 'POST' && r.url().endsWith('/api/v1/rappel/correction')) brouillons.push(r.postDataJSON().cible);
 	});
 
-	await page.goto('/');
+	await page.goto('/scan');
 	await expect(page.locator('h1')).toBeVisible();
 
 	// Server-rendered HTML shows before hydration; wait for it, or errors thrown on startup are missed.
@@ -19,7 +19,7 @@ test('demo path runs with zero console or uncaught errors', async ({ page }) => 
 
 	// See: the brain shows where the company contradicts itself.
 	const compteurs = page.getByTestId('compteurs');
-	await expect(compteurs).toContainText('2 en conflit');
+	await expect(compteurs).toContainText('5 en conflit');
 
 	// The assistant refuses to answer on a fact in conflict.
 	await page.getByLabel('Votre question').fill('Quel est le plafond pour un repas ?');
@@ -29,7 +29,7 @@ test('demo path runs with zero console or uncaught errors', async ({ page }) => 
 	// Decide: a human picks the true value.
 	await page.getByRole('group', { name: /Cerveau/ }).getByRole('button', { name: /Plafond repas en déplacement/ }).click();
 	await page.getByRole('button', { name: 'Trancher : 28 €' }).click();
-	await expect(compteurs).toContainText('1 en conflit');
+	await expect(compteurs).toContainText('4 en conflit');
 	await expect(compteurs).toContainText('1 à réparer');
 
 	// Repair: pages and people that still carry the old value.
@@ -40,12 +40,12 @@ test('demo path runs with zero console or uncaught errors', async ({ page }) => 
 	await expect(page.getByText('Correction approuvée — page non modifiée', { exact: true })).toHaveCount(2);
 	await expect(compteurs).toContainText('1 à réparer');
 	await page.getByRole('button', { name: 'Envoyer les approuvées (simulé)' }).click();
-	await expect(compteurs).toContainText('3 accordés');
+	await expect(compteurs).toContainText('8 accordés');
 	await expect(compteurs).toContainText('0 à réparer');
 
 	await page.getByRole('button', { name: 'Vérifier l’assistant' }).click();
 	const verification = page.getByRole('list', { name: 'Résultats de vérification' });
-	await expect(verification.locator('[data-ok="true"]')).toHaveCount(5);
+	await expect(verification.locator('[data-ok="true"]')).toHaveCount(13);
 	await expect(verification.locator('[data-ok="false"]')).toHaveCount(0);
 
 	// The assistant now answers, with its source.
@@ -54,6 +54,27 @@ test('demo path runs with zero console or uncaught errors', async ({ page }) => 
 	await expect(page.getByTestId('reponse')).toContainText('28 €');
 	await expect(page.getByTestId('reponse')).toContainText('Politique de frais');
 
+	expect(errors).toEqual([]);
+});
+
+test('the landing plays the journey on the brain as it scrolls, then leads to the demo', async ({ page }) => {
+	const errors: string[] = [];
+	page.on('console', (m) => m.type() === 'error' && errors.push(m.text()));
+	page.on('pageerror', (e) => errors.push(e.message));
+
+	await page.goto('/');
+	await page.waitForLoadState('networkidle');
+	await expect(page.getByRole('heading', { level: 1 })).toHaveText('Votre entreprise se contredit.');
+	const fait = page.getByRole('button', { name: /Plafond repas en déplacement/ });
+	await expect(fait).toContainText('en conflit');
+
+	await page.getByRole('heading', { name: /Réparé/ }).scrollIntoViewIfNeeded();
+	await expect(fait).toContainText('accordé');
+	await expect(page.getByRole('link', { name: 'Politique de frais, Repas en déplacement' })).toHaveAttribute('href', '/nordia/politique-de-frais#repas-en-deplacement');
+
+	await page.getByRole('link', { name: 'Lancer la démo' }).last().click();
+	await expect(page).toHaveURL('/scan?demo');
+	await expect(page.getByRole('region', { name: 'Mode démo' })).toBeVisible();
 	expect(errors).toEqual([]);
 });
 
@@ -69,7 +90,7 @@ test('an external AI can query a view of the brain', async ({ request }) => {
 	expect(avecAgent).toMatchObject({
 		fait: 'F-rotation-mdp',
 		reponse: { valeur: '90' },
-		recu: { valeur_donnee: '90', section: 'S-secu-mdp', commit: 'exemple-v3', via: 'Agent test' }
+		recu: { valeur_donnee: '90', section: 'S-secu-mdp', commit: expect.any(String), via: 'Agent test' }
 	});
 	const defaut = await request.get('/api/v1/vues/tout/rechercher', { params: { q: 'renouvellement mots de passe' } });
 	const sansAgent = await defaut.json();
@@ -94,7 +115,7 @@ test('a session receipt becomes an affected recipient when a decision changes', 
 		}
 		await route.continue();
 	});
-	await page.goto('/');
+	await page.goto('/scan');
 	await page.waitForLoadState('networkidle');
 	await page.getByRole('group', { name: /Cerveau/ }).getByRole('button', { name: /Jours de télétravail par semaine/ }).click();
 	await page.getByRole('button', { name: 'Trancher : 3 jours' }).click();
@@ -122,7 +143,7 @@ test('a session receipt becomes an affected recipient when a decision changes', 
 });
 
 test('les reçus incertains cessent de bloquer après une décision de revue', async ({ page }) => {
-	await page.goto('/');
+	await page.goto('/scan');
 	await page.waitForLoadState('networkidle');
 	await page.getByRole('group', { name: /Cerveau/ }).getByRole('button', { name: /Jours de télétravail par semaine/ }).click();
 	await page.getByText('Options de décision').click();
@@ -159,7 +180,7 @@ test('une correction éligible peut être rédigée à nouveau après revue', as
 	page.on('request', (r) => {
 		if (r.method() === 'POST' && r.url().endsWith('/api/v1/rappel/correction')) brouillons.push(r.postDataJSON().cible);
 	});
-	await page.goto('/');
+	await page.goto('/scan');
 	await page.waitForLoadState('networkidle');
 	await page.getByRole('group', { name: /Cerveau/ }).getByRole('button', { name: /Jours de télétravail par semaine/ }).click();
 	await page.getByRole('button', { name: 'Trancher : 3 jours' }).click();
@@ -175,12 +196,13 @@ test('une correction éligible peut être rédigée à nouveau après revue', as
 
 test('le GET publié refuse les paramètres trop longs avant de construire le reçu', async ({ request }) => {
 	const url = '/api/v1/vues/tout/rechercher';
-	const assemble = (taille: number) => 'mots de passe' + ' '.repeat(taille - 'mots de passe'.length);
-	expect((await request.get(url, { params: { q: assemble(4097) } })).status()).toBe(400);
+	const prefixe = 'renouvellement mots de passe';
+	const assemble = (taille: number) => prefixe + ' ' + 'x'.repeat(taille - prefixe.length - 1);
+	expect((await request.get(url, { params: { q: assemble(301) } })).status()).toBe(400);
 	expect((await request.get(url, { params: { q: 'mots de passe', via: 'x'.repeat(257) } })).status()).toBe(400);
-	const limite = await request.get(url, { params: { q: assemble(4096), via: 'x'.repeat(256) } });
+	const limite = await request.get(url, { params: { q: assemble(300), via: 'x'.repeat(256) } });
 	expect(limite.status()).toBe(200);
-	expect(await limite.json()).toMatchObject({ recu: { question: assemble(4096), via: 'x'.repeat(256) } });
+	expect(await limite.json()).toMatchObject({ recu: { question: assemble(300), via: 'x'.repeat(256) } });
 });
 
 test('an external AI can read one fact, and the routing door checks its input', async ({ request }) => {
@@ -196,7 +218,7 @@ test('demo mode plays the whole journey from the keyboard', async ({ page }) => 
 	page.on('console', (m) => m.type() === 'error' && errors.push(m.text()));
 	page.on('pageerror', (e) => errors.push(e.message));
 
-	await page.goto('/?demo');
+	await page.goto('/scan?demo');
 	await page.waitForLoadState('networkidle');
 	const demo = page.getByRole('region', { name: 'Mode démo' });
 	await expect(demo).toContainText('1 / 6');
@@ -212,7 +234,7 @@ test('demo mode plays the whole journey from the keyboard', async ({ page }) => 
 	await expect(page.getByTestId('reponse')).toBeHidden();
 	await page.keyboard.press('ArrowRight');
 	await expect(demo).toContainText('6 / 6');
-	await expect(page.getByTestId('compteurs')).toContainText('3 accordés');
+	await expect(page.getByTestId('compteurs')).toContainText('8 accordés');
 	await expect(page.getByTestId('reponse')).toContainText('28 €');
 	await expect(page.getByText("Boîte d'envoi")).toBeVisible();
 
@@ -222,7 +244,7 @@ test('demo mode plays the whole journey from the keyboard', async ({ page }) => 
 });
 
 test('a node can be renamed and a proposed link validated', async ({ page }) => {
-	await page.goto('/');
+	await page.goto('/scan');
 	await page.waitForLoadState('networkidle');
 
 	await page.getByRole('button', { name: /Outil de notes de frais/ }).click();
@@ -242,7 +264,7 @@ test('a node can be renamed and a proposed link validated', async ({ page }) => 
 });
 
 test('the list of facts leads through the journey without the brain, from the keyboard', async ({ page }) => {
-	await page.goto('/');
+	await page.goto('/scan');
 	await page.waitForLoadState('networkidle');
 
 	const faits = page.getByRole('region', { name: 'Faits du cerveau' });

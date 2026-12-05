@@ -1,0 +1,106 @@
+<script lang="ts">
+	import Cerveau from '@brainscan/cerveau/Cerveau3D.svelte';
+	import { donnees } from '@brainscan/moteur/donnees.ts';
+	import { page } from '$app/state';
+	import { iaServeur } from '#lib/assistant/client.ts';
+	import Demo from '#lib/panneau/Demo.svelte';
+	import Panneau from '#lib/panneau/Panneau.svelte';
+	import { creerSession } from '#lib/panneau/session.svelte.ts';
+	import type { PageProps } from './$types';
+
+	let { data }: PageProps = $props();
+
+	// The only wiring in the app: the brain and the panel share one session and nothing else.
+	// svelte-ignore state_referenced_locally (whether a model is connected does not change during a visit)
+	const session = creerSession(donnees, data.ia ? iaServeur(data.ia) : undefined);
+
+	let demo = $state(page.url.searchParams.has('demo'));
+</script>
+
+<svelte:head><title>Brain Scan</title></svelte:head>
+
+<main>
+	<header class="ui">
+		<!-- The brain holds one tab stop per node: the keyboard can jump straight to the list. -->
+		<a class="bouton saut" href="#panneau">Aller au panneau</a>
+		<div>
+			<h1>Brain Scan</h1>
+			<p>Où votre entreprise se contredit, et ce qu'il faut réparer.</p>
+		</div>
+		<nav aria-label="Brain Scan">
+			<a class="bouton discret" href="/connecter">Connecter une IA</a>
+			<button class="discret" aria-pressed={demo} onclick={() => (demo = !demo)}>Mode démo</button>
+		</nav>
+	</header>
+	<div class="cerveau">
+		<Cerveau
+			noeuds={session.noeuds}
+			liens={session.liens}
+			etats={session.etats}
+			selection={session.selection}
+			chemin={session.chemin}
+			onde={session.onde}
+			onselect={session.selectionner}
+			onlien={session.lier}
+		/>
+		{#if demo}<Demo {session} onquitter={() => (demo = false)} />{/if}
+	</div>
+	<Panneau {session} />
+</main>
+
+<style>
+	main {
+		display: grid;
+		grid-template: auto minmax(0, 1fr) / minmax(0, 1fr) minmax(20rem, 30rem);
+		height: 100dvh;
+	}
+	header {
+		position: relative;
+		grid-column: 1 / -1;
+		display: flex;
+		flex-wrap: wrap;
+		align-items: center;
+		justify-content: space-between;
+		gap: 0.4rem 1rem;
+		padding: 0.6rem 1rem;
+		border-bottom: 1px solid var(--surface-2);
+	}
+	h1 {
+		margin: 0;
+		font-size: 1.5rem;
+		line-height: 1.1;
+		letter-spacing: -0.02em;
+		color: var(--jaune);
+	}
+	header p {
+		margin: 0.1rem 0 0;
+		font-size: 0.9rem;
+	}
+	nav {
+		display: flex;
+		gap: 0.5rem;
+	}
+	.cerveau {
+		position: relative;
+		min-height: 0;
+	}
+	/* Small screen: the brain stays on top, the panel scrolls under it, like a sheet. */
+	@media (max-width: 760px) {
+		main {
+			grid-template: auto 40dvh minmax(0, 1fr) / minmax(0, 1fr);
+		}
+		header {
+			padding: 0.45rem 0.75rem;
+		}
+		h1 {
+			font-size: 1.25rem;
+		}
+		header p {
+			display: none;
+		}
+		nav :global(:is(a, button)) {
+			padding-inline: 0.6rem;
+			font-size: 0.78rem;
+		}
+	}
+</style>

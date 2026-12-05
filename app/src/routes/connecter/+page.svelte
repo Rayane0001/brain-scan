@@ -49,7 +49,7 @@
 <svelte:head><title>Connecter une IA · Brain Scan</title></svelte:head>
 
 <main class="ui">
-	<a class="bouton discret retour" href="/">Retour au cerveau</a>
+	<a class="bouton discret retour" href="/scan">Retour au cerveau</a>
 	<h1>Connecter une IA</h1>
 	<p class="chapo">
 		Toute IA branchée ici reçoit la valeur avec sa source. Si les pages se contredisent, elle reçoit un refus.
