@@ -90,7 +90,7 @@ test('an external AI can query a view of the brain', async ({ request }) => {
 	expect(avecAgent).toMatchObject({
 		fait: 'F-rotation-mdp',
 		reponse: { valeur: '90' },
-		recu: { valeur_donnee: '90', section: 'S-secu-mdp', commit: expect.any(String), via: 'Agent test' }
+		recu: { valeur_donnee: '90', section: 'S-secu-mdp', commit: 'exemple-v3', via: 'Agent test' }
 	});
 	const defaut = await request.get('/api/v1/vues/tout/rechercher', { params: { q: 'renouvellement mots de passe' } });
 	const sansAgent = await defaut.json();
