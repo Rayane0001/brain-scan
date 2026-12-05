@@ -1,6 +1,7 @@
 <script lang="ts">
+	import { onMount } from 'svelte';
 	import { grapheImpact, type Incident, type NatureLien, type NoeudImpact } from '@brainscan/moteur/rappel/index.ts';
-	import { disposer, NATURES, preuveNoeud } from './graphe-vue.ts';
+	import { disposer, LARGEUR_MOBILE, modePourLargeur, NATURES, preuveNoeud } from './graphe-vue.ts';
 	import { LIBELLES, type SourceRappel } from './source.ts';
 
 	let { incident, source, maxGroupes = 8 }: { incident: Incident; source: SourceRappel; maxGroupes?: number } = $props();
@@ -8,6 +9,7 @@
 	const graphe = $derived(grapheImpact(incident.impact, source.donnees, { maxGroupes }));
 	const vue = $derived(disposer(graphe));
 	let mode = $state<'graphe' | 'liste'>('graphe');
+	let choisiManuellement = false;
 	let choisi = $state<string | null>(null);
 	let survole = $state<string | null>(null);
 
@@ -36,16 +38,28 @@
 	const nomDe = (n: NoeudImpact) => (n.genre === 'groupe_recus' && n.classement ? `${LIBELLES[n.classement].court} · ${n.via}` : n.libelle);
 	const court = (t: string, n = 26) => (t.length > n ? `${t.slice(0, n - 1)}…` : t);
 	const choisir = (id: string) => (choisi = choisi === id ? null : id);
+	const choisirMode = (valeur: 'graphe' | 'liste') => {
+		choisiManuellement = true;
+		mode = valeur;
+	};
 	const clavier = (e: KeyboardEvent, id: string) => {
 		if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); choisir(id); }
 	};
+
+	onMount(() => {
+		const media = window.matchMedia(`(max-width: ${LARGEUR_MOBILE}px)`);
+		const adapter = () => { mode = modePourLargeur(window.innerWidth, mode, choisiManuellement); };
+		adapter();
+		media.addEventListener('change', adapter);
+		return () => media.removeEventListener('change', adapter);
+	});
 </script>
 
 <div class="graphe">
 	<div class="barre-outils">
 		<div class="onglets" role="group" aria-label="Présentation">
-			<button class="discret" aria-pressed={mode === 'graphe'} onclick={() => (mode = 'graphe')}>Graphe</button>
-			<button class="discret" aria-pressed={mode === 'liste'} onclick={() => (mode = 'liste')}>Liste accessible</button>
+			<button class="discret" aria-pressed={mode === 'graphe'} onclick={() => choisirMode('graphe')}>Graphe</button>
+			<button class="discret" aria-pressed={mode === 'liste'} onclick={() => choisirMode('liste')}>Liste accessible</button>
 		</div>
 		<ul class="legende" aria-label="Légende des liens">
 			{#each Object.entries(NATURES) as [nature, { libelle, trait }] (nature)}

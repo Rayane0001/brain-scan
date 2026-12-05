@@ -16,7 +16,7 @@
 </ol>
 
 <style>
-	.bibliotheque { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 19rem), 1fr)); gap: 0.45rem; }
+	.bibliotheque { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 19rem), 1fr)); gap: 0.45rem; margin: 0; padding: 0; list-style: none; }
 	.cas {
 		width: 100%; height: 100%; display: grid; grid-template-columns: 2rem 1fr; align-items: start;
 		gap: 0.6rem; padding: 0.8rem; text-align: left; color: var(--encre); background: var(--fond);

@@ -4,7 +4,7 @@ import {
 	type Incident, type RecuClasse, type RegistreRappel
 } from '@brainscan/moteur/rappel/index.ts';
 import { analyses, avantApres, bandesChronologie, correctionDuRecu, valeurApplicable } from './affichage.ts';
-import { disposer, preuveNoeud } from './graphe-vue.ts';
+import { disposer, modePourLargeur, preuveNoeud } from './graphe-vue.ts';
 import { incidentActif, LIBELLES, type SourceRappel } from './source.ts';
 
 function simulation(id: string): { source: SourceRappel; incident: Incident } {
@@ -109,6 +109,13 @@ describe('bandesChronologie', () => {
 });
 
 describe('graphe et analyses', () => {
+	it('chooses the accessible list on narrow screens until the user picks a view', () => {
+		expect(modePourLargeur(390, 'graphe', false)).toBe('liste');
+		expect(modePourLargeur(1440, 'liste', false)).toBe('graphe');
+		expect(modePourLargeur(390, 'graphe', true)).toBe('graphe');
+		expect(modePourLargeur(1440, 'liste', true)).toBe('liste');
+	});
+
 	it('place chaque nœud et chaque lien du graphe, et prouve chaque nœud', () => {
 		const { incident, source } = prospectif;
 		const g = grapheImpact(incident.impact, source.donnees, { maxGroupes: 12 });
