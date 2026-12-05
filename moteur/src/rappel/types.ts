@@ -33,7 +33,7 @@ export type Resolution = {
 
 export type Classement = 'errone' | 'perime' | 'exception' | 'incertain' | 'juste' | 'deja_corrige' | 'invalide';
 export type RecuClasse = { recu: RecuTrace; classement: Classement; preuve: string };
-export type PageAffectee = { fait: string; section: string; page: string; citation: string; valeur: string };
+export type PageAffectee = { fait: string; section: string; page: string; citation: string; valeur: string; sectionInconnue?: true };
 export type Impact = {
 	fait: string;
 	version: number;

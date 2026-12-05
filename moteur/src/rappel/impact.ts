@@ -28,9 +28,12 @@ export function analyserImpact(
 ): Impact {
 	const fait = donnees.faits.find((f) => f.id === resolution.fait);
 	const sections = new Map(donnees.sections.map((s) => [s.id, s]));
-	const pages = (fait?.enonces ?? []).filter((e) => e.valeur !== resolution.valeur).map((e) => ({
-		...e, fait: resolution.fait, page: sections.get(e.section)?.page ?? `Section inconnue (${e.section})`
-	}));
+	const pages: Impact['pages'] = (fait?.enonces ?? []).filter((e) => e.valeur !== resolution.valeur).map((e) => {
+		const section = sections.get(e.section);
+		return section
+			? { ...e, fait: resolution.fait, page: section.page }
+			: { ...e, fait: resolution.fait, page: `Section inconnue (${e.section})`, sectionInconnue: true };
+	});
 	const classer = preparerClassement(resolution);
 	const justeLePlusRecent = new Map<string, RecuTrace>();
 	const recus = (index.parFait.get(resolution.fait) ?? []).map((recu) => {
