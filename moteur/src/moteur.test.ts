@@ -1,0 +1,102 @@
+import { describe, expect, it } from 'vitest';
+import { donnees } from './donnees';
+import { clePage, conflits, etat, etatsNoeuds, repondre, trancher, verifier } from './moteur';
+import { rechercher } from './recherche';
+import type { Approbations } from './types';
+
+const fait = (id: string) => donnees.faits.find((f) => f.id === id)!;
+const rien: Approbations = { pages: [], personnes: [] };
+
+describe('brain.json respects the contract', () => {
+	it('every statement is quoted word for word from its section', () => {
+		const faux = donnees.faits.flatMap((f) =>
+			f.enonces.filter((e) => {
+				const section = donnees.sections.find((s) => s.id === e.section);
+				return !section || !verifier(e, section);
+			})
+		);
+		expect(faux).toEqual([]);
+	});
+
+	it('every fact, section and link end has a node', () => {
+		const ids = new Set(donnees.noeuds.map((n) => n.id));
+		const attendus = [
+			...donnees.faits.map((f) => f.id),
+			...donnees.sections.map((s) => s.id),
+			...donnees.liens.flatMap((l) => [l.source, l.cible])
+		];
+		expect(attendus.filter((id) => !ids.has(id))).toEqual([]);
+	});
+});
+
+describe('verifier', () => {
+	const section = donnees.sections[0];
+	it('rejects a quote that is not in the section', () => {
+		expect(verifier({ section: section.id, valeur: '35', citation: '35 € par repas' }, section)).toBe(false);
+	});
+	it('rejects a value that is not in the quote', () => {
+		expect(verifier({ section: section.id, valeur: '35', citation: '28 € par repas' }, section)).toBe(false);
+	});
+});
+
+describe('see, decide, repair', () => {
+	it('finds the facts whose pages disagree', () => {
+		expect(conflits(donnees.faits).map((f) => f.id)).toEqual(['F-plafond-repas', 'F-teletravail']);
+		expect(etat(donnees.faits, donnees.recus, rien)).toEqual({ accordes: 2, enConflit: 2, desynchronises: 0 });
+	});
+
+	it('refuses to answer on a fact in conflict, answers with its source otherwise', () => {
+		expect(repondre(fait('F-plafond-repas'), donnees.sections)).toMatchObject({ refus: 'conflit' });
+		expect(repondre(fait('F-rotation-mdp'), donnees.sections)).toMatchObject({
+			valeur: '90',
+			source: { id: 'S-secu-mdp' }
+		});
+	});
+
+	it('lists the pages and the people to repair once a human decides', () => {
+		const { fait: decide, pages, personnes } = trancher(fait('F-plafond-repas'), '28', 'resp-finance', donnees.recus);
+		expect(pages.map((e) => e.section)).toEqual(['S-frais-faq', 'S-frais-guide']);
+		expect(personnes.map((r) => r.id)).toEqual(['R-001', 'R-002', 'R-003']);
+		expect(repondre(decide, donnees.sections)).toMatchObject({ valeur: '28', source: { id: 'S-frais-politique' } });
+	});
+
+	it('refuses a value no page states', () => {
+		expect(() => trancher(fait('F-plafond-repas'), '35', 'resp-finance', donnees.recus)).toThrow();
+	});
+
+	it('stays out of sync until every page and person is approved', () => {
+		const { fait: decide, pages, personnes } = trancher(fait('F-plafond-repas'), '28', 'resp-finance', donnees.recus);
+		const faits = donnees.faits.map((f) => (f.id === decide.id ? decide : f));
+		expect(etat(faits, donnees.recus, rien)).toEqual({ accordes: 2, enConflit: 1, desynchronises: 1 });
+		expect(etatsNoeuds(donnees, faits, donnees.recus, rien)).toMatchObject({
+			'F-plafond-repas': 'desynchronise',
+			'S-frais-politique': 'accorde',
+			'S-frais-faq': 'desynchronise',
+			'S-rh-livret': 'conflit',
+			'E-finance': 'neutre'
+		});
+
+		const tout: Approbations = {
+			pages: pages.map((e) => clePage(decide.id, e.section)),
+			personnes: personnes.map((r) => r.id)
+		};
+		expect(etat(faits, donnees.recus, tout)).toEqual({ accordes: 3, enConflit: 1, desynchronises: 0 });
+	});
+});
+
+describe('rechercher', () => {
+	it('returns the fact and the path through the nodes', () => {
+		expect(rechercher('Quel est le plafond pour un repas ?', donnees)).toEqual({
+			faits: ['F-plafond-repas'],
+			sections: ['S-frais-politique', 'S-frais-faq', 'S-frais-guide'],
+			chemin: ['S-frais-politique', 'S-frais-faq', 'S-frais-guide', 'F-plafond-repas']
+		});
+	});
+	it('returns nothing when no fact matches', () => {
+		expect(rechercher('Quelle est la couleur du logo ?', donnees).faits).toEqual([]);
+	});
+	it('stays inside the view it is given', () => {
+		const frais = donnees.vues.find((v) => v.id === 'frais')!;
+		expect(rechercher('télétravail', donnees, frais).faits).toEqual([]);
+	});
+});

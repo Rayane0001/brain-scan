@@ -1,0 +1,104 @@
+{
+	"fictif": true,
+	"noeuds": [
+		{ "id": "F-plafond-repas", "type": "fait", "libelle": "Plafond repas en déplacement", "domaine": "frais", "x": -55, "y": 20, "z": 10 },
+		{ "id": "F-teletravail", "type": "fait", "libelle": "Jours de télétravail par semaine", "domaine": "rh", "x": 10, "y": 55, "z": -15 },
+		{ "id": "F-rotation-mdp", "type": "fait", "libelle": "Renouvellement des mots de passe", "domaine": "securite", "x": 60, "y": -5, "z": 20 },
+		{ "id": "F-divulgation", "type": "fait", "libelle": "Délai de publication d'une faille corrigée", "domaine": "securite", "x": 45, "y": -50, "z": -10 },
+		{ "id": "S-frais-politique", "type": "section", "libelle": "Politique de frais · Repas", "domaine": "frais", "x": -85, "y": 45, "z": 25 },
+		{ "id": "S-frais-faq", "type": "section", "libelle": "FAQ nouveaux arrivants · Frais", "domaine": "frais", "x": -80, "y": -5, "z": -20 },
+		{ "id": "S-frais-guide", "type": "section", "libelle": "Guide du manager · Frais", "domaine": "frais", "x": -45, "y": -30, "z": 30 },
+		{ "id": "S-rh-accord", "type": "section", "libelle": "Accord télétravail", "domaine": "rh", "x": -10, "y": 85, "z": 10 },
+		{ "id": "S-rh-livret", "type": "section", "libelle": "Livret d'accueil · Télétravail", "domaine": "rh", "x": 35, "y": 80, "z": -30 },
+		{ "id": "S-secu-mdp", "type": "section", "libelle": "Politique mots de passe", "domaine": "securite", "x": 90, "y": 15, "z": 5 },
+		{ "id": "S-secu-checklist", "type": "section", "libelle": "Checklist sécurité", "domaine": "securite", "x": 80, "y": -25, "z": 35 },
+		{ "id": "S-secu-failles", "type": "section", "libelle": "Gestion des failles", "domaine": "securite", "x": 60, "y": -80, "z": -25 },
+		{ "id": "E-finance", "type": "equipe", "libelle": "Équipe Finance", "domaine": "frais", "x": -95, "y": 80, "z": 0 },
+		{ "id": "E-rh", "type": "equipe", "libelle": "Équipe RH", "domaine": "rh", "x": 15, "y": 98, "z": 20 },
+		{ "id": "E-securite", "type": "equipe", "libelle": "Équipe Sécurité", "domaine": "securite", "x": 98, "y": -50, "z": 0 },
+		{ "id": "O-notes-frais", "type": "outil", "libelle": "Outil de notes de frais", "domaine": "frais", "x": -30, "y": 0, "z": -40 },
+		{ "id": "P-remboursement", "type": "processus", "libelle": "Demande de remboursement", "domaine": "frais", "x": -20, "y": 25, "z": 40 }
+	],
+	"liens": [
+		{ "source": "F-plafond-repas", "cible": "S-frais-politique", "type": "enonce", "valide": true },
+		{ "source": "F-plafond-repas", "cible": "S-frais-faq", "type": "enonce", "valide": true },
+		{ "source": "F-plafond-repas", "cible": "S-frais-guide", "type": "enonce", "valide": true },
+		{ "source": "F-teletravail", "cible": "S-rh-accord", "type": "enonce", "valide": true },
+		{ "source": "F-teletravail", "cible": "S-rh-livret", "type": "enonce", "valide": true },
+		{ "source": "F-rotation-mdp", "cible": "S-secu-mdp", "type": "enonce", "valide": true },
+		{ "source": "F-rotation-mdp", "cible": "S-secu-checklist", "type": "enonce", "valide": true },
+		{ "source": "F-divulgation", "cible": "S-secu-failles", "type": "enonce", "valide": true },
+		{ "source": "S-frais-politique", "cible": "E-finance", "type": "appartient", "valide": true },
+		{ "source": "S-rh-accord", "cible": "E-rh", "type": "appartient", "valide": true },
+		{ "source": "S-secu-failles", "cible": "E-securite", "type": "appartient", "valide": true },
+		{ "source": "P-remboursement", "cible": "F-plafond-repas", "type": "depend", "valide": true },
+		{ "source": "P-remboursement", "cible": "O-notes-frais", "type": "depend", "valide": true },
+		{ "source": "S-secu-checklist", "cible": "O-notes-frais", "type": "depend", "valide": false }
+	],
+	"sections": [
+		{ "id": "S-frais-politique", "page": "Politique de frais", "titre": "Repas en déplacement", "url": "https://nordia.example/handbook/frais#repas", "commit": "exemple-v3", "texte": "Depuis le 1er septembre, le plafond de remboursement d'un repas en déplacement est de 28 € par repas, sur justificatif." },
+		{ "id": "S-frais-faq", "page": "FAQ nouveaux arrivants", "titre": "Frais", "url": "https://nordia.example/handbook/faq#frais", "commit": "exemple-v3", "texte": "Les repas en déplacement sont remboursés jusqu'à 20 € par repas. Gardez vos justificatifs." },
+		{ "id": "S-frais-guide", "page": "Guide du manager", "titre": "Frais", "url": "https://nordia.example/handbook/managers#frais", "commit": "exemple-v3", "texte": "Rappel pour la validation des notes : plafond repas en déplacement de 20 € par repas." },
+		{ "id": "S-rh-accord", "page": "Accord télétravail", "titre": "Nombre de jours", "url": "https://nordia.example/handbook/teletravail#jours", "commit": "exemple-v3", "texte": "Chaque salarié peut télétravailler 3 jours par semaine, en accord avec son manager." },
+		{ "id": "S-rh-livret", "page": "Livret d'accueil", "titre": "Télétravail", "url": "https://nordia.example/handbook/accueil#teletravail", "commit": "exemple-v3", "texte": "Le télétravail est possible 2 jours par semaine après la période d'essai." },
+		{ "id": "S-secu-mdp", "page": "Politique mots de passe", "titre": "Renouvellement", "url": "https://nordia.example/handbook/securite#mdp", "commit": "exemple-v3", "texte": "Les mots de passe sont renouvelés tous les 90 jours." },
+		{ "id": "S-secu-checklist", "page": "Checklist sécurité", "titre": "Chaque trimestre", "url": "https://nordia.example/handbook/securite#checklist", "commit": "exemple-v3", "texte": "Pensez à changer votre mot de passe tous les 90 jours." },
+		{ "id": "S-secu-failles", "page": "Gestion des failles", "titre": "Publication", "url": "https://nordia.example/handbook/securite#failles", "commit": "exemple-v3", "texte": "Une faille corrigée est rendue publique après 90 jours." }
+	],
+	"faits": [
+		{
+			"id": "F-plafond-repas",
+			"sujet": "Plafond de remboursement d'un repas en déplacement",
+			"unite": "€",
+			"enonces": [
+				{ "section": "S-frais-politique", "valeur": "28", "citation": "28 € par repas" },
+				{ "section": "S-frais-faq", "valeur": "20", "citation": "20 € par repas" },
+				{ "section": "S-frais-guide", "valeur": "20", "citation": "20 € par repas" }
+			],
+			"verite": null,
+			"tranche_par": null
+		},
+		{
+			"id": "F-teletravail",
+			"sujet": "Nombre de jours de télétravail par semaine",
+			"unite": "jours",
+			"enonces": [
+				{ "section": "S-rh-accord", "valeur": "3", "citation": "3 jours par semaine" },
+				{ "section": "S-rh-livret", "valeur": "2", "citation": "2 jours par semaine" }
+			],
+			"verite": null,
+			"tranche_par": null
+		},
+		{
+			"id": "F-rotation-mdp",
+			"sujet": "Fréquence de renouvellement des mots de passe",
+			"unite": "jours",
+			"enonces": [
+				{ "section": "S-secu-mdp", "valeur": "90", "citation": "tous les 90 jours" },
+				{ "section": "S-secu-checklist", "valeur": "90", "citation": "tous les 90 jours" }
+			],
+			"verite": null,
+			"tranche_par": null
+		},
+		{
+			"id": "F-divulgation",
+			"sujet": "Délai de publication d'une faille corrigée",
+			"unite": "jours",
+			"enonces": [{ "section": "S-secu-failles", "valeur": "90", "citation": "après 90 jours" }],
+			"verite": null,
+			"tranche_par": null
+		}
+	],
+	"recus": [
+		{ "id": "R-001", "question": "Quel est le plafond pour un repas en déplacement ?", "fait": "F-plafond-repas", "valeur_donnee": "20", "section": "S-frais-faq", "destinataire": "salarié-07", "date": "2026-10-02", "via": "assistant intégré" },
+		{ "id": "R-002", "question": "Combien puis-je dépenser pour déjeuner en mission ?", "fait": "F-plafond-repas", "valeur_donnee": "20", "section": "S-frais-faq", "destinataire": "salarié-12", "date": "2026-10-09", "via": "assistant intégré" },
+		{ "id": "R-003", "question": "Plafond repas ?", "fait": "F-plafond-repas", "valeur_donnee": "20", "section": "S-frais-guide", "destinataire": "salarié-21", "date": "2026-10-20", "via": "agent notes de frais" },
+		{ "id": "R-004", "question": "Remboursement repas en déplacement ?", "fait": "F-plafond-repas", "valeur_donnee": "28", "section": "S-frais-politique", "destinataire": "salarié-03", "date": "2026-11-04", "via": "assistant intégré" },
+		{ "id": "R-005", "question": "Combien de jours de télétravail ?", "fait": "F-teletravail", "valeur_donnee": "2", "section": "S-rh-livret", "destinataire": "salarié-15", "date": "2026-10-13", "via": "assistant intégré" },
+		{ "id": "R-006", "question": "Télétravail : combien de jours par semaine ?", "fait": "F-teletravail", "valeur_donnee": "3", "section": "S-rh-accord", "destinataire": "salarié-09", "date": "2026-11-18", "via": "assistant intégré" }
+	],
+	"vues": [
+		{ "id": "tout", "nom": "Tout le cerveau", "domaines": ["frais", "rh", "securite"] },
+		{ "id": "frais", "nom": "Frais professionnels", "domaines": ["frais"] }
+	]
+}

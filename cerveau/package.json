@@ -1,0 +1,24 @@
+{
+	"name": "@brainscan/cerveau",
+	"version": "0.0.1",
+	"private": true,
+	"type": "module",
+	"exports": {
+		"./*": "./src/*"
+	},
+	"scripts": {
+		"dev": "vite --port 5174",
+		"check": "svelte-check --tsconfig ./tsconfig.json",
+		"test": "svelte-check --tsconfig ./tsconfig.json && vite build"
+	},
+	"dependencies": {
+		"@brainscan/moteur": "*"
+	},
+	"devDependencies": {
+		"@sveltejs/vite-plugin-svelte": "^7.3.1",
+		"svelte": "^5.57.3",
+		"svelte-check": "^4.7.8",
+		"typescript": "^6.0.3",
+		"vite": "^8.3.8"
+	}
+}

@@ -1,0 +1,25 @@
+/* Palette read from the Vibe Coding Arena II site (5 Dec 2026). One place to change a colour. */
+:root {
+	--fond: #0b0b0e;
+	--surface: #16161d;
+	--surface-2: #2a2a35;
+	--jaune: #f8cc00;
+	--orange: #f09018;
+	--rouge: #f04830;
+	--creme: #f5f2ea;
+	--influx: #2bb3ff;
+
+	color-scheme: dark;
+	font-family: system-ui, sans-serif;
+	background: var(--fond);
+	color: var(--creme);
+}
+
+body {
+	margin: 0;
+}
+
+:focus-visible {
+	outline: 2px solid var(--jaune);
+	outline-offset: 2px;
+}

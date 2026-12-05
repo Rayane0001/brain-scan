@@ -1,4 +1,5 @@
 <script lang="ts">
+	import '@brainscan/cerveau/tokens.css';
 	import favicon from '#lib/assets/favicon.svg';
 	import type { LayoutProps } from './$types';
 

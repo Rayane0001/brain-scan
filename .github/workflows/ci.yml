@@ -29,7 +29,8 @@ jobs:
       - run: npx playwright install --with-deps chromium
       - run: npm test
       - if: github.event_name == 'push'
-        # npm test already built .svelte-kit/cloudflare; deploy that exact build.
+        # npm test already built app/.svelte-kit/cloudflare; deploy that exact build.
+        working-directory: app
         run: npx wrangler deploy
         env:
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}

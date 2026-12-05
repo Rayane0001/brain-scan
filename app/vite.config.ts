@@ -13,6 +13,8 @@ export default defineConfig({
 			adapter: adapter()
 		})
 	],
+	// moteur/ and cerveau/ are sibling projects: let the dev server read them.
+	server: { fs: { allow: ['..'] } },
 	test: {
 		expect: { requireAssertions: true },
 		projects: [

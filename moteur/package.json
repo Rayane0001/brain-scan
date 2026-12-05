@@ -1,0 +1,17 @@
+{
+	"name": "@brainscan/moteur",
+	"version": "0.0.1",
+	"private": true,
+	"type": "module",
+	"exports": {
+		"./*": "./src/*"
+	},
+	"scripts": {
+		"check": "tsc --noEmit",
+		"test": "tsc --noEmit && vitest run"
+	},
+	"devDependencies": {
+		"typescript": "^6.0.3",
+		"vitest": "^5.1.0"
+	}
+}

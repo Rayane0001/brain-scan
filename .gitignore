@@ -21,7 +21,7 @@ test-results
 playwright-report
 # Throwaway local scripts (screenshots, debugging)
 *.tmp.mjs
-/.svelte-kit
+.svelte-kit
 .cloudflare
 vite.config.ts.timestamp-*
 worker-configuration.d.ts
