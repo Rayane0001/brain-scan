@@ -1,39 +1,43 @@
-/* Charte « IRM fonctionnelle ». One place to change a colour:
-   the 3D brain reads these same variables (scene.ts). Fonts self-hosted, OFL-1.1, see CREDITS.md. */
-@import '@fontsource-variable/tektur/wght.css';
+/* Charte Brain Scan « Obsidienne ». One place to change a colour or a face:
+   the 3D brain reads these same variables (scene.ts). Fonts self-hosted, SIL OFL 1.1, see CREDITS.md. */
+@import '@fontsource-variable/unbounded/wght.css';
+@import '@fontsource-variable/sora/wght.css';
 @import '@fontsource/jetbrains-mono/latin-400.css';
 @import '@fontsource/jetbrains-mono/latin-600.css';
 
 :root {
-	/* The scanner room: cold, blue-black, never pure black. Values are OKLCH, written in hex for three.js. */
-	--fond: #060a12; /* oklch(14.5% 0.018 262) */
-	--surface: #0f151f; /* oklch(19.5% 0.022 262) */
-	--surface-2: #29313e; /* oklch(31% 0.026 262) */
-	--gris: #848d98; /* oklch(64% 0.02 255), the anatomy: what needs no one */
-	--creme: #ecf1f5; /* oklch(95.5% 0.008 245), ink, like film on a lightbox */
-	/* The hot scale: where a human is needed, from alarm to settled. */
-	--rouge: #f93d30; /* oklch(64.5% 0.225 29), in conflict */
-	--orange: #ff9127; /* oklch(76% 0.17 58), to repair */
-	--jaune: #fced48; /* oklch(93% 0.175 104), agreed; also the one primary action */
-	/* The cold scale: the machine at work (search path, scan beam). */
-	--influx: #54cff5; /* oklch(80% 0.12 222) */
-	--coeur: #657383; /* oklch(55% 0.03 250), the brain's body, inside */
-	--chaleur: linear-gradient(90deg, var(--rouge), var(--orange), var(--jaune));
-	--police-titre: 'Tektur Variable', system-ui, sans-serif;
-	--police-texte: 'JetBrains Mono', ui-monospace, monospace;
+	/* Obsidian: a deep teal-black ground, never pure black. OKLCH values, written in hex for three.js. */
+	--fond: #030f0c; /* oklch(15.5% 0.02 180) */
+	--surface: #0b1a17; /* oklch(20.5% 0.022 180) */
+	--surface-2: #243632; /* oklch(31.5% 0.024 180), lines and edges */
+	--neutre: #879a96; /* oklch(67% 0.022 180), nodes with nothing at stake */
+	--encre: #ecf7f0; /* oklch(96.5% 0.014 160), text */
+	--coeur: #52706b; /* oklch(52% 0.035 185), the brain's body */
+	/* The three states a human acts on, far apart in hue and lightness so they never blur. */
+	--conflit: #fc339b; /* oklch(66.5% 0.245 355), magenta: two pages disagree */
+	--reparer: #ffb245; /* oklch(82% 0.15 72), amber: decided, not yet repaired */
+	--accord: #b9fa50; /* oklch(91% 0.205 128), acid lime: agreed; also the one primary action */
+	/* The machine at work: search path, scan beam, brain outline. Never decoration. */
+	--machine: #baa4f9; /* oklch(77% 0.12 295) */
+	--spectre: linear-gradient(90deg in oklch, var(--conflit), var(--reparer), var(--accord));
+	--rayon: 1rem;
+	--police-titre: 'Unbounded Variable', system-ui, sans-serif;
+	--police-texte: 'Sora Variable', system-ui, sans-serif;
+	--police-code: 'JetBrains Mono', ui-monospace, monospace;
 
-	color-scheme: dark;
+	color-scheme: only dark;
 	scrollbar-color: var(--surface-2) transparent;
 	font-family: var(--police-texte);
 	background: var(--fond);
-	color: var(--creme);
+	color: var(--encre);
 }
 
 body {
 	margin: 0;
+	background: var(--fond);
 }
 
 :focus-visible {
-	outline: 2px solid var(--jaune);
+	outline: 2px solid var(--accord);
 	outline-offset: 2px;
 }

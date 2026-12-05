@@ -3,16 +3,25 @@ import type { Enonce, Fait, Recu, Section } from '@brainscan/moteur/types.ts';
 // What a repair looks like in words. Pure text work on values the engine already decided:
 // nothing here chooses a value.
 
-const echappe = (texte: string) => texte.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+const lettreOuChiffre = /^[\p{L}\p{N}]$/u;
 
-/** Matches `valeur` standing alone: "20" is not found inside "2026" or "120". */
-const seule = (valeur: string) => new RegExp(`(?<![\\p{L}\\p{N}])${echappe(valeur)}(?![\\p{L}\\p{N}])`, 'u');
+/** Where `valeur` first stands alone (-1 if never): "20" is not found inside "2026" or "120". No regex built from the value. */
+function seule(texte: string, valeur: string): number {
+	for (let i = texte.indexOf(valeur); i >= 0 && i < texte.length; i = texte.indexOf(valeur, i + 1)) {
+		const fin = i + valeur.length;
+		// Two code units on each side, then whole code points: a letter outside the BMP is a surrogate pair.
+		const avant = [...texte.slice(Math.max(0, i - 2), i)].at(-1) ?? '';
+		const apres = [...texte.slice(fin, fin + 2)][0] ?? '';
+		if (!lettreOuChiffre.test(avant) && !lettreOuChiffre.test(apres)) return i;
+	}
+	return -1;
+}
 
-export const contient = (texte: string, valeur: string) => seule(valeur).test(texte);
+export const contient = (texte: string, valeur: string) => seule(texte, valeur) >= 0;
 
 /** The text cut around the first standalone `valeur`, to show it on screen. Not found: everything is "before". */
 export function couper(texte: string, valeur: string): [avant: string, trouve: string, apres: string] {
-	const i = texte.search(seule(valeur));
+	const i = seule(texte, valeur);
 	return i < 0 ? [texte, '', ''] : [texte.slice(0, i), valeur, texte.slice(i + valeur.length)];
 }
 

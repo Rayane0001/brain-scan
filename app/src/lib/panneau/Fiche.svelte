@@ -20,9 +20,30 @@
 			: []
 	);
 
+	// A choice is confirmed before it applies, like an approval step: the value, what it will cost, an optional reason.
+	let choix = $state<{ fait: string; valeur: string } | null>(null);
+	let note = $state('');
+	const enAttente = $derived(fait && choix?.fait === fait.id ? choix.valeur : null);
+	const decision = $derived(fait ? session.journal.findLast((d) => !('noeud' in d) && d.fait === fait.id) : undefined);
+
+	function valider(faitId: string, valeur: string) {
+		session.trancher(faitId, valeur, 'visiteur', note);
+		choix = null;
+		note = '';
+	}
+
+	// A real page section can run for pages: show the quote with a little context, the full text is one click away.
+	const CONTEXTE = 160;
 	function citer(texte: string, citation: string) {
 		const i = texte.indexOf(citation);
-		return i < 0 ? [texte, '', ''] : [texte.slice(0, i), citation, texte.slice(i + citation.length)];
+		if (i < 0) return [texte, '', ''];
+		const avant = texte.slice(0, i);
+		const apres = texte.slice(i + citation.length);
+		return [
+			avant.length > CONTEXTE ? `… ${avant.slice(-CONTEXTE).replace(/^\S*\s/, '')}` : avant,
+			citation,
+			apres.length > CONTEXTE ? `${apres.slice(0, CONTEXTE).replace(/\s\S*$/, '')} …` : apres
+		];
 	}
 </script>
 
@@ -47,10 +68,11 @@
 				{/if}
 				Valeur en vigueur : <b>{fait.verite} {fait.unite}</b>, choisie par {fait.tranche_par === 'visiteur'
 					? 'vous'
-					: fait.tranche_par}.
-				{#if session.choixAnnulable}
-					<button class="annuler" onclick={() => session.annulerChoix(fait.id)}>Revenir sur ce choix</button>
-				{/if}
+					: fait.tranche_par}{#if decision?.type === 'choix'}
+					le <time datetime={decision.date}>{new Date(decision.date).toLocaleString('fr-FR', { dateStyle: 'short', timeStyle: 'short' })}</time
+					>{/if}.
+				{#if decision?.type === 'choix' && decision.note}<q class="note">{decision.note}</q>{/if}
+				<button class="discret" onclick={() => session.rouvrir(fait.id)}>Revenir sur ce choix</button>
 			{:else}
 				<strong class="accorde"><Marque etat="accorde" /> Accordé</strong>
 				{fait.enonces.length > 1 ? `Les ${fait.enonces.length} pages disent la même chose.` : 'Une seule page en parle.'}
@@ -58,6 +80,30 @@
 		</p>
 
 		<Responsable {session} {fait} />
+		{#if conflit && enAttente !== null}
+			{@const pages = fait.enonces.filter((e) => e.valeur !== enAttente).length}
+			{@const reponses = session.recus.filter((r) => r.fait === fait.id && r.valeur_donnee !== enAttente).length}
+			<form
+				class="confirmer"
+				aria-label="Confirmer le choix"
+				onsubmit={(e) => {
+					e.preventDefault();
+					valider(fait.id, enAttente);
+				}}
+			>
+				<p><b>Retenir {enAttente} {fait.unite} comme valeur en vigueur ?</b></p>
+				<p class="trace">
+					{pages} page{pages > 1 ? 's' : ''} à corriger{#if reponses}, {reponses} réponse{reponses > 1 ? 's' : ''} déjà donnée{reponses > 1
+							? 's'
+							: ''} à rectifier{/if}. Le choix reste dans le journal et peut être annulé.
+				</p>
+				<label>Motif (facultatif) <input bind:value={note} maxlength="200" placeholder="ex. note de service du 12 mars" /></label>
+				<div class="actions">
+					<button type="submit">Valider le choix</button>
+					<button type="button" class="discret" onclick={() => (choix = null)}>Annuler</button>
+				</div>
+			</form>
+		{/if}
 
 		<div class={['versions', { deux: versions.length === 2 }]}>
 			{#each versions as version (version.valeur)}
@@ -71,8 +117,8 @@
 						<p class="trace">Déjà donnée {version.donnee} fois par une IA</p>
 					{/if}
 					<!-- Before the passages: the choice stays on screen without scrolling, the evidence sits right under it. -->
-					{#if conflit}
-						<button onclick={() => session.trancher(fait.id, version.valeur)}>
+					{#if conflit && enAttente === null}
+						<button onclick={() => (choix = { fait: fait.id, valeur: version.valeur })}>
 							Choisir {version.valeur} {fait.unite}
 						</button>
 					{/if}
@@ -107,31 +153,14 @@
 		text-transform: uppercase;
 		white-space: nowrap;
 	}
-	/* Undoing reads as a link at the end of its sentence: it is the way back, not the next step. */
-	.annuler {
-		display: inline;
-		min-height: 0;
-		padding: 0.3rem 0;
-		font: inherit;
-		text-decoration: underline 1px;
-		text-underline-offset: 0.2em;
-		color: var(--jaune);
-		background: none;
-	}
-	@media (hover: hover) {
-		.annuler:hover {
-			color: var(--creme);
-			background: none;
-		}
-	}
 	strong.conflit {
-		color: var(--rouge);
+		color: var(--conflit);
 	}
 	strong.desynchronise {
-		color: var(--orange);
+		color: var(--reparer);
 	}
 	strong.accorde {
-		color: var(--jaune);
+		color: var(--accord);
 	}
 	.versions {
 		display: grid;
@@ -153,10 +182,10 @@
 		min-width: 0;
 		padding: 0.7rem 0.75rem 0.75rem;
 		background: var(--fond);
-		border-top: 4px solid var(--jaune);
+		border-top: 4px solid var(--accord);
 	}
 	article.conflit {
-		border-top-color: var(--rouge);
+		border-top-color: var(--conflit);
 	}
 	article.ecartee {
 		border-top-color: var(--surface-2);
@@ -177,10 +206,40 @@
 		font-size: 0.75rem;
 		letter-spacing: 0.1em;
 		text-transform: uppercase;
-		color: var(--jaune);
+		color: var(--accord);
 	}
 	.ecartee .valeur small {
 		color: inherit;
+	}
+	.confirmer {
+		display: grid;
+		gap: 0.5rem;
+		margin-bottom: 0.9rem;
+		padding: 0.75rem;
+		background: var(--fond);
+		border-left: 4px solid var(--accord);
+	}
+	.confirmer p {
+		margin: 0;
+	}
+	.confirmer label {
+		display: grid;
+		gap: 0.25rem;
+		font-size: 0.85rem;
+	}
+	.actions {
+		display: flex;
+		flex-wrap: wrap;
+		gap: 0.5rem;
+	}
+	.note {
+		display: block;
+		margin: 0.3rem 0;
+		font-style: italic;
+	}
+	.statut .discret {
+		display: block;
+		margin-top: 0.5rem;
 	}
 	figure {
 		margin: 0;

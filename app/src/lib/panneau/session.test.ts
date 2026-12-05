@@ -1,6 +1,15 @@
 import { describe, expect, it } from 'vitest';
 import { donnees } from '@brainscan/moteur/donnees.ts';
+import type { Proposition } from '@brainscan/moteur/agent.ts';
 import { creerSession, type IA } from './session.svelte.ts';
+
+const raison = 'la page Frais le dit';
+const PROPOSITIONS: Proposition[] = [
+	{ type: 'ajout', genre: 'role', libelle: 'Contrôleur de gestion', liens: ['E-finance', 'P-remboursement'], raison },
+	{ type: 'lien', source: 'E-rh', cible: 'P-remboursement', raison },
+	{ type: 'suppression', noeud: 'P-incident', raison },
+	{ type: 'choix', fait: 'F-plafond-repas', valeur: '28', raison }
+];
 
 const ia = (router: IA['router']): IA & { appels: string[] } => {
 	const appels: string[] = [];
@@ -11,7 +20,8 @@ const ia = (router: IA['router']): IA & { appels: string[] } => {
 			appels.push(question);
 			return router(question);
 		},
-		rediger: async () => 'Le plafond est de 28 € par repas.'
+		rediger: async () => 'Le plafond est de 28 € par repas.',
+		agir: async () => ({ texte: 'Quatre propositions.', propositions: PROPOSITIONS })
 	};
 };
 
@@ -72,33 +82,23 @@ describe('repair', () => {
 });
 
 describe('a choice', () => {
-	it('can be undone until a repair is approved, and the assistant refuses again', async () => {
-		const session = creerSession(donnees);
-		session.selectionner('F-plafond-repas');
-		expect(session.choixAnnulable).toBe(false);
+	it('reopened, takes the answer on screen away, makes the assistant refuse again and drops the rewording a model wrote', async () => {
+		const session = creerSession(donnees, ia(async () => ({ fait: null, jetons: 120 })));
+		session.trancher('F-plafond-repas', '28');
+		await session.reformuler('F-plafond-repas', 'S-frais-faq');
+		session.toutApprouver('F-plafond-repas');
+		await session.demander('Quel est le plafond pour un repas ?');
+		expect(session.echange).toMatchObject({ reponse: { valeur: '28' } });
 
-		session.trancher('F-plafond-repas', '20');
-		expect(session.choixAnnulable).toBe(true);
-		session.annulerChoix('F-plafond-repas');
+		session.rouvrir('F-plafond-repas');
+		expect(session.echange).toBeNull();
 		expect(session.compteurs).toEqual(creerSession(donnees).compteurs);
 		await session.demander('Quel est le plafond pour un repas ?');
 		expect(session.echange).toMatchObject({ reponse: { refus: 'conflit' } });
 
-		session.trancher('F-plafond-repas', '28');
-		session.approuverPage('F-plafond-repas', session.corrections[0].enonce.section);
-		expect(session.choixAnnulable).toBe(false);
-		expect(() => session.annulerChoix('F-plafond-repas')).toThrow(/annulé/);
-	});
-
-	it('taken back, drops the rewording a model wrote for it', async () => {
-		const session = creerSession(donnees, ia(async () => ({ fait: null, jetons: 120 })));
-		session.trancher('F-plafond-repas', '28');
-		await session.reformuler('F-plafond-repas', 'S-frais-faq');
-		session.annulerChoix('F-plafond-repas');
-
 		// The other value this time: the page that now needs fixing gets the fix written for this value.
 		session.trancher('F-plafond-repas', '20');
-		expect(session.corrections.map((c) => c.parIA)).toEqual([false]);
+		expect(session.corrections.every((c) => !c.parIA)).toBe(true);
 		expect(session.instantane.redigees).toEqual({});
 	});
 
@@ -109,7 +109,7 @@ describe('a choice', () => {
 		await session.demander('Quel est le plafond pour un repas ?');
 		expect(session.echange).toMatchObject({ reponse: { valeur: '28' } });
 
-		session.reprendre(avant);
+		session.restaurer(avant);
 		expect(session.compteurs).toEqual(creerSession(donnees).compteurs);
 		expect(session).toMatchObject({ selection: null, echange: null, chemin: [], onde: null });
 	});
@@ -121,10 +121,73 @@ describe('a choice', () => {
 		avant.renommer('E-rh', 'Ressources humaines');
 
 		const apres = creerSession(donnees);
-		apres.reprendre(JSON.parse(JSON.stringify(avant.instantane)));
+		apres.restaurer(JSON.parse(JSON.stringify(avant.instantane)));
 		expect(apres.compteurs).toEqual(avant.compteurs);
 		expect(apres.envois).toEqual(avant.envois);
 		expect(apres.noeuds.find((n) => n.id === 'E-rh')?.libelle).toBe('Ressources humaines');
+	});
+});
+
+describe('decisions', () => {
+	it('records each choice in the journal and can reopen it, dropping its approvals', () => {
+		const session = creerSession(donnees);
+		session.trancher('F-plafond-repas', '28', 'resp-finance', ' note de service ');
+		session.toutApprouver('F-plafond-repas');
+		expect(session.journal).toMatchObject([
+			{ type: 'choix', fait: 'F-plafond-repas', valeur: '28', ecartees: ['20'], par: 'resp-finance', note: 'note de service' }
+		]);
+
+		session.rouvrir('F-plafond-repas');
+		expect(session.faitChoisi).toMatchObject({ verite: null, tranche_par: null });
+		expect(session.compteurs).toMatchObject({ enConflit: 5, desynchronises: 0 });
+		expect(session.journal.at(-1)).toMatchObject({ type: 'reouverture', valeur: '28' });
+
+		session.trancher('F-plafond-repas', '28');
+		expect(session.compteurs).toMatchObject({ desynchronises: 1 });
+		expect(() => session.rouvrir('F-teletravail')).toThrow();
+	});
+});
+
+describe('editing the graph', () => {
+	it('adds a node with proposed links, each with its reason, and validates one', () => {
+		const session = creerSession(donnees);
+		const id = session.ajouter('outil', 'Gestionnaire de mots de passe');
+		const proposes = session.liens.filter((l) => l.source === id);
+		expect(proposes.length).toBeGreaterThan(0);
+		expect(proposes.every((l) => !l.valide && l.raison?.startsWith('mots en commun'))).toBe(true);
+		expect(proposes.map((l) => l.cible)).toContain('F-longueur-mdp');
+		session.validerLien(id, proposes[0].cible);
+		expect(session.liens.find((l) => l.source === id && l.cible === proposes[0].cible)?.valide).toBe(true);
+		expect(session.selection).toBe(id);
+	});
+
+	it('deletes a hand-made node with its links, refuses a page or a fact, and undoes both ways', () => {
+		const session = creerSession(donnees);
+		const avant = session.liens.length;
+		session.supprimer('E-finance');
+		expect(session.noeuds.some((n) => n.id === 'E-finance')).toBe(false);
+		expect(session.liens.length).toBeLessThan(avant);
+		expect(() => session.supprimer('F-plafond-repas')).toThrow(/documents/);
+		expect(() => session.supprimer('S-frais-faq')).toThrow(/documents/);
+
+		const suppression = session.journal.at(-1)!;
+		session.annuler(suppression.id);
+		expect(session.noeuds.some((n) => n.id === 'E-finance')).toBe(true);
+		expect(session.liens).toHaveLength(avant);
+		expect(session.annulable(suppression)).toBe(false);
+		expect(() => session.annuler(suppression.id)).toThrow();
+	});
+
+	it('undoes a choice, and a reload brings everything back', () => {
+		const session = creerSession(donnees);
+		session.trancher('F-plafond-repas', '28');
+		session.ajouter('marche', 'Clients en déplacement');
+		session.annuler('D-1');
+		expect(session.faits.find((f) => f.id === 'F-plafond-repas')?.verite).toBeNull();
+
+		const copie = creerSession(donnees);
+		copie.restaurer(JSON.parse(JSON.stringify(session.instantane)));
+		expect(copie.instantane).toEqual(session.instantane);
 	});
 });
 
@@ -234,7 +297,47 @@ describe('what the visit leaves to follow up', () => {
 		const garde = JSON.parse(JSON.stringify(session.instantane));
 		session.remettreAZero();
 		expect(session.suivi.usage.questions).toBe(0);
-		session.reprendre(garde);
+		session.restaurer(garde);
 		expect(session.suivi.usage.jetons).toBe(120);
+	});
+});
+
+describe('the agent', () => {
+	it('proposes without changing anything, then each proposal applies in one click and lands in the journal', async () => {
+		const session = creerSession(donnees, ia(async () => ({ fait: null, jetons: 0 })));
+		const avant = session.instantane;
+		await session.consulter('range le cerveau');
+		expect(session.conseil).toMatchObject({ texte: 'Quatre propositions.', panne: null });
+		expect(session.instantane).toEqual(avant);
+
+		for (const p of PROPOSITIONS) session.appliquer(p);
+		const role = session.noeuds.find((n) => n.libelle === 'Contrôleur de gestion')!;
+		expect(session.liens.filter((l) => l.source === role.id)).toEqual([
+			{ source: role.id, cible: 'E-finance', type: 'depend', valide: true, raison },
+			{ source: role.id, cible: 'P-remboursement', type: 'depend', valide: true, raison }
+		]);
+		expect(session.liens).toContainEqual({ source: 'E-rh', cible: 'P-remboursement', type: 'depend', valide: true, raison });
+		expect(session.noeuds.some((n) => n.id === 'P-incident')).toBe(false);
+		expect(session.faits.find((f) => f.id === 'F-plafond-repas')?.verite).toBe('28');
+		expect(session.journal.map((e) => [e.type, e.note])).toEqual([
+			['ajout', `proposé par l’IA : ${raison}`],
+			['suppression', `proposé par l’IA : ${raison}`],
+			['choix', `proposé par l’IA : ${raison}`]
+		]);
+	});
+
+	it('refuses a proposal the brain has outgrown, and says why', () => {
+		const session = creerSession(donnees, ia(async () => ({ fait: null, jetons: 0 })));
+		session.appliquer(PROPOSITIONS[3]);
+		expect(session.refus(PROPOSITIONS[3])).toMatch(/pas en conflit/);
+		expect(() => session.appliquer(PROPOSITIONS[3])).toThrow(/pas en conflit/);
+	});
+
+	it('shows a model failure instead of proposals', async () => {
+		const modele = { ...ia(async () => ({ fait: null, jetons: 0 })), agir: async () => Promise.reject(new Error('Le modèle est injoignable.')) };
+		const session = creerSession(donnees, modele);
+		await session.consulter('x');
+		expect(session.conseil).toMatchObject({ propositions: [], panne: 'Le modèle est injoignable.' });
+		expect(session.attente).toBe(false);
 	});
 });

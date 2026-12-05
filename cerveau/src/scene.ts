@@ -20,7 +20,7 @@ function jeton(nom: string) {
 // Shape carries the state too, so it reads in black and white: 0 disc, 2 hollow diamond, 3 disc + ripple.
 const FORME: Record<EtatNoeud, number> = { neutre: 0, accorde: 0, desynchronise: 2, conflit: 3 };
 const GRANDEUR: Record<EtatNoeud, number> = { neutre: 0.7, accorde: 1, desynchronise: 1.2, conflit: 1.5 };
-const TAILLE: Record<Noeud['type'], number> = { fait: 17, section: 11, equipe: 9, outil: 9, processus: 9 };
+const TAILLE: Record<Noeud['type'], number> = { fait: 17, section: 11, equipe: 9, outil: 9, processus: 9, role: 9, marche: 9, produit: 9 };
 const RAYON = 118; // bounding radius of the brain, for framing
 const SCAN = { haut: 72, bas: -96, vitesse: 62 };
 const REPARATION = 130;
@@ -40,7 +40,7 @@ export type Scene = ReturnType<typeof creerScene>;
 export function creerScene(toile: HTMLCanvasElement, opts: Options) {
 	const renderer = new THREE.WebGLRenderer({ canvas: toile, antialias: false, powerPreference: 'high-performance' });
 	renderer.setPixelRatio(Math.min(devicePixelRatio, opts.petit ? 1.25 : 1.75));
-	const COULEUR: Record<EtatNoeud, string> = { neutre: jeton('gris'), accorde: jeton('jaune'), desynchronise: jeton('orange'), conflit: jeton('rouge') };
+	const COULEUR: Record<EtatNoeud, string> = { neutre: jeton('neutre'), accorde: jeton('accord'), desynchronise: jeton('reparer'), conflit: jeton('conflit') };
 	const scene = new THREE.Scene();
 	scene.background = new THREE.Color(jeton('fond'));
 	const camera = new THREE.PerspectiveCamera(38, 1, 1, 2000);
@@ -80,11 +80,11 @@ export function creerScene(toile: HTMLCanvasElement, opts: Options) {
 		uRepO: { value: new THREE.Vector3() },
 		uRepR: { value: 0 },
 		uRep: { value: 0 },
-		// The hot scale means a state: the decoration stays cold, a steel core and an ice-blue rim, like a scanner's contour.
+		// Colour means a state: the decoration stays out of it, a grey-green core and the machine's lavender at the rim.
 		uCoeur: { value: new THREE.Color(jeton('coeur')) },
-		uBord: { value: new THREE.Color(jeton('influx')) },
-		uFaisceau: { value: new THREE.Color(jeton('influx')) }, // the scan beam is the machine: cold
-		uOr: { value: new THREE.Color(jeton('jaune')) } // the repair wave: what it reaches becomes "accordé"
+		uBord: { value: new THREE.Color(jeton('machine')) },
+		uFaisceau: { value: new THREE.Color(jeton('machine')) }, // the scan beam is the machine
+		uOr: { value: new THREE.Color(jeton('accord')) } // the repair wave: what it reaches becomes "accordé"
 	};
 	const additif = { transparent: true, depthWrite: false, blending: THREE.AdditiveBlending } as const;
 	const silhouette = new THREE.Points(geoNuage, new THREE.ShaderMaterial({ ...additif, uniforms: uNuage, vertexShader: S.nuageVS, fragmentShader: S.nuageFS }));
@@ -92,22 +92,22 @@ export function creerScene(toile: HTMLCanvasElement, opts: Options) {
 	scene.add(silhouette);
 
 	// Neurons: one point per node, state written into attributes every frame.
-	const uNoeuds = { uTemps: temps, uEchelle: echelle, uVisible: { value: opts.reduit ? 1 : 0 }, uCalme: { value: opts.reduit ? 1 : 0 }, uChoix: { value: new THREE.Color(jeton('creme')) } };
+	const uNoeuds = { uTemps: temps, uEchelle: echelle, uVisible: { value: opts.reduit ? 1 : 0 }, uCalme: { value: opts.reduit ? 1 : 0 }, uChoix: { value: new THREE.Color(jeton('encre')) } };
 	const matNoeuds = new THREE.ShaderMaterial({ ...additif, uniforms: uNoeuds, vertexShader: S.noeudVS, fragmentShader: S.noeudFS });
 	let neurones: THREE.Points | null = null;
 	const matLiens = new THREE.LineBasicMaterial({ ...additif, vertexColors: true, opacity: 0.55 });
-	const matProposes = new THREE.LineDashedMaterial({ ...additif, color: jeton('creme'), opacity: 0.35, dashSize: 3, gapSize: 3 });
+	const matProposes = new THREE.LineDashedMaterial({ ...additif, color: jeton('encre'), opacity: 0.35, dashSize: 3, gapSize: 3 });
 	let liens: THREE.LineSegments | null = null;
 	let proposes: THREE.LineSegments | null = null;
 
 	// The search impulse: a blue trail drawn along `chemin`, led by a comet.
-	const matTrace = new THREE.LineBasicMaterial({ ...additif, color: jeton('influx'), opacity: 0.75 });
+	const matTrace = new THREE.LineBasicMaterial({ ...additif, color: jeton('machine'), opacity: 0.75 });
 	let trace: THREE.Line | null = null;
 	const COMETE = 36;
 	const geoComete = new THREE.BufferGeometry();
 	geoComete.setAttribute('position', new THREE.BufferAttribute(new Float32Array(COMETE * 3), 3));
 	geoComete.setAttribute('aA', new THREE.BufferAttribute(Float32Array.from({ length: COMETE }, (_, j) => (1 - j / COMETE) ** 2), 1));
-	const comete = new THREE.Points(geoComete, new THREE.ShaderMaterial({ ...additif, uniforms: { uEchelle: echelle, uCouleur: { value: new THREE.Color(jeton('influx')) } }, vertexShader: S.cometeVS, fragmentShader: S.cometeFS }));
+	const comete = new THREE.Points(geoComete, new THREE.ShaderMaterial({ ...additif, uniforms: { uEchelle: echelle, uCouleur: { value: new THREE.Color(jeton('machine')) } }, vertexShader: S.cometeVS, fragmentShader: S.cometeFS }));
 	comete.visible = false;
 	comete.frustumCulled = false;
 	scene.add(comete);
@@ -129,6 +129,11 @@ export function creerScene(toile: HTMLCanvasElement, opts: Options) {
 	let cheminIds: string[] = [];
 	let compte: number | null = null;
 	let tenu = 0; // pointers and focus currently holding the rotation
+	let isolesIds: string[] | null = null; // nodes shown at full strength; null = all
+	let isoles: Set<number> | null = null;
+	let places: string[] = []; // last transform written per button: unchanged ones are not touched
+	const rayon = new THREE.Raycaster();
+	const pointeur = new THREE.Vector2();
 	let manipule = false;
 	let vol: { t0: number; de: [THREE.Vector3, THREE.Vector3]; vers: [THREE.Vector3, THREE.Vector3] } | null = null;
 	let influx: { points: THREE.Vector3[]; longueurs: number[]; arrets: number[]; t0: number; prochain: number } | null = null;
@@ -138,10 +143,11 @@ export function creerScene(toile: HTMLCanvasElement, opts: Options) {
 	const couleur = new THREE.Color();
 
 	function dessinerNoeud(i: number, e: EtatNoeud, flash: number | null) {
-		couleur.set(COULEUR[e]);
+		const eteint = isoles !== null && !isoles.has(i);
+		couleur.set(COULEUR[e]).multiplyScalar(eteint ? 0.22 : 1);
 		attribut('aCouleur').setXYZ(i, couleur.r, couleur.g, couleur.b);
 		attribut('aForme').setX(i, FORME[e]);
-		attribut('aTaille').setX(i, TAILLE[types[i]] * GRANDEUR[e] * (i === choisi ? 1.25 : 1));
+		attribut('aTaille').setX(i, TAILLE[types[i]] * GRANDEUR[e] * (i === choisi ? 1.25 : 1) * (eteint ? 0.5 : 1));
 		if (flash !== null) attribut('aFlash').setX(i, flash);
 		affiches[i] = e;
 		for (const a of ['aCouleur', 'aForme', 'aTaille', 'aFlash']) attribut(a).needsUpdate = true;
@@ -270,7 +276,11 @@ export function creerScene(toile: HTMLCanvasElement, opts: Options) {
 			const b = boutons[i];
 			if (!b) continue;
 			ecran.set(...positions[i]).project(camera);
-			b.style.transform = `translate(${Math.round(((ecran.x + 1) * l) / 2)}px, ${Math.round(((1 - ecran.y) * h) / 2)}px)`;
+			// With thousands of nodes, style writes dominate the frame: skip the buttons that did not move.
+			const place = `translate(${Math.round(((ecran.x + 1) * l) / 2)}px, ${Math.round(((1 - ecran.y) * h) / 2)}px)`;
+			if (places[i] === place) continue;
+			places[i] = place;
+			b.style.transform = place;
 			b.style.zIndex = String(Math.round((1 - ecran.z) * 1e5));
 			b.style.visibility = ecran.z < 1 ? '' : 'hidden';
 			// Label goes left on the right side; the dead band in the middle stops it flipping back and forth.
@@ -305,6 +315,8 @@ export function creerScene(toile: HTMLCanvasElement, opts: Options) {
 			types = noeuds.map((n) => n.type);
 			positions = noeuds.map(placer);
 			boutons = lesBoutons.slice(0, noeuds.length);
+			places = [];
+			isoles = isolesIds && new Set(isolesIds.map((id) => ids.indexOf(id)).filter((i) => i >= 0));
 			affiches = noeuds.map(() => 'neutre');
 			bascules = [];
 			const geo = new THREE.BufferGeometry();
@@ -326,7 +338,9 @@ export function creerScene(toile: HTMLCanvasElement, opts: Options) {
 			liens = new THREE.LineSegments(segments(valides), matLiens);
 			liens.geometry.setAttribute('color', new THREE.BufferAttribute(new Float32Array(valides.length * 6), 3));
 			liens.userData.extremites = valides.map((l) => [index.get(l.source)!, index.get(l.cible)!]);
-			proposes = new THREE.LineSegments(segments(connus.filter((l) => !l.valide)), matProposes);
+			const enAttente = connus.filter((l) => !l.valide);
+			proposes = new THREE.LineSegments(segments(enAttente), matProposes);
+			proposes.userData.extremites = enAttente.map((l) => [index.get(l.source)!, index.get(l.cible)!]);
 			proposes.computeLineDistances();
 			scene.add(liens, proposes);
 			// A new graph keeps the current states and selection, without replaying any wave.
@@ -405,6 +419,26 @@ export function creerScene(toile: HTMLCanvasElement, opts: Options) {
 			influx = { points, longueurs, arrets, t0: maintenant(), prochain: 0 };
 		},
 
+		/** Show these nodes and the links between them at full strength, dim the rest; null shows everything. */
+		isoler(liste: string[] | null) {
+			isolesIds = liste;
+			isoles = liste && new Set(liste.map((id) => ids.indexOf(id)).filter((i) => i >= 0));
+			ids.forEach((_, i) => dessinerNoeud(i, affiches[i], null));
+			colorerLiens();
+		},
+
+		/** The link under a point of the page (client coordinates), or null. */
+		lienSous(x: number, y: number) {
+			const r = toile.getBoundingClientRect();
+			pointeur.set(((x - r.left) / r.width) * 2 - 1, -((y - r.top) / r.height) * 2 + 1);
+			rayon.setFromCamera(pointeur, camera);
+			rayon.params.Line.threshold = RAYON * 0.025;
+			const [touche] = rayon.intersectObjects([liens, proposes].filter((o) => o !== null), false);
+			if (touche?.index === undefined) return null;
+			const [a, b] = (touche.object.userData.extremites as [number, number][])[touche.index / 2];
+			return { source: ids[a], cible: ids[b] };
+		},
+
 		/** A neuron is pointed at or focused: hold the rotation so it does not slide away. Calls come in pairs. */
 		tenir(actif: boolean) {
 			tenu = Math.max(0, tenu + (actif ? 1 : -1));
@@ -437,9 +471,10 @@ export function creerScene(toile: HTMLCanvasElement, opts: Options) {
 	function colorerLiens() {
 		if (!liens) return;
 		const c = liens.geometry.getAttribute('color') as THREE.BufferAttribute;
-		const [faible, actif] = [new THREE.Color(jeton('creme')).multiplyScalar(0.16), new THREE.Color(jeton('orange'))];
+		const [faible, actif] = [new THREE.Color(jeton('encre')).multiplyScalar(0.16), new THREE.Color(jeton('reparer'))];
+		const eteint = faible.clone().multiplyScalar(0.25);
 		(liens.userData.extremites as [number, number][]).forEach(([a, b], k) => {
-			const col = a === choisi || b === choisi ? actif : faible;
+			const col = isoles && !(isoles.has(a) && isoles.has(b)) ? eteint : a === choisi || b === choisi ? actif : faible;
 			c.setXYZ(2 * k, col.r, col.g, col.b);
 			c.setXYZ(2 * k + 1, col.r, col.g, col.b);
 		});

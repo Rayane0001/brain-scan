@@ -49,7 +49,7 @@
 		padding: 0.5rem 0.75rem 0.6rem;
 		font-size: 0.9rem;
 		background: var(--fond);
-		border-inline-start: 4px solid var(--orange);
+		border-inline-start: 4px solid var(--reparer);
 	}
 	p {
 		margin: 0;
@@ -62,7 +62,7 @@
 		font: 700 0.75rem/1.2 var(--mono);
 		letter-spacing: 0.1em;
 		text-transform: uppercase;
-		color: var(--orange);
+		color: var(--reparer);
 	}
 	/* The hand-over sits in its sentence. */
 	.lien {

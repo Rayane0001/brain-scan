@@ -29,6 +29,8 @@ for (let etape = 1; etape <= total; etape++) {
 
 await contexte.close();
 const fichier = `${dossier}/brain-scan-secours.webm`;
-renameSync(await page.video().path(), fichier);
+const video = page.video();
+if (!video) throw new Error("Aucune vidéo : le contexte n'enregistrait pas");
+renameSync(await video.path(), fichier);
 await navigateur.close();
 console.log(`Vidéo enregistrée : app/${fichier} (${Math.round((total * LECTURE_MS) / 1000)} s)`);

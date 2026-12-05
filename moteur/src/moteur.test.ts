@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { donnees } from './donnees';
 import { clePage, conflits, etat, etatsNoeuds, repondre, trancher, verifier } from './moteur';
-import { rechercher } from './recherche';
+import { rechercher, suggerer } from './recherche';
 import type { Approbations } from './types';
 
 const fait = (id: string) => donnees.faits.find((f) => f.id === id)!;
@@ -104,5 +104,18 @@ describe('rechercher', () => {
 	it('stays inside the view it is given', () => {
 		const frais = donnees.vues.find((v) => v.id === 'frais')!;
 		expect(rechercher('télétravail', donnees, frais).faits).toEqual([]);
+	});
+});
+
+describe('suggerer', () => {
+	it('proposes the nodes a new one shares words with, and says which words', () => {
+		const s = suggerer('Responsable des notes de frais et des repas', donnees);
+		expect(s.length).toBeGreaterThan(0);
+		expect(s.length).toBeLessThanOrEqual(5);
+		expect(s[0].noeud).toMatch(/frais/);
+		expect(s[0].raison).toMatch(/^mots en commun : .*(frai|repa)/);
+	});
+	it('proposes nothing for words the brain does not know', () => {
+		expect(suggerer('xyzzy quux', donnees)).toEqual([]);
 	});
 });

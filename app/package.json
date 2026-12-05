@@ -19,7 +19,8 @@
 		"test:unit": "vitest",
 		"test": "npm run check && vitest run --passWithNoTests && playwright test",
 		"test:e2e": "playwright test",
-		"video": "node scripts/video.mjs"
+		"video": "node scripts/video.mjs",
+		"extraire": "node --env-file-if-exists=.dev.vars scripts/extraire.ts"
 	},
 	"dependencies": {
 		"@anthropic-ai/sdk": "^1.17.0",

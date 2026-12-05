@@ -52,7 +52,7 @@
 		color: var(--discret);
 	}
 	span {
-		color: var(--creme);
+		color: var(--encre);
 	}
 	.preuve {
 		margin: -0.45rem 0 0.85rem;

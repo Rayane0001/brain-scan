@@ -37,7 +37,7 @@
 	onMount(() => {
 		const avant = session.instantane;
 		aller(0);
-		return () => void fin.then(() => session.reprendre(avant));
+		return () => void fin.then(() => session.restaurer(avant));
 	});
 </script>
 
@@ -78,12 +78,12 @@
 		color: var(--discret);
 	}
 	.temps [aria-current] {
-		color: var(--jaune);
+		color: var(--accord);
 	}
 	.compte {
 		margin-left: auto;
 		letter-spacing: 0.04em;
-		color: var(--creme);
+		color: var(--encre);
 	}
 	.texte {
 		margin: 0.45rem 0 0.8rem;

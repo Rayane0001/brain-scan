@@ -97,7 +97,9 @@
 		--s-4xl: 9rem;
 		--gouttiere: clamp(1rem, 4vw, 3rem);
 		--trait: 1px solid var(--surface-2);
-		line-height: 1.55;
+		line-height: 1.6;
+		/* A faint instrument grid behind everything: the page reads as a lab, not a brochure. */
+		background: radial-gradient(circle at 1px 1px, var(--surface-2) 1px, transparent 0) 0 0 / 1.75rem 1.75rem var(--fond);
 	}
 	:global(html) {
 		scroll-padding-top: var(--nav);
@@ -117,20 +119,19 @@
 	:global(.vitrine :where(h1, h2)) {
 		margin: 0;
 		font-family: var(--police-titre);
-		font-weight: 800;
-		line-height: 1;
-		letter-spacing: -0.015em;
-		text-transform: uppercase;
+		font-weight: 700;
+		line-height: 1.04;
+		letter-spacing: -0.035em;
 		overflow-wrap: break-word;
 		min-width: 0;
 	}
 	:global(.vitrine :where(h1)) {
-		font-size: clamp(2.6rem, 5.4vw, 6.25rem);
-		line-height: 0.92;
+		font-size: clamp(2.4rem, 4.6vw, 5.25rem);
+		line-height: 1;
 	}
 	:global(.vitrine :where(h2)) {
 		max-width: 18ch;
-		font-size: clamp(2.2rem, 4.2vw, 3.75rem);
+		font-size: clamp(1.9rem, 3.3vw, 3rem);
 	}
 	:global(.vitrine :where(p)) {
 		margin: 0;
@@ -143,9 +144,10 @@
 		top: 0;
 		z-index: 300;
 		height: var(--nav);
-		background: var(--fond);
+		background: color-mix(in oklab, var(--fond) 78%, transparent);
+		backdrop-filter: blur(14px);
 		border-bottom: 1px solid;
-		border-image: var(--chaleur) 1;
+		border-image: var(--spectre) 1;
 	}
 	.nav .borne {
 		display: flex;
@@ -154,10 +156,10 @@
 		height: 100%;
 	}
 	.marque {
-		font: 800 1.45rem/1 var(--police-titre);
-		text-transform: uppercase;
+		font: 700 1.25rem/1 var(--police-titre);
+		letter-spacing: -0.03em;
 		text-decoration: none;
-		color: var(--jaune);
+		color: var(--accord);
 	}
 	nav {
 		display: flex;
@@ -165,7 +167,7 @@
 		gap: var(--s-lg);
 	}
 	.lien-nav {
-		color: var(--creme);
+		color: var(--encre);
 		text-decoration: none;
 	}
 	.vitrine :global(.bouton) {
@@ -199,11 +201,13 @@
 		margin: 0;
 		padding: var(--s-md) var(--s-lg);
 		overflow-x: auto;
-		font: 400 0.85rem/1.55 var(--police-texte);
+		font: 400 0.85rem/1.55 var(--police-code);
 		background: var(--surface);
+		border: var(--trait);
+		border-radius: var(--rayon);
 	}
 	pre:first-child {
-		color: var(--jaune);
+		color: var(--accord);
 	}
 
 	/* Rules */
@@ -214,13 +218,14 @@
 	}
 	.regles h2 {
 		max-width: 16ch;
-		font-size: clamp(2.6rem, 6vw, 5.5rem);
+		font-size: clamp(2.2rem, 4.6vw, 4.5rem);
 	}
 	.regles dl {
 		display: grid;
 		grid-template-columns: repeat(4, minmax(0, 1fr));
 		margin: 0;
-		border-top: 4px solid var(--jaune);
+		border-top: 3px solid;
+		border-image: var(--spectre) 1;
 	}
 	.regles dl > div {
 		padding: var(--s-lg) var(--s-lg) 0 0;
@@ -230,9 +235,9 @@
 		border-left: var(--trait);
 	}
 	.regles dt {
-		font: 800 1.6rem/1.05 var(--police-titre);
-		text-transform: uppercase;
-		text-decoration: line-through 3px var(--rouge);
+		font: 600 1.25rem/1.2 var(--police-titre);
+		letter-spacing: -0.02em;
+		text-decoration: line-through 2px var(--conflit);
 	}
 	.regles dd {
 		margin: var(--s-sm) 0 0;
@@ -242,7 +247,7 @@
 	.fin {
 		padding-block: var(--s-4xl);
 		color: var(--fond);
-		background: var(--chaleur);
+		background: var(--accord);
 	}
 	.fin .borne {
 		display: grid;
@@ -251,19 +256,19 @@
 	}
 	.fin h2 {
 		max-width: 14ch;
-		font-size: clamp(2.8rem, 7vw, 6.5rem);
+		font-size: clamp(2.4rem, 5.5vw, 5.25rem);
 	}
 	.fin .cta {
-		color: var(--jaune);
+		color: var(--accord);
 		background: var(--fond);
 	}
 	@media (hover: hover) {
 		.lien-nav:hover {
-			color: var(--jaune);
+			color: var(--accord);
 		}
 		.fin .cta:hover {
 			color: var(--fond);
-			background: var(--creme);
+			background: var(--encre);
 		}
 	}
 	.fin :global(:focus-visible) {

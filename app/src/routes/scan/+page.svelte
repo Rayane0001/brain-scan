@@ -1,13 +1,13 @@
 <script lang="ts">
 	import Cerveau from '@brainscan/cerveau/Cerveau3D.svelte';
-	import { donnees } from '@brainscan/moteur/donnees.ts';
+	import { corpus } from '@brainscan/moteur/donnees.ts';
+	import { DES_DOCUMENTS, type ActionMenu, type CibleMenu } from '@brainscan/moteur/types.ts';
 	import { replaceState } from '$app/navigation';
 	import { page } from '$app/state';
 	import { iaServeur } from '#lib/assistant/client.ts';
 	import Logo from '#lib/Logo.svelte';
 	import Accroche from '#lib/panneau/Accroche.svelte';
 	import Demo from '#lib/panneau/Demo.svelte';
-	import { memoire } from '#lib/panneau/memoire.ts';
 	import Panneau from '#lib/panneau/Panneau.svelte';
 	import { creerSession } from '#lib/panneau/session.svelte.ts';
 	import type { PageProps } from './$types';
@@ -16,13 +16,27 @@
 
 	// The only wiring in the app: the brain and the panel share one session and nothing else.
 	// svelte-ignore state_referenced_locally (whether a model is connected does not change during a visit)
-	const session = creerSession(donnees, data.ia ? iaServeur(data.ia) : undefined);
+	const session = creerSession(corpus[data.cerveau], data.ia ? iaServeur(data.ia, data.cerveau) : undefined);
+
+	// What the brain's right-click menu adds: the session's own actions on that node or link.
+	function actions(cible: CibleMenu): ActionMenu[] {
+		if ('noeud' in cible) {
+			const noeud = session.noeuds.find((n) => n.id === cible.noeud);
+			return noeud && !DES_DOCUMENTS.includes(noeud.type) ? [{ libelle: 'Supprimer ce nœud', action: () => session.supprimer(noeud.id) }] : [];
+		}
+		const lien = session.liens.find((l) => l.source === cible.source && l.cible === cible.cible);
+		if (!lien || lien.type === 'enonce') return [];
+		return [
+			...(lien.valide ? [] : [{ libelle: 'Valider ce lien', action: () => session.validerLien(lien.source, lien.cible) }]),
+			{ libelle: 'Supprimer ce lien', action: () => session.supprimerLien(lien.source, lien.cible) }
+		];
+	}
 
 	let demo = $state(page.url.searchParams.has('demo'));
 	// Arriving plays the scan once: conflicts light up one by one while the count climbs. Demo mode plays it as its step 2.
 	if (!page.url.searchParams.has('demo')) session.scanner();
-	// The tour plays on the published brain and gives the visitor's own back when it ends: nothing is kept meanwhile.
-	const garder = memoire(session, () => demo);
+	// Decided once, when the page opens: leaving the tour must not write the published brain over the visitor's save.
+	const sauvegarde = !page.url.searchParams.has('demo');
 	function quitter() {
 		demo = false;
 		// A reload must not start the tour again.
@@ -42,7 +56,7 @@
 
 <svelte:head><title>Brain Scan</title></svelte:head>
 
-<main class={{ encadre: demo || accroche }} {@attach garder}>
+<main class={{ encadre: demo || accroche }}>
 	<header class="ui">
 		<!-- The brain holds one tab stop per node: the keyboard can jump straight to the list. -->
 		<a class="bouton saut" href="#panneau">Aller au panneau</a>
@@ -54,6 +68,13 @@
 			</div>
 		</div>
 		<nav aria-label="Brain Scan">
+			{#if data.cerveau === 'nordia'}
+				<a class="bouton discret" href="/scan?corpus=gitlab" data-sveltekit-reload>
+					<span class="large">Vrai handbook (GitLab)</span><span class="etroit">GitLab</span>
+				</a>
+			{:else}
+				<a class="bouton discret" href="/scan" data-sveltekit-reload><span class="large">Démo Nordia</span><span class="etroit">Nordia</span></a>
+			{/if}
 			<a class="bouton discret" href="/connecter"><span class="large">Connecter une IA</span><span class="etroit">Connecter</span></a>
 			<button class="discret" aria-pressed={demo} onclick={() => (demo ? quitter() : (demo = true))}>Mode démo</button>
 		</nav>
@@ -68,6 +89,7 @@
 			onde={session.onde}
 			onselect={session.selectionner}
 			onlien={session.lier}
+			{actions}
 		/>
 		<!-- One block at a time over the brain: the demo's caption or the welcome. The brain carries its own legend. -->
 		{#if demo}
@@ -76,7 +98,8 @@
 			<Accroche {session} onvisite={() => (demo = true)} onfermer={parti} onparti={parti} />
 		{/if}
 	</div>
-	<Panneau {session} accueil={accroche} />
+	<!-- A visit opened on the tour neither reads nor writes the visitor's save; while the tour plays, nothing is written. -->
+	<Panneau {session} accueil={accroche} persister={sauvegarde && !demo} />
 </main>
 
 <style>
@@ -109,7 +132,7 @@
 	}
 	/* The name leads back to the landing page. */
 	h1 a {
-		color: var(--jaune);
+		color: var(--accord);
 		text-decoration: none;
 	}
 	header p {

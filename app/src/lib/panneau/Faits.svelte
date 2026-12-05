@@ -58,7 +58,7 @@
 		padding: 0.6rem 0.4rem;
 		font: inherit;
 		text-align: left;
-		color: var(--creme);
+		color: var(--encre);
 		background: transparent;
 	}
 	span {
@@ -73,15 +73,15 @@
 		color: var(--discret);
 	}
 	small.conflit {
-		color: var(--rouge);
+		color: var(--conflit);
 	}
 	small.desynchronise,
 	small.signale {
-		color: var(--orange);
+		color: var(--reparer);
 	}
 	@media (hover: hover) {
 		button:hover {
-			color: var(--creme);
+			color: var(--encre);
 			background: var(--fond);
 		}
 	}

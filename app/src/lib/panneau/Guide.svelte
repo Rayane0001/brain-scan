@@ -71,11 +71,11 @@
 		box-shadow: inset 0 0 0 1px currentColor;
 	}
 	li[aria-current] {
-		color: var(--jaune);
+		color: var(--accord);
 	}
 	li[aria-current] span {
 		color: var(--fond);
-		background: var(--jaune);
+		background: var(--accord);
 		box-shadow: none;
 	}
 	li.fait {

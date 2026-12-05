@@ -24,7 +24,11 @@ test('demo path runs with zero console or uncaught errors', async ({ page }) => 
 	// Decide: a human picks the true value.
 	await page.getByRole('button', { name: /Plafond repas en déplacement/ }).click();
 	await page.getByRole('button', { name: 'Choisir 28 €' }).click();
+	await expect(compteurs).toContainText('5 en conflit');
+	await page.getByLabel('Motif (facultatif)').fill('note de service');
+	await page.getByRole('button', { name: 'Valider le choix' }).click();
 	await expect(compteurs).toContainText('4 en conflit');
+	await expect(page.getByRole('region', { name: /Historique/ })).toContainText('note de service');
 	await expect(compteurs).toContainText('1 à réparer');
 
 	// Repair: pages and people that still carry the old value.
@@ -68,6 +72,8 @@ test('the landing plays the journey on the brain as it scrolls, then leads to th
 	await page.goto('/');
 	await page.waitForLoadState('networkidle');
 	await expect(page.getByRole('heading', { level: 1 })).toHaveText('Votre entreprise se contredit.');
+	// Dark only: "dark light" let Brave's night mode repaint the page (light background, invisible text).
+	expect(await page.evaluate(() => getComputedStyle(document.documentElement).colorScheme)).toBe('dark only');
 	const fait = page.getByRole('button', { name: /Plafond repas en déplacement/ });
 	await expect(fait).toContainText('en conflit');
 
@@ -134,16 +140,20 @@ test('demo mode plays the whole journey from the keyboard', async ({ page }) => 
 	expect(errors).toEqual([]);
 });
 
-test('the tour never costs the visitor their work, and an unreadable memory does not break the page', async ({ page }) => {
-	// What a crashed tab or another version may leave behind.
-	await page.addInitScript(() => sessionStorage.getItem('brainscan:session:2') ?? sessionStorage.setItem('brainscan:session:1', '{oops'));
+test('the tour never costs the visitor their work, and an unreadable save does not break the page', async ({ page }) => {
 	await page.goto('/scan');
 	await page.waitForLoadState('networkidle');
+	// What a crashed tab or another version may leave behind.
+	await page.evaluate(() => Object.keys(localStorage).forEach((cle) => cle.startsWith('brainscan:') && localStorage.setItem(cle, '{oops')));
+	await page.reload();
+	await page.waitForLoadState('networkidle');
 	const compteurs = page.getByTestId('compteurs');
+	await expect(page.getByText(/Sauvegarde ignorée/)).toBeVisible();
 	await expect(compteurs).toContainText('5 en conflit');
 
 	await page.getByRole('region', { name: 'Faits du cerveau' }).getByRole('button', { name: /Jours de télétravail/ }).click();
 	await page.getByRole('button', { name: 'Choisir 3 jours' }).click();
+	await page.getByRole('button', { name: 'Valider le choix' }).click();
 	await expect(compteurs).toContainText('1 à réparer');
 
 	await page.getByRole('button', { name: 'Mode démo' }).click();
@@ -152,7 +162,7 @@ test('the tour never costs the visitor their work, and an unreadable memory does
 	await page.keyboard.press('Escape');
 	await expect(compteurs).toContainText('1 à réparer');
 
-	// The tour left no trace in the tab's memory either.
+	// The tour left no trace in the save either.
 	await page.reload();
 	await expect(compteurs).toContainText('1 à réparer');
 });
@@ -205,12 +215,15 @@ test('the list of facts leads through the journey without the brain, from the ke
 	// The sheet says how often an AI already gave each value, then lets a human decide.
 	await expect(page.getByText('Déjà donnée 3 fois par une IA')).toBeVisible();
 	await page.getByRole('button', { name: 'Choisir 28 €' }).click();
+	await page.getByRole('button', { name: 'Valider le choix' }).click();
 	await expect(page.getByRole('heading', { name: 'Réparer · 0 / 5' })).toBeVisible();
 
-	// A wrong click is not final: until a repair is approved, the choice can be taken back.
+	// A choice can be undone: the fact is back in conflict, the journal keeps both lines.
 	await page.getByRole('button', { name: 'Revenir sur ce choix' }).click();
-	await expect(page.getByTestId('compteurs')).toContainText('5 en conflit');
+	await expect(page.getByRole('button', { name: 'Choisir 28 €' })).toBeVisible();
+	await expect(page.getByRole('region', { name: 'Historique · 2' })).toContainText('Rouvert');
 	await page.getByRole('button', { name: 'Choisir 28 €' }).click();
+	await page.getByRole('button', { name: 'Valider le choix' }).click();
 
 	await page.getByRole('button', { name: 'Fermer' }).click();
 	await expect(faits.getByRole('button', { name: /Plafond repas en déplacement/ })).toContainText('à réparer');
@@ -231,6 +244,7 @@ test('the guide alone leads a newcomer from the first contradiction to the answe
 	await expect(page.getByTestId('reponse')).toContainText('Je ne réponds pas');
 
 	await page.getByRole('button', { name: 'Choisir 28 €' }).click();
+	await page.getByRole('button', { name: 'Valider le choix' }).click();
 	await page.getByRole('button', { name: 'Tout approuver' }).click();
 	await guide.getByRole('button', { name: 'Reposer la question' }).click();
 	await expect(page.getByTestId('reponse')).toContainText('28 €');
@@ -258,4 +272,26 @@ test('the Connect an AI screen gives a call that works', async ({ page }) => {
 	await page.getByRole('button', { name: /Frais professionnels/ }).click();
 	await expect(page.locator('pre').first()).toContainText('/api/v1/vues/frais/rechercher?q=');
 	await expect(page.getByLabel('Adresse MCP')).toContainText('/mcp/frais');
+});
+
+test('the pitch deck runs from the keyboard and replays the journey on the brain', async ({ page }) => {
+	const errors: string[] = [];
+	page.on('console', (m) => m.type() === 'error' && errors.push(m.text()));
+	page.on('pageerror', (e) => errors.push(e.message));
+
+	await page.goto('/pitch');
+	await page.waitForLoadState('networkidle');
+	await expect(page.getByRole('heading', { level: 1 })).toHaveText('Votre entreprise se contredit.');
+	const fait = page.getByRole('button', { name: /Plafond repas en déplacement/ });
+
+	await page.keyboard.press('ArrowRight');
+	await expect(page.getByText('2 / 7')).toBeVisible();
+	await expect(fait).toContainText('en conflit');
+
+	await page.keyboard.press('End');
+	await expect(page.getByText('7 / 7')).toBeVisible();
+	await expect(fait).toContainText('accordé');
+	await page.getByRole('link', { name: 'Lancer la démo' }).click();
+	await expect(page).toHaveURL('/scan?demo');
+	expect(errors).toEqual([]);
 });

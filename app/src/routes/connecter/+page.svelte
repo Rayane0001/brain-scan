@@ -192,7 +192,7 @@
 		font-size: clamp(2rem, 6vw, 3.2rem);
 		line-height: 1.05;
 		letter-spacing: -0.02em;
-		color: var(--jaune);
+		color: var(--accord);
 	}
 	.chapo {
 		max-width: 38rem;
@@ -204,7 +204,7 @@
 		font: 700 0.8rem/1.2 var(--mono);
 		letter-spacing: 0.12em;
 		text-transform: uppercase;
-		color: var(--jaune);
+		color: var(--accord);
 	}
 	.vues {
 		display: grid;
@@ -217,13 +217,13 @@
 		padding: 0.8rem 0.9rem;
 		font: inherit;
 		text-align: left;
-		color: var(--creme);
+		color: var(--encre);
 		background: var(--surface);
 		border-top: 4px solid var(--surface-2);
 	}
 	.vues button[aria-pressed='true'] {
-		border-top-color: var(--jaune);
-		box-shadow: inset 0 0 0 1px var(--jaune);
+		border-top-color: var(--accord);
+		box-shadow: inset 0 0 0 1px var(--accord);
 	}
 	.vues strong,
 	.vues span {
@@ -257,7 +257,7 @@
 	/* Prose an agent reads: it wraps instead of scrolling sideways. */
 	.recu {
 		white-space: pre-wrap;
-		border-top: 4px solid var(--rouge);
+		border-top: 4px solid var(--conflit);
 	}
 	code {
 		font: 0.85rem var(--mono);

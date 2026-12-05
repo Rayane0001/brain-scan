@@ -1,5 +1,5 @@
 <script lang="ts">
-	// The brain's tokens bring Tektur and JetBrains Mono 400/600; the panel's buttons and figures use 700.
+	// The brain's tokens bring the charter's faces, with JetBrains Mono in 400/600; the panel's figures use 700.
 	// Latin subset only: a subset small enough to be inlined as a data: URL would be refused by the font-src policy.
 	import '@fontsource/jetbrains-mono/latin-700.css';
 	import '@brainscan/cerveau/tokens.css';

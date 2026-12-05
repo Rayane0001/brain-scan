@@ -68,7 +68,7 @@
 		padding: 0.6rem 0.4rem;
 		font: inherit;
 		text-align: left;
-		color: var(--creme);
+		color: var(--encre);
 		background: transparent;
 	}
 	span {
@@ -79,7 +79,7 @@
 	small {
 		font: 600 0.75rem/1.2 var(--mono);
 		white-space: nowrap;
-		color: var(--orange);
+		color: var(--reparer);
 	}
 	.question {
 		display: flex;
@@ -89,7 +89,7 @@
 	}
 	@media (hover: hover) {
 		.ligne:hover {
-			color: var(--creme);
+			color: var(--encre);
 			background: var(--fond);
 		}
 	}

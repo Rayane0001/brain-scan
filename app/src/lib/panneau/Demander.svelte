@@ -124,13 +124,13 @@
 		text-align: left;
 		text-decoration: underline 1px;
 		text-underline-offset: 0.2em;
-		color: var(--jaune);
+		color: var(--accord);
 		background: none;
 		user-select: text;
 	}
 	@media (hover: hover) {
 		.exemple button:hover {
-			color: var(--creme);
+			color: var(--encre);
 			background: none;
 		}
 	}
@@ -138,11 +138,11 @@
 		margin: 0.8rem 0 0;
 		padding: 0.7rem 0.9rem 0.8rem;
 		background: var(--fond);
-		border-top: 4px solid var(--jaune);
+		border-top: 4px solid var(--accord);
 		scroll-margin-top: 4.9rem;
 	}
 	.reponse.refus {
-		border-top-color: var(--rouge);
+		border-top-color: var(--conflit);
 	}
 	.reponse.vide,
 	.reponse.attente {
@@ -153,7 +153,7 @@
 	}
 	@keyframes attente {
 		to {
-			border-top-color: var(--influx);
+			border-top-color: var(--machine);
 		}
 	}
 	.reponse p {
@@ -164,13 +164,13 @@
 		color: var(--discret);
 	}
 	.refus strong {
-		color: var(--rouge);
+		color: var(--conflit);
 	}
 	.signalee {
-		color: var(--orange);
+		color: var(--reparer);
 	}
 	.valeur strong {
 		font: 700 2rem/1.1 var(--mono);
-		color: var(--jaune);
+		color: var(--accord);
 	}
 </style>

@@ -29,6 +29,8 @@ export default defineConfig({
 			}
 		})
 	],
+	// Vite inlines tiny font subsets as data: URLs, which the CSP's font-src 'self' blocks: fonts always ship as files.
+	build: { assetsInlineLimit: (file) => (/\.woff2?$/.test(file) ? false : undefined) },
 	// moteur/ and cerveau/ are sibling projects: let the dev server read them.
 	server: { fs: { allow: ['..'] } },
 	// In dev, a pre-bundled second copy of SvelteKit made `error(404)` come out as a plain 500:

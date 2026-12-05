@@ -1,18 +1,17 @@
 /* The app's own controls, in one place. Everything is scoped to `.ui`, so the brain component
    (another project) keeps its styles; `:where` keeps these rules easy to override in a component. */
 :root {
-	/* The charter's two typefaces come from the brain's tokens: Tektur for titles, JetBrains Mono for everything else. */
-	--mono: var(--police-texte);
-	--discret: color-mix(in srgb, var(--creme) 72%, var(--fond));
+	--mono: var(--police-code);
+	--discret: color-mix(in srgb, var(--encre) 72%, var(--fond));
 	scrollbar-color: var(--surface-2) transparent;
 	scrollbar-width: thin;
-	caret-color: var(--jaune);
+	caret-color: var(--accord);
 	-webkit-text-size-adjust: 100%;
 	-webkit-tap-highlight-color: transparent;
 }
 ::selection {
 	color: var(--fond);
-	background: var(--jaune);
+	background: var(--accord);
 }
 
 .ui {
@@ -34,12 +33,12 @@
 	padding: 0;
 }
 .ui :where(a) {
-	color: var(--jaune);
+	color: var(--accord);
 	text-decoration-thickness: 1px;
 	text-underline-offset: 0.2em;
 }
 
-.ui :where(button, a.bouton) {
+.ui :where(button, a.bouton, label.bouton) {
 	display: inline-flex;
 	align-items: center;
 	justify-content: center;
@@ -47,13 +46,13 @@
 	/* A link is content-box by default: without this it stands taller than the button beside it. */
 	box-sizing: border-box;
 	min-height: 2.75rem;
-	padding: 0.5rem 0.85rem;
-	font: 700 0.85rem/1.2 var(--mono);
+	padding: 0.5rem 1.15rem;
+	font: 600 0.9rem/1.2 var(--police-texte);
 	text-decoration: none;
 	color: var(--fond);
-	background: var(--jaune);
+	background: var(--accord);
 	border: 0;
-	border-radius: 0;
+	border-radius: 999px;
 	cursor: pointer;
 	touch-action: manipulation;
 	user-select: none;
@@ -62,36 +61,36 @@
 		box-shadow 0.12s,
 		translate 0.08s;
 }
-.ui :where(button:active:not(:disabled), a.bouton:active) {
+.ui :where(button:active:not(:disabled), a.bouton:active, label.bouton:active) {
 	translate: 0 1px;
 }
 .ui :where(button:disabled) {
 	opacity: 0.5;
 	cursor: not-allowed;
 }
-.ui :where(button.discret, a.bouton.discret) {
-	color: var(--creme);
+.ui :where(button.discret, a.bouton.discret, label.bouton.discret) {
+	color: var(--encre);
 	background: transparent;
 	box-shadow: inset 0 0 0 1px var(--surface-2);
 }
 .ui :where(button[aria-pressed='true']) {
 	color: var(--fond);
-	background: var(--jaune);
+	background: var(--accord);
 	box-shadow: none;
 }
 /* A touch screen keeps the hover state after a tap: only real pointers get one. */
 @media (hover: hover) {
 	.ui :where(a:hover) {
-		color: var(--creme);
+		color: var(--encre);
 	}
-	.ui :where(button:hover:not(:disabled), a.bouton:hover) {
+	.ui :where(button:hover:not(:disabled), a.bouton:hover, label.bouton:hover) {
 		color: var(--fond);
-		background: var(--creme);
+		background: var(--encre);
 	}
-	.ui :where(button.discret:hover:not(:disabled), a.bouton.discret:hover) {
-		color: var(--creme);
+	.ui :where(button.discret:hover:not(:disabled), a.bouton.discret:hover, label.bouton.discret:hover) {
+		color: var(--encre);
 		background: transparent;
-		box-shadow: inset 0 0 0 1px var(--creme);
+		box-shadow: inset 0 0 0 1px var(--encre);
 	}
 	.ui :where(input:hover, select:hover) {
 		border-color: var(--discret);
@@ -104,10 +103,10 @@
 	padding: 0 0.7rem;
 	/* 16px at least: below that, iOS zooms the page when the field takes focus. */
 	font: inherit;
-	color: var(--creme);
+	color: var(--encre);
 	background: var(--fond);
 	border: 1px solid var(--surface-2);
-	border-radius: 0;
+	border-radius: 0.6rem;
 }
 .ui :where(label) {
 	display: block;
@@ -127,7 +126,7 @@
 	font: 600 0.75rem/1.2 var(--mono);
 	letter-spacing: 0.1em;
 	text-transform: uppercase;
-	color: var(--jaune);
+	color: var(--accord);
 }
 .ui :where(.trace) {
 	margin: 0;
@@ -137,7 +136,7 @@
 .ui :where(mark) {
 	padding: 0 0.15em;
 	color: var(--fond);
-	background: var(--jaune);
+	background: var(--accord);
 }
 .ui :where(blockquote) {
 	margin: 0;
@@ -148,8 +147,8 @@
 .ui :where([role='alert']) {
 	margin: 0.6rem 0 0;
 	padding: 0.55rem 0.7rem;
-	background: color-mix(in srgb, var(--rouge) 14%, transparent);
-	box-shadow: inset 0 0 0 1px var(--rouge);
+	background: color-mix(in srgb, var(--conflit) 14%, transparent);
+	box-shadow: inset 0 0 0 1px var(--conflit);
 }
 .ui :where(kbd) {
 	padding: 0.1rem 0.35rem;
@@ -165,12 +164,12 @@
 	font-size: 0.9rem;
 	text-decoration: underline 1px;
 	text-underline-offset: 0.2em;
-	color: var(--jaune);
+	color: var(--accord);
 	background: none;
 }
 @media (hover: hover) {
 	.ui :where(button.lien:hover:not(:disabled)) {
-		color: var(--creme);
+		color: var(--encre);
 		background: none;
 	}
 }
@@ -179,7 +178,7 @@
 	margin: 0;
 	font-style: normal;
 	font-weight: 600;
-	color: var(--jaune);
+	color: var(--accord);
 }
 .ui :where(.ok)::before {
 	content: '';
@@ -209,7 +208,7 @@
 	margin: 0 auto;
 	padding: 0.8rem 1.1rem 1rem;
 	background: var(--fond);
-	border-top: 4px solid var(--jaune);
+	border-top: 4px solid var(--accord);
 	box-shadow: 0 0 0 1px var(--surface-2);
 }
 /* Small screen: under the brain instead of over it. */
@@ -238,7 +237,7 @@
 
 /* Forced colours drop backgrounds: a control must keep an edge. */
 @media (forced-colors: active) {
-	.ui :where(button, a.bouton, article, .reponse) {
+	.ui :where(button, a.bouton, label.bouton, article, .reponse) {
 		border: 1px solid ButtonText;
 	}
 }

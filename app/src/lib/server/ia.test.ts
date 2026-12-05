@@ -1,6 +1,7 @@
 import Anthropic from '@anthropic-ai/sdk';
 import { describe, expect, it } from 'vitest';
-import { PanneIA, rediger, router } from './ia.ts';
+import { donnees } from '@brainscan/moteur/donnees.ts';
+import { agir, PanneIA, rediger, router } from './ia.ts';
 import { autoriser } from './limite.ts';
 
 const faits = [
@@ -57,5 +58,52 @@ describe('autoriser', () => {
 		expect(autoriser('test', debut + 10)).toBe(false);
 		expect(autoriser('autre', debut + 10)).toBe(true);
 		expect(autoriser('test', debut + 61_000)).toBe(true);
+	});
+});
+
+// The model's turns, scripted: each call goes through the tool the runner would call, with its schema check.
+type Outil = { name: string; parse: (x: unknown) => unknown; run: (x: unknown) => Promise<string> | string };
+const agent = (appels: [string, object][], texte = 'Résumé.') =>
+	({
+		beta: {
+			messages: {
+				toolRunner: ({ tools }: { tools: Outil[] }) => ({
+					runUntilDone: async () => {
+						const resultats: string[] = [];
+						for (const [nom, entree] of appels) {
+							const outil = tools.find((t) => t.name === nom)!;
+							resultats.push(await Promise.resolve().then(() => outil.run(outil.parse(entree))).catch((e: Error) => `erreur : ${e.message}`));
+						}
+						return { stop_reason: 'end_turn', content: [{ type: 'text', text: texte }], resultats };
+					}
+				})
+			}
+		}
+	}) as unknown as Anthropic;
+
+describe('agir', () => {
+	it('reads, then keeps only the proposals the engine accepts', async () => {
+		const { texte, propositions } = await agir(
+			agent([
+				['rechercher', { texte: 'repas' }],
+				['inspecter', { id: 'F-plafond-repas' }],
+				['proposer_choix', { fait: 'F-plafond-repas', valeur: '28', raison: 'page la plus récente' }],
+				['proposer_choix', { fait: 'F-plafond-repas', valeur: '25', raison: 'inventé' }],
+				['proposer_suppression', { noeud: 'F-plafond-repas', raison: 'x' }],
+				['proposer_lien', { source: 'E-rh', cible: 'P-remboursement', raison: 'les RH valident' }]
+			]),
+			'tranche le repas',
+			donnees
+		);
+		expect(texte).toBe('Résumé.');
+		expect(propositions).toEqual([
+			{ type: 'choix', fait: 'F-plafond-repas', valeur: '28', raison: 'page la plus récente' },
+			{ type: 'lien', source: 'E-rh', cible: 'P-remboursement', raison: 'les RH valident' }
+		]);
+	});
+
+	it('turns a refusal into a failure the screen can show', async () => {
+		const refuse = { beta: { messages: { toolRunner: () => ({ runUntilDone: async () => ({ stop_reason: 'refusal', content: [] }) }) } } };
+		await expect(agir(refuse as unknown as Anthropic, 'x', donnees)).rejects.toThrow(/refusé/);
 	});
 });
