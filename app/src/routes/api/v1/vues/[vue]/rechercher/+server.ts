@@ -1,25 +1,33 @@
 import { error, json } from '@sveltejs/kit';
 import { donnees } from '@brainscan/moteur/donnees.ts';
+import { creerRecu } from '@brainscan/moteur/rappel/index.ts';
 import { repondre } from '@brainscan/moteur/moteur.ts';
 import { rechercher } from '@brainscan/moteur/recherche.ts';
 import type { RequestHandler } from './$types';
 
-// Read-only door for any external AI (chatbot, agent). It serves the published brain, not a
-// visitor's session, and does not record a receipt yet: both need shared storage.
+// The published brain returns a receipt for an answered value. The server does not store it.
 export const GET: RequestHandler = ({ params, url }) => {
 	const question = url.searchParams.get('q');
-	if (!question) error(400, 'Paramètre q manquant');
+	if (!question?.trim()) error(400, 'Paramètre q manquant');
 
 	const vue = donnees.vues.find((v) => v.id === params.vue);
 	if (!vue) error(404, `Vue inconnue : ${params.vue}`);
 
 	const { faits, chemin } = rechercher(question, donnees, vue);
 	const fait = donnees.faits.find((f) => f.id === faits[0]);
+	const reponse = fait ? repondre(fait, donnees.sections) : null;
+	const trace = fait && reponse ? creerRecu({
+		question, fait, reponse, destinataire: 'client-externe',
+		via: url.searchParams.get('via')?.trim() || 'IA externe',
+		date: new Date().toISOString(), origine: 'session'
+	}, [], donnees.sections) : null;
+	const recu = trace ? { ...trace, id: `${trace.id}-${crypto.randomUUID()}` } : null;
 	return json({
 		vue: vue.id,
 		question,
 		fait: fait?.id ?? null,
-		reponse: fait ? repondre(fait, donnees.sections) : null,
+		reponse,
+		recu,
 		chemin
-	});
+	}, { headers: { 'cache-control': 'no-store' } });
 };

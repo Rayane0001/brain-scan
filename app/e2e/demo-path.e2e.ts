@@ -59,10 +59,22 @@ test('demo path runs with zero console or uncaught errors', async ({ page }) => 
 
 test('an external AI can query a view of the brain', async ({ request }) => {
 	const conflit = await request.get('/api/v1/vues/frais/rechercher?q=plafond repas');
-	expect(await conflit.json()).toMatchObject({ fait: 'F-plafond-repas', reponse: { refus: 'conflit' } });
+	expect(await conflit.json()).toMatchObject({ fait: 'F-plafond-repas', reponse: { refus: 'conflit' }, recu: null });
 
 	const horsVue = await request.get('/api/v1/vues/frais/rechercher?q=mots de passe');
-	expect(await horsVue.json()).toMatchObject({ fait: null, reponse: null });
+	expect(await horsVue.json()).toMatchObject({ fait: null, reponse: null, recu: null });
+
+	const valeur = await request.get('/api/v1/vues/tout/rechercher', { params: { q: 'renouvellement mots de passe', via: 'Agent test' } });
+	const avecAgent = await valeur.json();
+	expect(avecAgent).toMatchObject({
+		fait: 'F-rotation-mdp',
+		reponse: { valeur: '90' },
+		recu: { valeur_donnee: '90', section: 'S-secu-mdp', commit: 'exemple-v3', via: 'Agent test' }
+	});
+	const defaut = await request.get('/api/v1/vues/tout/rechercher', { params: { q: 'renouvellement mots de passe' } });
+	const sansAgent = await defaut.json();
+	expect(sansAgent).toMatchObject({ recu: { via: 'IA externe' } });
+	expect(sansAgent.recu.id).not.toBe(avecAgent.recu.id);
 
 	expect((await request.get('/api/v1/vues/inconnue/rechercher?q=x')).status()).toBe(404);
 });
