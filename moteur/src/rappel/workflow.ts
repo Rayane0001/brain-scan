@@ -11,8 +11,8 @@ const enAttente = (c: Correction) =>
 	(c.etat === 'approuvee' && c.cible.type === 'personne');
 
 function propositionValide(p: PropositionCorrection | null): p is PropositionCorrection {
-	return !!p && typeof p.objet === 'string' && !!p.objet.trim() &&
-		typeof p.texte === 'string' && !!p.texte.trim() &&
+	return !!p && typeof p.objet === 'string' && p.objet.length <= 240 && !!p.objet.trim() &&
+		typeof p.texte === 'string' && p.texte.length <= 4096 && !!p.texte.trim() &&
 		(p.mode === 'ia' || p.mode === 'secours' || p.mode === 'injecte');
 }
 
@@ -96,7 +96,7 @@ export function peutRediger(incident: Incident, correction: Correction): boolean
 			classement === 'errone' && recu.destinataire === cible.destinataire);
 }
 
-export function appliquer(reg: RegistreRappel, action: ActionRappel, maintenant: string): Resultat {
+export function appliquer<A extends ActionRappel>(reg: RegistreRappel, action: A, maintenant: string): Resultat {
 	if (action.type === 'ouvrir') return ouvrir(reg, action, maintenant);
 	if (action.type === 'clore' || action.type === 'approuverTout') {
 		const incident = Object.hasOwn(reg.incidents, action.incident) ? reg.incidents[action.incident] : undefined;
@@ -125,7 +125,7 @@ export function appliquer(reg: RegistreRappel, action: ActionRappel, maintenant:
 
 	switch (action.type) {
 		case 'proposer':
-			if (peutRediger(incident, correction) && action.validation?.ok === true && propositionValide(action.proposition)) {
+			if (peutRediger(incident, correction) && propositionValide(action.proposition)) {
 				return changer('proposee', action.proposition);
 			}
 			break;

@@ -23,7 +23,7 @@ const [incident] = Object.values(initial.incidents);
 const corrections = Object.values(incident.corrections);
 const personne = corrections.find((c) => c.cible.type === 'personne')!;
 const page = corrections.find((c) => c.cible.type === 'page')!;
-const soumettre = (id: string): ActionRappel => ({ type: 'proposer', id, proposition, validation: { ok: true } });
+const soumettre = (id: string): ActionRappel => ({ type: 'proposer', id, proposition });
 
 it('crée une correction par page et par destinataire unique, avec un journal immuable', () => {
 	const personnes = corrections.flatMap((c) => c.cible.type === 'personne' ? [c.cible.destinataire] : []);
@@ -81,9 +81,7 @@ it('approuve en lot seulement les propositions valides de la version courante', 
 	expect(progression(apres)).toMatchObject({ approuvee: 1, proposee: 1, a_rediger: corrections.length - 2 });
 });
 
-it('refuse une validation négative, une autre instance et les identifiants absents', () => {
-	const action = { type: 'proposer', id: personne.id, proposition, validation: { ok: false } } as const;
-	expect(appliquer(initial, action, t)).toHaveProperty('refus');
+it('refuse une autre instance et les identifiants absents', () => {
 	expect(appliquer(initial, soumettre('toString'), t)).toHaveProperty('refus');
 	const reg = accepter(initial, soumettre(personne.id));
 	for (const [version, incident] of [[2, undefined], [1, 'autre']] as const) {
@@ -147,4 +145,19 @@ it('envoie une page dont la section a disparu en revue manuelle', () => {
 	const page = Object.values(i.corrections).find((c) => c.cible.type === 'page' && c.cible.section === 'S-frais-faq')!;
 	expect(page.etat).toBe('revue_manuelle');
 	expect(appliquer(reg, soumettre(page.id), t)).toHaveProperty('refus');
+});
+
+it('accepte une proposition valide sans verdict fourni par l’appelant', () => {
+	expect(appliquer(initial, soumettre(personne.id), t)).toHaveProperty(['registre', 'incidents', incident.id, 'corrections', personne.id, 'etat'], 'proposee');
+});
+
+it.each([
+	['objet vide', { objet: '  ' }],
+	['texte vide', { texte: '' }],
+	['mode inconnu', { mode: 'inconnu' }],
+	['objet trop long', { objet: 'x'.repeat(241) }],
+	['texte trop long', { texte: 'x'.repeat(4097) }]
+])('refuse une proposition dont la forme est invalide (%s)', (_, champs) => {
+	const action = { type: 'proposer', id: personne.id, proposition: { ...proposition, ...champs } } as ActionRappel;
+	expect(appliquer(initial, action, t)).toHaveProperty('refus');
 });

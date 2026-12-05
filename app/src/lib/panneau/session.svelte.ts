@@ -150,7 +150,7 @@ export function creerSession(donnees: DonneesCerveau) {
 				if (!encoreActif()) return;
 				for (const c of groupe) {
 					if (registre.incidents[incident.id].corrections[c.id] !== c) continue;
-					if (agir({ type: 'proposer', id: c.id, proposition: brouillon.proposition, validation: { ok: true } })) {
+					if (agir({ type: 'proposer', id: c.id, proposition: brouillon.proposition })) {
 						const nouvellesRaisons = { ...raisons };
 						if (brouillon.raison) nouvellesRaisons[c.id] = brouillon.raison;
 						else delete nouvellesRaisons[c.id];

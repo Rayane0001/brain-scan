@@ -63,7 +63,7 @@ export type CibleCorrection =
 export type PropositionCorrection = { objet: string; texte: string; mode: 'ia' | 'secours' | 'injecte' };
 export type ActionRappel =
 	| { type: 'ouvrir'; resolution: Resolution; impact: Impact }
-	| { type: 'proposer'; id: string; proposition: PropositionCorrection; validation: { ok: boolean } }
+	| { type: 'proposer'; id: string; proposition: PropositionCorrection }
 	| { type: 'approuver'; id: string; version: number; incident?: string }
 	| { type: 'approuverTout'; incident: string; version: number }
 	| { type: 'rejeter'; id: string; motif: string }

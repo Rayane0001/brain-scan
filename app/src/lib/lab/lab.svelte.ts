@@ -114,12 +114,16 @@ export class Lab {
 				.filter((v) => v && v !== incident.resolution.valeur);
 			const p = brut === 'secours' ? secours(ctx) : brut;
 			const validation = validerProposition(p, ctx, interdites);
-			const rendu = validation.ok ? rendre(validation.proposition, ctx) : { objet: '', texte: '' };
+			if (!validation.ok) {
+				this.refus = validation.raisons.join(' ');
+				return validation.raisons;
+			}
+			const rendu = rendre(validation.proposition, ctx);
 			this.appliquer({
-				type: 'proposer', id: correction.id, validation,
+				type: 'proposer', id: correction.id,
 				proposition: { ...rendu, mode: brut === 'secours' ? 'secours' : 'injecte' }
 			});
-			return validation.ok ? [] : validation.raisons;
+			return [];
 		} catch (e) {
 			this.refus = `proposer : ${message(e)}`;
 			return [message(e)];
