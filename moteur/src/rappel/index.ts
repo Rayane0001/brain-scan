@@ -4,3 +4,5 @@ export { analyserImpact } from './impact.ts';
 export { contexteCorrection, validerProposition, rendre, secours } from './correction.ts';
 export { appliquer, progression } from './workflow.ts';
 export { instantaneReponses, verifierApresResolution } from './verification.ts';
+export { categories, genererSynthese, prng, VIA_SYNTHETIQUE } from './synthese.ts';
+export type { Categorie, Melange, Synthese } from './synthese.ts';
