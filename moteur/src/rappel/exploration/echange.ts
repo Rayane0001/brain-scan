@@ -1,4 +1,4 @@
-import type { DonneesCerveau, Fait } from '../../types.ts';
+import type { DonneesCerveau, Fait } from '@brainscan/moteur/types.ts';
 import { jourISO, validerRecu } from '../provenance.ts';
 import { categories } from '../synthese.ts';
 import type { Classement, EtatCorrection, Incident, RecuClasse, RecuTrace, Resolution, ResultatVerification } from '../types.ts';

@@ -1,5 +1,5 @@
-import { verifier } from '../../moteur.ts';
-import type { DonneesCerveau, Noeud } from '../../types.ts';
+import { verifier } from '@brainscan/moteur/moteur.ts';
+import type { DonneesCerveau, Noeud } from '@brainscan/moteur/types.ts';
 import type { Classement, Impact } from '../types.ts';
 
 export type GenreNoeudImpact =

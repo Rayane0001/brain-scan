@@ -1,4 +1,4 @@
-import type { Section } from '../../types.ts';
+import type { Section } from '@brainscan/moteur/types.ts';
 import { jourISO } from '../provenance.ts';
 import type { Classement, Impact, Incident, Resolution } from '../types.ts';
 

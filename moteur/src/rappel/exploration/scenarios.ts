@@ -1,5 +1,5 @@
-import { enConflit } from '../../moteur.ts';
-import type { DonneesCerveau, Fait, Section } from '../../types.ts';
+import { enConflit } from '@brainscan/moteur/moteur.ts';
+import type { DonneesCerveau, Fait, Section } from '@brainscan/moteur/types.ts';
 import { jourISO } from '../provenance.ts';
 import type { Melange } from '../synthese.ts';
 import type { ExceptionValidee, NatureResolution, Resolution } from '../types.ts';

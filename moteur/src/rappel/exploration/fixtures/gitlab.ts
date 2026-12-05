@@ -2,7 +2,7 @@
 // Source: moteur/data/gitlab.json on origin/main (faits, sections, liens only), itself extracted from
 // Handbook GitLab, commit 48b3719 (5 déc. 2026) — https://gitlab.com/gitlab-com/content-sites/handbook/-/tree/48b3719201dd36b01499c7bddb5294ca7b8eef21
 // Licence: MIT, © GitLab B.V. Copy kept for tests only, so they do not depend on a data file this branch does not own.
-import type { DonneesCerveau } from '../../../types.ts';
+import type { DonneesCerveau } from '@brainscan/moteur/types.ts';
 
 export const gitlab: Pick<DonneesCerveau, 'faits' | 'sections' | 'liens'> = {
 	"faits": [

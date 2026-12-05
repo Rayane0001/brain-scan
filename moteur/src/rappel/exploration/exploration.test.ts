@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import type { DonneesCerveau, Lien } from '../../types.ts';
+import type { DonneesCerveau, Lien } from '@brainscan/moteur/types.ts';
 import { analyserImpact, appliquer, indexerRecus } from '../index.ts';
 import { genererSynthese, type Melange } from '../synthese.ts';
 import type { RecuTrace, Resolution } from '../types.ts';

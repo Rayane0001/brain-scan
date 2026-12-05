@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { donnees as nordia } from '../../donnees.ts';
-import { conflits, verifier } from '../../moteur.ts';
+import { donnees as nordia } from '@brainscan/moteur/donnees.ts';
+import { conflits, verifier } from '@brainscan/moteur/moteur.ts';
 import { analyserImpact, indexerRecus } from '../index.ts';
 import { genererSynthese, VIA_SYNTHETIQUE } from '../synthese.ts';
 import { gitlab } from './fixtures/gitlab.ts';
