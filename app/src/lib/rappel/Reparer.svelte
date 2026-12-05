@@ -1,5 +1,5 @@
 <script lang="ts">
-	import type { Classement, Incident } from '@brainscan/moteur/rappel/index.ts';
+	import type { Classement, Incident, RecuClasse } from '@brainscan/moteur/rappel/index.ts';
 	import type { Session } from '../panneau/session.svelte';
 	import CorrectionRappel from './CorrectionRappel.svelte';
 
@@ -9,6 +9,17 @@
 		juste: 'Juste', deja_corrige: 'Déjà corrigé', invalide: 'Invalide'
 	};
 	const corrections = $derived(Object.values(incident.corrections));
+	const recusEnRevue = $derived.by(() => {
+		const groupes = new Map<string, RecuClasse[]>();
+		for (const entree of incident.impact.recus) {
+			if (entree.classement !== 'incertain' && entree.classement !== 'invalide') continue;
+			const destinataire = entree.recu.destinataire;
+			const groupe = groupes.get(destinataire);
+			if (groupe) groupe.push(entree);
+			else groupes.set(destinataire, [entree]);
+		}
+		return groupes;
+	});
 	const pages = $derived(corrections.filter((c) => c.cible.type === 'page'));
 	const personnes = $derived(corrections.filter((c) => c.cible.type === 'personne'));
 	const aApprouver = $derived(!corrections.some((c) => c.etat === 'a_rediger') &&
@@ -79,6 +90,13 @@
 					{@const cible = correction.cible}
 					<li data-testid="correction-destinataire">
 						<strong>{cible.destinataire}</strong> · {cible.recus.length} reçu(s)
+						{#if recusEnRevue.has(cible.destinataire)}
+							<ul aria-label="Reçus en revue">
+								{#each recusEnRevue.get(cible.destinataire) ?? [] as { recu, classement, preuve } (recu.id)}
+									<li><strong>{classes[classement]}</strong> · {recu.id} · {preuve}</li>
+								{/each}
+							</ul>
+						{/if}
 						<CorrectionRappel {session} {correction} />
 					</li>
 				{/if}

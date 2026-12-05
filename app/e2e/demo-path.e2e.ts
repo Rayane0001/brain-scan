@@ -118,3 +118,33 @@ test('a session receipt becomes an affected recipient when a decision changes', 
 	await expect(page.getByRole('alert')).toHaveCount(0);
 	expect(errors).toEqual([]);
 });
+
+test('les reçus incertains cessent de bloquer après une décision de revue', async ({ page }) => {
+	await page.goto('/');
+	await page.waitForLoadState('networkidle');
+	await page.getByRole('button', { name: /Jours de télétravail par semaine/ }).click();
+	await page.getByText('Options de décision').click();
+	await page.getByLabel('Changement de règle').check();
+	await page.getByLabel('À partir du').fill('2026-12-05');
+	await page.getByRole('button', { name: 'Trancher : 3 jours' }).click();
+	const compteurs = page.getByTestId('compteurs');
+	const destinataires = page.getByTestId('correction-destinataire');
+	await expect(destinataires).toHaveCount(2);
+	await expect(compteurs).toContainText('1 à réparer');
+	await page.getByRole('button', { name: 'Tout approuver' }).click();
+	await expect(page.getByRole('button', { name: 'Clore le rappel' })).toBeDisabled();
+
+	for (const destinataire of await destinataires.all()) {
+		await expect(destinataire).toContainText('Revue manuelle');
+		await destinataire.getByRole('button', { name: 'Rejeter', exact: true }).click();
+		await destinataire.getByLabel('Motif du rejet').fill('Applicabilité non établie après examen.');
+		await destinataire.getByRole('button', { name: 'Confirmer le rejet' }).click();
+	}
+
+	await expect(compteurs).toContainText('0 à réparer');
+	await expect(destinataires.first()).toContainText('À vérifier');
+	await expect(destinataires.last()).toContainText('À vérifier');
+	await page.getByRole('button', { name: 'Clore le rappel' }).click();
+	await expect(page.getByText('Rappel clos')).toBeVisible();
+	await expect(page.getByRole('button', { name: /Jours de télétravail par semaine \(accordé\)/ })).toBeVisible();
+});

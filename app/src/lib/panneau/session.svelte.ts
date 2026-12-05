@@ -39,12 +39,20 @@ function recueillirApprobations(incidents: Iterable<Incident>): Approbations {
 	const pages = new Set<string>();
 	const personnes = new Set<string>();
 	for (const i of incidents) {
-		for (const { recu, classement } of i.impact.recus) if (couvert.has(classement)) personnes.add(recu.id);
+		const traites = new Set<string>();
 		for (const c of Object.values(i.corrections)) {
 			if (c.cible.type === 'page' && c.etat === 'approuvee') pages.add(clePage(i.fait, c.cible.section));
-			if (c.cible.type === 'personne' && c.etat === 'envoyee_simulee') {
-				for (const id of c.cible.recus) personnes.add(id);
+			if (c.cible.type === 'personne') {
+				if (c.etat === 'envoyee_simulee') {
+					for (const id of c.cible.recus) personnes.add(id);
+				}
+				if (c.etat === 'rejetee' || c.etat === 'envoyee_simulee') traites.add(c.cible.destinataire);
 			}
+		}
+		for (const { recu, classement } of i.impact.recus) {
+			if (couvert.has(classement) || (
+				(classement === 'incertain' || classement === 'invalide') && traites.has(recu.destinataire)
+			)) personnes.add(recu.id);
 		}
 	}
 	return { pages: [...pages], personnes: [...personnes] };
@@ -101,9 +109,14 @@ export function creerSession(donnees: DonneesCerveau) {
 	const incidents = $derived(derniersIncidents(registre));
 	const incidentChoisi = $derived(faitChoisi ? incidents.get(faitChoisi.id) ?? null : null);
 	const approuve = $derived(recueillirApprobations(incidents.values()));
-	const revues = $derived([...incidents.values()].filter((i) => i.impact.recus.some((r) =>
-		r.classement === 'incertain' || r.classement === 'invalide'
-	) || Object.values(i.corrections).some((c) => c.etat === 'revue_manuelle')).map((i) => i.fait));
+	const revues = $derived.by(() => {
+		const recusTraites = new Set(approuve.personnes);
+		return [...incidents.values()].filter((i) => i.statut === 'ouvert' && (
+			i.impact.recus.some(({ recu, classement }) =>
+				(classement === 'incertain' || classement === 'invalide') && !recusTraites.has(recu.id)
+			) || Object.values(i.corrections).some((c) => c.etat === 'revue_manuelle')
+		)).map((i) => i.fait);
+	});
 	const etats = $derived.by(() => {
 		const etats = etatsNoeuds(donnees, faits, recus, approuve);
 		for (const id of revues) if (etats[id] === 'accorde') etats[id] = 'desynchronise';
