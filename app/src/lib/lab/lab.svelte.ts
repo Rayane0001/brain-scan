@@ -28,6 +28,8 @@ export class Lab {
 	erreurImpact = $state<string | null>(null);
 
 	readonly faitInitial: string;
+	/** The brain fact the form was last loaded from. */
+	faitCharge = $state('');
 	readonly corpus: Corpus;
 
 	constructor(corpus: Corpus) {
@@ -35,6 +37,7 @@ export class Lab {
 		if (!fait) throw new Error('Aucun conflit public pour le Lab.');
 		this.corpus = corpus;
 		this.faitInitial = fait.id;
+		this.faitCharge = fait.id;
 		this.form = $state(formDepuisFait(corpus, fait.id));
 		this.construire();
 	}
@@ -53,6 +56,7 @@ export class Lab {
 
 	charger(id: string) {
 		this.form = formDepuisFait(this.corpus, id);
+		this.faitCharge = id;
 		this.construire();
 	}
 
@@ -82,6 +86,19 @@ export class Lab {
 		} catch (e) {
 			this.erreurImpact = message(e);
 		}
+	}
+
+	/** One click for a first-time user: build, generate, analyse, open the incident. A new run is a new simulation. */
+	lancer() {
+		this.refus = null;
+		this.construire();
+		if (this.erreursScenario.length) return;
+		this.generer();
+		if (this.erreur) return;
+		this.analyser();
+		if (this.erreurImpact) return;
+		this.registre = { incidents: {}, journal: [] };
+		this.ouvrir();
 	}
 
 	/** Runs the real reducer; a refusal is shown, never hidden. */
