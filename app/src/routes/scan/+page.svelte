@@ -1,6 +1,6 @@
 <script lang="ts">
 	import Cerveau from '@brainscan/cerveau/Cerveau3D.svelte';
-	import { donnees } from '@brainscan/moteur/donnees.ts';
+	import { corpus } from '@brainscan/moteur/donnees.ts';
 	import { page } from '$app/state';
 	import { iaServeur } from '#lib/assistant/client.ts';
 	import Demo from '#lib/panneau/Demo.svelte';
@@ -12,7 +12,7 @@
 
 	// The only wiring in the app: the brain and the panel share one session and nothing else.
 	// svelte-ignore state_referenced_locally (whether a model is connected does not change during a visit)
-	const session = creerSession(donnees, data.ia ? iaServeur(data.ia) : undefined);
+	const session = creerSession(corpus[data.cerveau], data.ia ? iaServeur(data.ia, data.cerveau) : undefined);
 
 	let demo = $state(page.url.searchParams.has('demo'));
 	// Arriving plays the scan once: conflicts light up one by one while the count climbs. Demo mode plays it as its step 2.
@@ -30,6 +30,11 @@
 			<p>Où votre entreprise se contredit, et ce qu'il faut réparer.</p>
 		</div>
 		<nav aria-label="Brain Scan">
+			{#if data.cerveau === 'nordia'}
+				<a class="bouton discret" href="/scan?corpus=gitlab" data-sveltekit-reload>Vrai handbook (GitLab)</a>
+			{:else}
+				<a class="bouton discret" href="/scan" data-sveltekit-reload>Démo Nordia</a>
+			{/if}
 			<a class="bouton discret" href="/connecter">Connecter une IA</a>
 			<button class="discret" aria-pressed={demo} onclick={() => (demo = !demo)}>Mode démo</button>
 		</nav>

@@ -1,0 +1,140 @@
+{
+	"source": {
+		"nom": "Handbook GitLab, commit 48b3719 (5 déc. 2026)",
+		"url": "https://gitlab.com/gitlab-com/content-sites/handbook/-/tree/48b3719201dd36b01499c7bddb5294ca7b8eef21",
+		"licence": "MIT, © GitLab B.V."
+	},
+	"vues": [
+		{ "id": "tout", "nom": "Tout le cerveau", "domaines": ["frais", "securite", "rh"], "publique": true },
+		{ "id": "frais", "nom": "Frais professionnels", "domaines": ["frais"], "publique": true }
+	],
+	"faits": [
+		{
+			"id": "F-gl-repas-equipe",
+			"sujet": "Plafond par personne d'un repas d'équipe (team meal)",
+			"unite": "USD",
+			"domaine": "frais",
+			"enonces": [
+				{ "section": "S-finance-accounts-payable-corp-credit-cards-3-permissible-items", "valeur": "100", "citation": "Team meals of up to 20 people which should not exceed $100 per person" },
+				{ "section": "S-finance-expenses-traveling-team-events-and-meals", "valeur": "80", "citation": "$80 limit per person per meal" }
+			]
+		},
+		{
+			"id": "F-gl-delai-depense",
+			"sujet": "Délai pour déclarer une note de frais (expense claim)",
+			"unite": "jours",
+			"domaine": "frais",
+			"enonces": [
+				{ "section": "S-finance-expenses-3-general-guidelines", "valeur": "90", "citation": "Expense claims over 90 days from purchase date will not be reimbursed" },
+				{ "section": "S-finance-spending-company-money-guidelines", "valeur": "90", "citation": "expense claims over 90 days from purchase date will not be reimbursed" }
+			]
+		},
+		{
+			"id": "F-gl-justificatif",
+			"sujet": "Montant à partir duquel un justificatif est exigé aux États-Unis (receipt)",
+			"unite": "USD",
+			"domaine": "frais",
+			"enonces": [
+				{ "section": "S-finance-expenses-3-general-guidelines", "valeur": "50", "citation": "US Team Members are required to only submit receipts for any expenses over $50 USD" },
+				{ "section": "S-finance-accounts-payable-corp-credit-cards-2-general-guidelines", "valeur": "50", "citation": "anything over $50" }
+			]
+		},
+		{
+			"id": "F-gl-cadeau",
+			"sujet": "Plafond d'un cadeau pour un événement de vie (gift)",
+			"unite": "USD",
+			"domaine": "frais",
+			"enonces": [
+				{ "section": "S-finance-accounts-payable-corp-credit-cards-3-permissible-items", "valeur": "125", "citation": "Gifts can be purchased for significant life events up to $125 USD" },
+				{ "section": "S-finance-expenses-team-member-significant-life-events-and-team-member-gifts", "valeur": "125", "citation": "Qualified gifts are capped at $125 per transaction" }
+			]
+		},
+		{
+			"id": "F-gl-hotel",
+			"sujet": "Plafond d'une nuit d'hôtel (hotel)",
+			"unite": "USD",
+			"domaine": "frais",
+			"enonces": [{ "section": "S-finance-expenses-hotels", "valeur": "300", "citation": "Hotel stays are reimbursable up to $300 USD" }]
+		},
+		{
+			"id": "F-gl-repas-voyage",
+			"sujet": "Plafond des repas en déplacement, par jour (meals while traveling)",
+			"unite": "USD",
+			"domaine": "frais",
+			"enonces": [
+				{ "section": "S-finance-expenses-meals-company-provided-while-traveling", "valeur": "120", "citation": "up to $120 USD (or local equivalent currency) per day" }
+			]
+		},
+		{
+			"id": "F-gl-equipement",
+			"sujet": "Budget d'équipement du bureau à domicile pour un nouvel arrivant (home office)",
+			"unite": "USD",
+			"domaine": "rh",
+			"enonces": [
+				{ "section": "S-finance-expenses-equipment", "valeur": "1,500", "citation": "new hires will receive a 1,500 USD (or equivalent local currency) stipend" },
+				{ "section": "S-finance-expenses-6-purchase-cards", "valeur": "1,500", "citation": "$1,500 USD (or local currency equivalent) stipend" },
+				{ "section": "S-people-group-general-onboarding-tanewki-tips-equipment-and-expenses", "valeur": "1,500", "citation": "All new team members receive $1,500 USD (or local equivalent)" }
+			]
+		},
+		{
+			"id": "F-gl-plafond-mensuel",
+			"sujet": "Plafond mensuel des dépenses remboursées (monthly limit)",
+			"unite": "USD",
+			"domaine": "frais",
+			"enonces": [
+				{ "section": "S-finance-expenses-3-general-guidelines", "valeur": "10K", "citation": "The maximum monthly limit to be reimbursed is $10K USD" },
+				{ "section": "S-finance-accounts-payable-corp-credit-cards-5-out-of-policy-transactions", "valeur": "10K", "citation": "the allotted monthly $10K USD (or local currency) limit" }
+			]
+		},
+		{
+			"id": "F-gl-achat-navan",
+			"sujet": "Montant maximal d'un achat déclaré dans Navan",
+			"unite": "USD",
+			"domaine": "frais",
+			"enonces": [
+				{ "section": "S-finance-expenses-3-general-guidelines", "valeur": "5,000", "citation": "Expense claims for a single item up to $5,000 can be expensed via Navan" },
+				{ "section": "S-finance-expenses-marketing-related-expenses", "valeur": "5,000", "citation": "Up to $5,000 can be expensed via Navan" }
+			]
+		},
+		{
+			"id": "F-gl-mdp",
+			"sujet": "Longueur minimale d'un mot de passe (password)",
+			"unite": "caractères",
+			"domaine": "securite",
+			"enonces": [
+				{ "section": "S-security-policies-and-standards-password-standard-password-requirements", "valeur": "12", "citation": "Minimum Length = 12 characters" },
+				{ "section": "S-security-policies-and-standards-password-standard-system-password-configuration-requirements", "valeur": "12", "citation": "the minimum password length needs to be set to 12 characters" }
+			]
+		},
+		{
+			"id": "F-gl-internet-voyage",
+			"sujet": "Internet en déplacement, par jour (internet while traveling)",
+			"unite": "USD",
+			"domaine": "frais",
+			"enonces": [
+				{ "section": "S-finance-expenses-internet-travelling", "valeur": "50", "citation": "reimbursable for up to $50 USD (or local equivalent currency) per day" }
+			]
+		}
+	],
+	"noeuds": [
+		{ "id": "E-gl-ap", "type": "equipe", "libelle": "Accounts Payable", "domaine": "frais" },
+		{ "id": "E-gl-finance", "type": "equipe", "libelle": "Finance", "domaine": "frais" },
+		{ "id": "E-gl-securite", "type": "equipe", "libelle": "Security", "domaine": "securite" },
+		{ "id": "E-gl-people", "type": "equipe", "libelle": "People Group", "domaine": "rh" },
+		{ "id": "O-gl-navan", "type": "outil", "libelle": "Navan", "domaine": "frais" }
+	],
+	"liens": [
+		{ "source": "S-finance-accounts-payable-corp-credit-cards-3-permissible-items", "cible": "E-gl-ap", "type": "appartient" },
+		{ "source": "S-finance-accounts-payable-corp-credit-cards-2-general-guidelines", "cible": "E-gl-ap", "type": "appartient" },
+		{ "source": "S-finance-accounts-payable-corp-credit-cards-5-out-of-policy-transactions", "cible": "E-gl-ap", "type": "appartient" },
+		{ "source": "S-finance-expenses-3-general-guidelines", "cible": "E-gl-finance", "type": "appartient" },
+		{ "source": "S-finance-expenses-traveling-team-events-and-meals", "cible": "E-gl-finance", "type": "appartient" },
+		{ "source": "S-finance-spending-company-money-guidelines", "cible": "E-gl-finance", "type": "appartient" },
+		{ "source": "S-finance-expenses-hotels", "cible": "E-gl-finance", "type": "appartient" },
+		{ "source": "S-security-policies-and-standards-password-standard-password-requirements", "cible": "E-gl-securite", "type": "appartient" },
+		{ "source": "S-people-group-general-onboarding-tanewki-tips-equipment-and-expenses", "cible": "E-gl-people", "type": "appartient" },
+		{ "source": "O-gl-navan", "cible": "F-gl-achat-navan", "type": "depend" },
+		{ "source": "O-gl-navan", "cible": "F-gl-plafond-mensuel", "type": "depend" },
+		{ "source": "O-gl-navan", "cible": "F-gl-justificatif", "type": "depend" }
+	]
+}

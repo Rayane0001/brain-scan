@@ -64,6 +64,8 @@ export type Vue = { id: string; nom: string; domaines: string[]; publique: boole
 export type DonneesCerveau = {
 	/** true when the corpus is invented; shown on screen. */
 	fictif: boolean;
+	/** Where a real corpus comes from, shown on screen with its licence. */
+	source?: { nom: string; url: string; licence: string };
 	noeuds: Noeud[];
 	liens: Lien[];
 	sections: Section[];
