@@ -57,3 +57,20 @@ describe('provenance des reçus', () => {
 		expect(index.doublons).toBe(2);
 	});
 });
+
+it.each([
+	['id', 512], ['question', 4096], ['fait', 256], ['valeur_donnee', 1024], ['section', 256],
+	['destinataire', 256], ['date', 29], ['via', 256], ['origine', 11], ['commit', 256]
+])('refuse le dépassement de longueur du champ %s', (champ, max) => {
+	expect(validerRecu({ ...recu, [champ]: 'x'.repeat(max + 1) }, donnees))
+		.toEqual({ ok: false, raison: expect.stringContaining(champ + ' dépasse') });
+});
+
+it.each(['__proto__', 'constructor', 'prototype'])('refuse la clé propre %s', (cle) => {
+	const brut = Object.defineProperty({ ...recu }, cle, { value: null });
+	expect(validerRecu(brut, donnees)).toEqual({ ok: false, raison: expect.stringContaining(cle) });
+});
+
+it('accepte une question à la longueur maximale', () => {
+	expect(validerRecu({ ...recu, question: 'x'.repeat(4096) }, donnees)).toMatchObject({ ok: true });
+});

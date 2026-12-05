@@ -3,7 +3,11 @@ import type { DonneesCerveau, Recu, Section } from '../types.ts';
 import type { EntreeRecu, IndexRecus, Origine, RecuTrace } from './types.ts';
 
 const origines = new Set<unknown>(['session', 'synthetique', 'importe']);
-const champs = ['id', 'question', 'fait', 'valeur_donnee', 'section', 'destinataire', 'date', 'via'] as const;
+const limites = Object.entries({
+	id: 512, question: 4096, fait: 256, valeur_donnee: 1024, section: 256, destinataire: 256,
+	date: 29, via: 256, origine: 11, commit: 256
+} satisfies Record<keyof RecuTrace, number>);
+const clesInterdites = ['__proto__', 'constructor', 'prototype'];
 type Corpus = Pick<DonneesCerveau, 'faits' | 'sections'>;
 
 export function jourISO(date: unknown): string | null {
@@ -13,20 +17,31 @@ export function jourISO(date: unknown): string | null {
 	return Number.isFinite(ms) && new Date(ms).toISOString().slice(0, 10) === jour ? jour : null;
 }
 
-export function lireRecu(r: unknown): RecuTrace | null {
-	if (!r || typeof r !== 'object' || Array.isArray(r)) return null;
+function erreurForme(r: unknown): string | null {
+	if (!r || typeof r !== 'object' || Array.isArray(r)) return 'Reçu mal formé.';
+	for (const cle of clesInterdites) {
+		if (Object.hasOwn(r, cle)) return `Clé interdite dans le reçu : ${cle}.`;
+	}
 	const obj = r as Record<string, unknown>;
-	const texte = champs.every((champ) =>
-		champ === 'date' || (Object.hasOwn(obj, champ) && typeof obj[champ] === 'string' && obj[champ].trim() !== '')
-	);
-	return texte && Object.hasOwn(obj, 'origine') && origines.has(obj.origine) &&
-		Object.hasOwn(obj, 'commit') && (obj.commit === null || (typeof obj.commit === 'string' && obj.commit.trim() !== ''))
-		? obj as RecuTrace : null;
+	for (const [champ, limite] of limites) {
+		const valeur = Object.hasOwn(obj, champ) ? obj[champ] : undefined;
+		if (typeof valeur === 'string' && valeur.length > limite) {
+			return `Le champ ${champ} dépasse la limite de ${limite} caractères.`;
+		}
+		if (champ === 'date' || (champ === 'commit' && valeur === null)) continue;
+		if (typeof valeur !== 'string' || !valeur.trim()) return 'Reçu mal formé.';
+	}
+	return origines.has(obj.origine) ? null : 'Origine du reçu invalide.';
+}
+
+export function lireRecu(r: unknown): RecuTrace | null {
+	return erreurForme(r) ? null : r as RecuTrace;
 }
 
 export function validerRecu(r: unknown, donnees: Corpus): { ok: true; recu: RecuTrace } | { ok: false; raison: string } {
-	const recu = lireRecu(r);
-	if (!recu) return { ok: false, raison: 'Reçu mal formé.' };
+	const raison = erreurForme(r);
+	if (raison) return { ok: false, raison };
+	const recu = r as RecuTrace;
 	if (!donnees.faits.some((f) => f.id === recu.fait)) return { ok: false, raison: 'Fait inconnu.' };
 	if (!donnees.sections.some((s) => s.id === recu.section)) return { ok: false, raison: 'Section inconnue.' };
 	if (!Object.hasOwn(recu, 'date') || !jourISO(recu.date)) return { ok: false, raison: 'Date invalide.' };
