@@ -1,6 +1,7 @@
 import { contexteCorrection, rendre, secours, validerProposition } from '@brainscan/moteur/rappel/index.ts';
 import type { Incident, PropositionCorrection } from '@brainscan/moteur/rappel/index.ts';
 import type { DonneesCerveau } from '@brainscan/moteur/types.ts';
+import { endpointCorrection } from '#lib/rappel/correction-url.ts';
 
 const messageErreur = (erreur: unknown) => erreur instanceof Error ? erreur.message : String(erreur);
 
@@ -19,7 +20,7 @@ export async function redigerPersonne(incident: Incident, donnees: DonneesCervea
 	let raison = 'Aucun fournisseur IA configuré.';
 	try {
 		if (typeof window === 'undefined') throw new Error(raison);
-		const reponse = await fetch('/api/v1/rappel/correction', {
+		const reponse = await fetch(endpointCorrection(window.location.search), {
 			method: 'POST',
 			headers: { 'Content-Type': 'application/json' },
 			body: JSON.stringify({ fait, valeur, cible, nature, effetLe })
