@@ -1,0 +1,27 @@
+# Local notes
+notes-*.md
+# Dependencies & build
+node_modules/
+dist/
+build/
+.next/
+.vite/
+.output
+# Secrets & deploy metadata
+.env
+.env.*
+!.env.example
+.vercel/
+.wrangler/
+# OS / editor
+.DS_Store
+Thumbs.db
+# Test output
+test-results
+playwright-report
+# Throwaway local scripts (screenshots, debugging)
+*.tmp.mjs
+/.svelte-kit
+.cloudflare
+vite.config.ts.timestamp-*
+worker-configuration.d.ts
