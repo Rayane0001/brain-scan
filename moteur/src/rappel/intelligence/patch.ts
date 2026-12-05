@@ -1,4 +1,4 @@
-import type { Fait, Section } from '../../types.ts';
+import type { Fait, Section } from '@brainscan/moteur/types.ts';
 import type { Resolution } from '../types.ts';
 
 export type PatchDocument = { section: string; commit: string | null; original: string; propose: string };

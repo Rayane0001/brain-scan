@@ -1,5 +1,5 @@
-import { donnees } from '../../donnees.ts';
-import type { DonneesCerveau } from '../../types.ts';
+import { donnees } from '@brainscan/moteur/donnees.ts';
+import type { DonneesCerveau } from '@brainscan/moteur/types.ts';
 import { analyserImpact, appliquer, genererSynthese, indexerRecus, versTrace } from '../index.ts';
 import type { Incident, RecuTrace, Resolution } from '../types.ts';
 

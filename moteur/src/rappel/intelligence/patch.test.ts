@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { donnees } from '../../donnees.ts';
+import { donnees } from '@brainscan/moteur/donnees.ts';
 import { diffMots, diffUnifie, patchSecours, validerPatch } from './index.ts';
 import type { PatchDocument } from './index.ts';
 import { autreCorpus, decision } from './fixtures.test-utils.ts';
