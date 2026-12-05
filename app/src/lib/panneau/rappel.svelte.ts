@@ -10,7 +10,7 @@ import type {
 import type { Approbations, DonneesCerveau, Fait, Section } from '@brainscan/moteur/types.ts';
 import { redigerPersonne } from '#lib/assistant/rappel.ts';
 import { correctionValide, corrigerPassage } from '#lib/assistant/reparation.ts';
-import { effets, type Entree } from './historique.ts';
+import { effets, type Approbation, type Entree } from './historique.ts';
 
 /** What a decision says beyond its value: Rappel-only, kept on the incident's resolution. */
 export type OptionsDecision = Pick<Resolution, 'nature' | 'effetLe' | 'valeurPrecedente' | 'exceptions'>;
@@ -28,6 +28,7 @@ export type ContexteRappel = {
 	leFait(id: string): Fait;
 	section(id: string): Section;
 	dire(message: string | null): void;
+	journaliserApprobation(incident: Incident, corrections: Correction[]): void;
 };
 
 export const registreVide = (): RegistreRappel => ({ incidents: {}, journal: [] });
@@ -127,6 +128,21 @@ export function creerRappel(ctx: ContexteRappel) {
 		registre = resultat.registre;
 		ctx.dire(null);
 		return true;
+	}
+
+	function approuver(action: Extract<ActionRappel, { type: 'approuver' | 'approuverTout' }>, incident: Incident) {
+		if (!libre(incident) || !agir(action)) return;
+		const nouvelles = Object.values(registre.incidents[incident.id].corrections).filter(
+			(c) => c.etat === 'approuvee' && incident.corrections[c.id].etat !== 'approuvee'
+		);
+		if (nouvelles.length) ctx.journaliserApprobation(incident, nouvelles);
+	}
+
+	const etatPour = (e: Approbation) => e.type === 'approbation' ? 'proposee' : 'approuvee';
+	function modifiable(e: Approbation, attendu = etatPour(e)) {
+		const i = incidents.get(e.fait);
+		return i?.id === e.incident && i.statut === 'ouvert' && !aConfirmer(i) &&
+			e.corrections.every((id) => i.corrections[id]?.etat === attendu);
 	}
 
 	async function redigerIncident(
@@ -267,15 +283,16 @@ export function creerRappel(ctx: ContexteRappel) {
 			return i && aConfirmer(i) ? i.resolution.decision ?? null : null;
 		},
 		approuver(c: Correction) {
-			if (libre(registre.incidents[c.incident])) agir({ type: 'approuver', ...versionDe(c) });
+			const i = incidents.get(registre.incidents[c.incident]?.fait);
+			if (i?.corrections[c.id] === c) approuver({ type: 'approuver', ...versionDe(c) }, i);
 		},
 		approuverPage(faitId: string, sectionId: string) {
 			const page = correctionPage(faitId, sectionId);
-			if (page && libre(page.incident)) agir({ type: 'approuver', ...versionDe(page.correction) });
+			if (page) approuver({ type: 'approuver', ...versionDe(page.correction) }, page.incident);
 		},
 		toutApprouver(faitId: string) {
 			const i = incidents.get(faitId);
-			if (i && libre(i)) agir({ type: 'approuverTout', incident: i.id, version: i.version });
+			if (i) approuver({ type: 'approuverTout', incident: i.id, version: i.version }, i);
 		},
 		prevenir(recuId: string) {
 			const recu = ctx.recus().find((r) => r.id === recuId);
@@ -342,6 +359,31 @@ export function creerRappel(ctx: ContexteRappel) {
 
 	/** Called only by the session's decision lifecycle, never by the panel. */
 	const cycle = {
+		modifiable,
+		rejouerApprobation(e: Approbation) {
+			if (!modifiable(e)) return false;
+			const i = registre.incidents[e.incident];
+			for (const id of e.corrections) {
+				if (!agir({ type: e.type === 'approbation' ? 'approuver' : 'desapprouver', id, version: i.version })) return false;
+			}
+			return true;
+		},
+		/** A prior draft can carry over only on an explicit undo and an identical target. */
+		reporterApprobations(fait: string, ancienId: string) {
+			const ancien = registre.incidents[ancienId];
+			const nouveau = incidents.get(fait);
+			if (!ancien || !nouveau || ancien.fait !== fait || ancien.resolution.valeur !== nouveau.resolution.valeur || !libre(nouveau)) return;
+			for (const c of Object.values(nouveau.corrections)) {
+				const precedente = Object.values(ancien.corrections).find((p) => JSON.stringify(p.cible) === JSON.stringify(c.cible));
+				const dernier = precedente?.journal.at(-1)?.type;
+				const avant = dernier === 'rouvrir' ? precedente?.journal.at(-2)?.type : dernier;
+				if (!precedente?.proposition || (avant !== 'approuver' && avant !== 'approuverTout')) continue;
+				if (agir({ type: 'proposer', id: c.id, proposition: precedente.proposition })) {
+					agir({ type: 'approuver', ...versionDe(c) });
+				}
+			}
+		},
+
 		/** Open the incident of a decision about to be recorded. False, with the reason on screen, when Rappel refuses it: then nothing is recorded. */
 		ouvrir(ligne: Ligne, options?: OptionsDecision): boolean {
 			try {

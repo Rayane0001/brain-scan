@@ -67,6 +67,7 @@ export type ActionRappel =
 	| { type: 'ouvrir'; resolution: Resolution; impact: Impact }
 	| { type: 'proposer'; id: string; proposition: PropositionCorrection }
 	| { type: 'approuver'; id: string; version: number; incident?: string }
+	| { type: 'desapprouver'; id: string; version: number }
 	| { type: 'approuverTout'; incident: string; version: number }
 	| { type: 'rejeter'; id: string; motif: string }
 	| { type: 'revue'; id: string }

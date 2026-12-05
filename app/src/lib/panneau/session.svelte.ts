@@ -1,15 +1,15 @@
 import { etat, etatFait, etatsNoeuds, repondre } from '@brainscan/moteur/moteur.ts';
-import { refus, type Proposition } from '@brainscan/moteur/agent.ts';
+import { lienEntre, refus, type Proposition } from '@brainscan/moteur/agent.ts';
 import { rechercher, suggerer, type Suggestion } from '@brainscan/moteur/recherche.ts';
 import { creerRecu, versTrace, type Origine, type RecuTrace } from '@brainscan/moteur/rappel/index.ts';
 import { DES_DOCUMENTS, type DonneesCerveau, type Fait, type Lien, type Noeud, type TypeNoeud } from '@brainscan/moteur/types.ts';
 import { messageResponsable } from '#lib/assistant/reparation.ts';
 import { equipe, responsables } from '#lib/responsables.ts';
-import { annulable, appliquer, inverse, type Entree } from './historique.ts';
+import { annulable, appliquer, effets, inverse, type Entree } from './historique.ts';
 import { creerRappel, PAR_IA, registreVide, type OptionsDecision } from './rappel.svelte.ts';
 import type { Conseil, Echange, IA, Instantane, Onde, Suivi } from './types-session.ts';
 
-export type { Confirmation, Decision, Entree, Liaison, Modification, Renommage, Retour } from './historique.ts';
+export type { Approbation, Confirmation, Decision, Entree, Liaison, Modification, Renommage, Retour } from './historique.ts';
 export type { OptionsDecision } from './rappel.svelte.ts';
 export type * from './types-session.ts';
 export type Session = ReturnType<typeof creerSession>;
@@ -77,7 +77,15 @@ export function creerSession(donnees: DonneesCerveau, ia?: IA) {
 		generation: () => generation,
 		leFait,
 		section,
-		dire: (m) => (message = m)
+		dire: (m) => (message = m),
+		journaliserApprobation(incident, corrections) {
+			journal = [...journal, {
+				...entete('visiteur', ''), type: 'approbation', fait: incident.fait, sujet: leFait(incident.fait).sujet,
+				incident: incident.id, corrections: corrections.map((c) => c.id),
+				pages: corrections.flatMap((c) => c.cible.type === 'page' ? [c.cible.section] : []),
+				personnes: corrections.flatMap((c) => c.cible.type === 'personne' ? [c.id] : [])
+			}];
+		}
 	});
 
 	/** A human acted on this fact: what was waiting for one (a flag, a note to its owners) is settled. */
@@ -97,6 +105,15 @@ export function creerSession(donnees: DonneesCerveau, ia?: IA) {
 	 * Resolves once the notes to people are drafted.
 	 */
 	function faire(e: Entree, options?: OptionsDecision) {
+		if ('corrections' in e && !rappel.cycle.rejouerApprobation(e)) {
+			message = 'Cette approbation ne correspond plus aux corrections en attente.';
+			return;
+		}
+		if (e.type === 'reouverture') {
+			const { fait } = e;
+			const ouvert = rappel.actions.incidentsActifs.find((i) => i.fait === fait);
+			if (ouvert) e = { ...e, incidentRetire: ouvert.id };
+		}
 		const g = appliquer({ faits, noeuds, liens }, e, recus);
 		const avant = (id: string) => faits.find((f) => f.id === id)?.verite ?? null;
 		const changes = g.faits.filter((f) => f.verite !== avant(f.id));
@@ -120,6 +137,12 @@ export function creerSession(donnees: DonneesCerveau, ia?: IA) {
 			selection = null;
 			echange = null;
 			onde = null;
+		}
+		if (e.type === 'choix' && e.annule && e.incidentRetire) rappel.cycle.reporterApprobations(e.fait, e.incidentRetire);
+		if (e.type === 'retour') {
+			for (const effet of effets(e)) {
+				if ('corrections' in effet && !changes.some((f) => f.id === effet.fait)) rappel.cycle.rejouerApprobation(effet);
+			}
 		}
 		const brouillons = poses.map((f) => rappel.cycle.preparer(f.id));
 		return brouillons.length ? Promise.all(brouillons).then(() => undefined) : undefined;
@@ -178,7 +201,10 @@ export function creerSession(donnees: DonneesCerveau, ia?: IA) {
 		if (p.type === 'ajout') ajouter(p.genre, p.libelle, par, note, p.liens.map((noeud) => ({ noeud, raison: p.raison })));
 		else if (p.type === 'lien') lier(p.source, p.cible, p.raison, par, note);
 		else if (p.type === 'suppression') supprimer(p.noeud, par, note);
-		else void choisir(p.fait, p.valeur, par, note);
+		else if (p.type === 'retrait') {
+			const lien = lienEntre({ liens }, p.source, p.cible)!;
+			faire({ ...entete(par, note), type: 'deliaison', lien });
+		} else void choisir(p.fait, p.valeur, par, note);
 	}
 
 	/** Back to a state kept earlier (a save, an import, the end of the tour). What was on screen belonged to the state being left: it goes. */
@@ -204,6 +230,9 @@ export function creerSession(donnees: DonneesCerveau, ia?: IA) {
 		return etats;
 	});
 
+	const peutAnnuler = (e: Entree) => annulable(journal, e) &&
+		(!('corrections' in e) || rappel.cycle.modifiable(inverse(e) as typeof e));
+
 	const coeur = {
 		donnees,
 		/** Name of the connected model, or null when the session runs without AI. */
@@ -227,10 +256,10 @@ export function creerSession(donnees: DonneesCerveau, ia?: IA) {
 			return { faits, recus, noeuds, liens, registre: rappel.actions.registre, journal, suivi };
 		},
 		restaurer,
-		annulable: (e: Entree) => annulable(journal, e),
+		annulable: peutAnnuler,
 		annuler(id: string, par = 'visiteur') {
 			const e = journal.find((x) => x.id === id);
-			if (!e || !annulable(journal, e)) throw new Error(`${id} ne peut plus être annulé`);
+			if (!e || !peutAnnuler(e)) throw new Error(`${id} ne peut plus être annulé`);
 			return faire({ ...inverse(e), ...entete(par, `annule ${id}`), annule: id });
 		},
 		/** Back to the moment before this entry. Nothing is erased: the return is one more entry, which can be undone. */

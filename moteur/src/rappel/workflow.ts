@@ -140,6 +140,9 @@ export function appliquer<A extends ActionRappel>(reg: RegistreRappel, action: A
 			}
 			if (correction.etat === 'proposee' && propositionValide(correction.proposition)) return changer('approuvee');
 			break;
+		case 'desapprouver':
+			if (action.version === incident.version && correction.etat === 'approuvee') return changer('proposee');
+			break;
 		case 'envoyer':
 			if (correction.etat === 'approuvee' && correction.cible.type === 'personne' && propositionValide(correction.proposition)) {
 				return changer('envoyee_simulee');

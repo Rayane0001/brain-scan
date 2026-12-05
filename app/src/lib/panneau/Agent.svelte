@@ -12,6 +12,7 @@
 		['ajout', 'ajouter des nœuds'],
 		['lien', 'relier des nœuds'],
 		['suppression', 'retirer des nœuds ajoutés'],
+		['retrait', 'retirer des liens'],
 		['choix', 'choisir la valeur d’un conflit']
 	] as const;
 	let consigne = $state('');
@@ -24,6 +25,7 @@
 		if (p.type === 'ajout') return `Ajouter ${TYPES[p.genre].toLowerCase()} « ${p.libelle} »${p.liens.length ? `, relié à ${p.liens.map(nom).join(', ')}` : ''}`;
 		if (p.type === 'lien') return `Relier ${nom(p.source)} et ${nom(p.cible)}`;
 		if (p.type === 'suppression') return `Retirer ${nom(p.noeud)}`;
+		if (p.type === 'retrait') return `Délier ${nom(p.source)} et ${nom(p.cible)}`;
 		const fait = session.faits.find((f) => f.id === p.fait);
 		return `Retenir ${p.valeur} ${fait?.unite ?? ''} pour « ${fait?.sujet ?? p.fait} »`;
 	}
@@ -197,6 +199,7 @@
 		border-left: 4px solid var(--accord);
 	}
 	ol li.suppression,
+	ol li.retrait,
 	ol li.choix {
 		border-left-color: var(--conflit);
 	}

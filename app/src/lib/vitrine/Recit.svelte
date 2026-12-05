@@ -135,6 +135,16 @@
 		/* The brain fades into the page on every side instead of sitting in a frame. */
 		mask-image: radial-gradient(closest-side, var(--fond) 60%, transparent);
 	}
+	/* No WebGL: the brain's list fallback, masked and clipped, would read as broken; the story carries the page. */
+	.scene:has(:global(.erreur)) {
+		grid-template-columns: minmax(0, 1fr);
+	}
+	.scene:has(:global(.erreur)) .cerveau {
+		display: none;
+	}
+	.scene:has(:global(.erreur)) .recit {
+		padding-top: 0;
+	}
 	/* Its controls and captions belong to the app; here the story beside it does the talking. */
 	.cerveau :global(:is(.outils, .legende, .consigne)) {
 		display: none;

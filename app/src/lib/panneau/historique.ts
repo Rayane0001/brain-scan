@@ -7,7 +7,11 @@ import type { Fait, Lien, Noeud, Recu } from '@brainscan/moteur/types.ts';
 /** `annule`: the entry this one undoes. */
 type Base = { id: string; par: string; date: string; note: string; annule?: string };
 /** A value chosen for a fact, or a choice reopened. */
-export type Decision = Base & { type: 'choix' | 'reouverture'; fait: string; sujet: string; valeur: string; unite: string; ecartees: string[] };
+export type Decision = Base & { type: 'choix' | 'reouverture'; fait: string; sujet: string; valeur: string; unite: string; ecartees: string[]; incidentRetire?: string };
+export type Approbation = Base & {
+	type: 'approbation' | 'desapprobation'; fait: string; sujet: string; pages: string[]; personnes: string[];
+	incident: string; corrections: string[];
+};
 /** A node added or removed, with the links that came or went with it. */
 export type Modification = Base & { type: 'ajout' | 'suppression'; noeud: Noeud; liens: Lien[] };
 /** A link drawn, removed, validated or sent back to review. */
@@ -17,12 +21,12 @@ export type Renommage = Base & { type: 'renommage'; cible: string; avant: string
 export type Confirmation = Base & { type: 'confirmation' | 'infirmation'; fait: string; sujet: string; valeur: string; unite: string; decision: string };
 /** Back to the moment before entry `vers`: every entry from it on, undone in reverse order. */
 export type Retour = Base & { type: 'retour'; vers: string; annulees: Entree[] };
-export type Entree = Decision | Confirmation | Modification | Liaison | Renommage | Retour;
+export type Entree = Decision | Approbation | Confirmation | Modification | Liaison | Renommage | Retour;
 
 /** What the journal changes. Repairs are not in it: the Rappel registry follows the values the journal sets. */
 export type Graphe = { faits: Fait[]; noeuds: Noeud[]; liens: Lien[] };
 
-const contraire = { choix: 'reouverture', reouverture: 'choix', confirmation: 'infirmation', infirmation: 'confirmation', ajout: 'suppression', suppression: 'ajout', liaison: 'deliaison', deliaison: 'liaison', validation: 'devalidation', devalidation: 'validation' } as const;
+const contraire = { choix: 'reouverture', reouverture: 'choix', approbation: 'desapprobation', desapprobation: 'approbation', confirmation: 'infirmation', infirmation: 'confirmation', ajout: 'suppression', suppression: 'ajout', liaison: 'deliaison', deliaison: 'liaison', validation: 'devalidation', devalidation: 'validation' } as const;
 const meme = (a: Lien, b: Lien) => a.source === b.source && a.cible === b.cible;
 
 export function inverse(e: Entree): Entree {
@@ -42,6 +46,7 @@ export function sujets(e: Entree): string[] {
 	if ('lien' in e) return [`${e.lien.source}>${e.lien.cible}`, e.lien.source, e.lien.cible];
 	if ('noeud' in e) return [e.noeud.id];
 	if ('avant' in e) return [e.cible];
+	if ('corrections' in e) return e.corrections.map((id) => `approbation:${id}`);
 	return [`valeur:${e.fait}`];
 }
 
@@ -71,6 +76,8 @@ export function appliquer(g: Graphe, e: Entree, recus: Recu[]): Graphe {
 		}
 		case 'reouverture':
 			return { ...g, faits: g.faits.map((f) => (f.id === e.fait ? { ...f, verite: null, tranche_par: null } : f)) };
+		case 'approbation':
+		case 'desapprobation':
 		case 'confirmation':
 		case 'infirmation':
 			return g;
