@@ -18,7 +18,8 @@
 		"gen": "wrangler types",
 		"test:unit": "vitest",
 		"test": "npm run check && vitest run --passWithNoTests && playwright test",
-		"test:e2e": "playwright test"
+		"test:e2e": "playwright test",
+		"extraire": "node --env-file-if-exists=.dev.vars scripts/extraire.ts"
 	},
 	"dependencies": {
 		"@anthropic-ai/sdk": "^1.17.0",
