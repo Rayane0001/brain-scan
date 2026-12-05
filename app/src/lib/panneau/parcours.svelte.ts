@@ -7,6 +7,9 @@ export function parcours(session: Session) {
 	if (!cible) throw new Error('Parcours : aucun fait en conflit dans les données');
 	const question = `${cible.sujet} ?`;
 	const valeur = cible.enonces[0].valeur;
+	const choisie = `${valeur} ${cible.unite}`.trim();
+	// A real corpus has no logged answers yet: the repair is then about pages only.
+	const prevenus = session.donnees.recus.some((r) => r.fait === cible.id && r.valeur_donnee !== valeur);
 
 	const etapes = [
 		{
@@ -26,12 +29,14 @@ export function parcours(session: Session) {
 		},
 		{
 			temps: 'Choisir',
-			texte: `Un humain choisit la valeur en vigueur : ${valeur} ${cible.unite}. Tout ce qui porte encore l'ancienne apparaît.`,
+			texte: `Un humain choisit la valeur en vigueur : ${choisie}. Tout ce qui porte encore l'ancienne apparaît.`,
 			action: () => session.trancher(cible.id, valeur)
 		},
 		{
 			temps: 'Réparer',
-			texte: "On approuve : les pages sont corrigées, les personnes qui avaient reçu l'ancienne valeur sont prévenues.",
+			texte: prevenus
+				? "On approuve : les pages sont corrigées, les personnes qui avaient reçu l'ancienne valeur sont prévenues."
+				: "On approuve : la page fautive est corrigée, et le code vérifie que l'ancienne valeur n'y est plus.",
 			action: () => session.toutApprouver(cible.id)
 		},
 		{
