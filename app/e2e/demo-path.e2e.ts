@@ -6,7 +6,7 @@ test('demo path runs with zero console or uncaught errors', async ({ page }) => 
 	page.on('console', (m) => m.type() === 'error' && errors.push(m.text()));
 	page.on('pageerror', (e) => errors.push(e.message));
 
-	await page.goto('/');
+	await page.goto('/scan');
 	await expect(page.locator('h1')).toBeVisible();
 
 	// Server-rendered HTML shows before hydration; wait for it, or errors thrown on startup are missed.
@@ -41,6 +41,26 @@ test('demo path runs with zero console or uncaught errors', async ({ page }) => 
 	expect(errors).toEqual([]);
 });
 
+test('the landing plays the journey on the brain as it scrolls, then leads to the demo', async ({ page }) => {
+	const errors: string[] = [];
+	page.on('console', (m) => m.type() === 'error' && errors.push(m.text()));
+	page.on('pageerror', (e) => errors.push(e.message));
+
+	await page.goto('/');
+	await page.waitForLoadState('networkidle');
+	await expect(page.getByRole('heading', { level: 1 })).toHaveText('Votre entreprise se contredit.');
+	const fait = page.getByRole('button', { name: /Plafond repas en déplacement/ });
+	await expect(fait).toContainText('en conflit');
+
+	await page.getByRole('heading', { name: /Réparé/ }).scrollIntoViewIfNeeded();
+	await expect(fait).toContainText('accordé');
+
+	await page.getByRole('link', { name: 'Lancer la démo' }).last().click();
+	await expect(page).toHaveURL('/scan?demo');
+	await expect(page.getByRole('region', { name: 'Mode démo' })).toBeVisible();
+	expect(errors).toEqual([]);
+});
+
 test('an external AI can query a view of the brain', async ({ request }) => {
 	const conflit = await request.get('/api/v1/vues/frais/rechercher?q=plafond repas');
 	expect(await conflit.json()).toMatchObject({ fait: 'F-plafond-repas', reponse: { refus: 'conflit' } });
@@ -64,7 +84,7 @@ test('demo mode plays the whole journey from the keyboard', async ({ page }) => 
 	page.on('console', (m) => m.type() === 'error' && errors.push(m.text()));
 	page.on('pageerror', (e) => errors.push(e.message));
 
-	await page.goto('/?demo');
+	await page.goto('/scan?demo');
 	await page.waitForLoadState('networkidle');
 	const demo = page.getByRole('region', { name: 'Mode démo' });
 	await expect(demo).toContainText('1 / 6');
@@ -90,7 +110,7 @@ test('demo mode plays the whole journey from the keyboard', async ({ page }) => 
 });
 
 test('a node can be renamed and a proposed link validated', async ({ page }) => {
-	await page.goto('/');
+	await page.goto('/scan');
 	await page.waitForLoadState('networkidle');
 
 	await page.getByRole('button', { name: /Outil de notes de frais/ }).click();
@@ -110,7 +130,7 @@ test('a node can be renamed and a proposed link validated', async ({ page }) => 
 });
 
 test('the list of facts leads through the journey without the brain, from the keyboard', async ({ page }) => {
-	await page.goto('/');
+	await page.goto('/scan');
 	await page.waitForLoadState('networkidle');
 
 	const faits = page.getByRole('region', { name: 'Faits du cerveau' });
