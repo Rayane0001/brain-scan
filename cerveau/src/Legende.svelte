@@ -37,7 +37,7 @@
 		<dd>Une relation validée entre deux nœuds.</dd>
 		<dt><svg viewBox="0 0 24 4" aria-hidden="true"><line class="propose" x1="0" y1="2" x2="24" y2="2" /></svg>Pointillés</dt>
 		<dd>Une relation proposée par l'IA, pas encore validée par un humain.</dd>
-		<dt><svg viewBox="0 0 24 4" aria-hidden="true"><line class="influx" x1="0" y1="2" x2="24" y2="2" /></svg>Trait bleu</dt>
+		<dt><svg viewBox="0 0 24 4" aria-hidden="true"><line class="influx" x1="0" y1="2" x2="24" y2="2" /></svg>Trait lavande</dt>
 		<dd>Les pages parcourues par la dernière recherche pour trouver la réponse.</dd>
 	</dl>
 	<button class="fermer" popovertarget="aide-{id}" popovertargetaction="hide">Fermer</button>
