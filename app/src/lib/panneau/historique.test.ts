@@ -3,7 +3,7 @@ import { donnees } from '@brainscan/moteur/donnees.ts';
 import { annulable, appliquer, inverse, type Entree, type Graphe } from './historique.ts';
 
 const base = { par: 'test', date: '2026-12-05', note: '' };
-const depart: Graphe = { faits: donnees.faits, noeuds: donnees.noeuds, liens: donnees.liens, approuve: { pages: [], personnes: [] }, redigees: {} };
+const depart: Graphe = { faits: donnees.faits, noeuds: donnees.noeuds, liens: donnees.liens };
 const lien = { source: 'E-rh', cible: 'P-remboursement', type: 'depend' as const, valide: false };
 const entrees: Entree[] = [
 	{ ...base, id: 'D-1', type: 'choix', fait: 'F-teletravail', sujet: '', valeur: '3', unite: 'jours', ecartees: ['2'] },

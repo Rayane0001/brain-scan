@@ -93,6 +93,12 @@
 			{/if}
 		</p>
 
+		{#if session.aConfirmer(fait.id)}
+			<p class="ia" role="status">
+				<b>Appliquée par l’IA, à confirmer par un humain.</b> Aucune correction ne part avant.
+				<button onclick={() => session.confirmer(fait.id)}>Confirmer la valeur</button>
+			</p>
+		{/if}
 		<Responsable {session} {fait} />
 		{#if conflit && enAttente !== null}
 			{@const pages = fait.enonces.filter((e) => e.valeur !== enAttente).length}
@@ -173,6 +179,15 @@
 {/if}
 
 <style>
+	.ia {
+		margin: 0 0 0.9rem;
+		padding: 0.6rem 0.75rem;
+		border-left: 4px solid var(--reparer);
+		background: var(--fond);
+	}
+	.ia button {
+		margin-top: 0.4rem;
+	}
 	.decision label {
 		display: block;
 		margin: 0.4rem 0;
