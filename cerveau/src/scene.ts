@@ -27,7 +27,7 @@ export type Options = {
 	petit: boolean;
 	/** Called as conflicts light up during a scan; null once the scan read-out should go. */
 	oncompte: (n: number | null) => void;
-	/** Called once if the brain draws under 30 fps at start: the component turns light mode on. */
+	/** Called once if the brain draws under 30 fps at start, or has no GPU: the component turns light mode on. */
 	onlent: () => void;
 };
 export type Scene = ReturnType<typeof creerScene>;
@@ -178,6 +178,15 @@ export function creerScene(toile: HTMLCanvasElement, opts: Options) {
 	const ecran = new THREE.Vector3();
 
 	const mesure = { images: 0, debut: -1, fini: false };
+	// No GPU (software GL such as SwiftShader or llvmpipe): light mode from the first frame, no need to measure.
+	const gl = renderer.getContext();
+	const pilote = gl.getExtension('WEBGL_debug_renderer_info');
+	if (pilote && /swiftshader|llvmpipe|softpipe|software/i.test(gl.getParameter(pilote.UNMASKED_RENDERER_WEBGL))) {
+		renderer.setPixelRatio(1);
+		composer.setPixelRatio(1);
+		mesure.fini = true;
+		opts.onlent();
+	}
 
 	function image() {
 		const t = maintenant();
