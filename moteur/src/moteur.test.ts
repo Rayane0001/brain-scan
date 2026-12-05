@@ -95,6 +95,12 @@ describe('rechercher', () => {
 	it('returns nothing when no fact matches', () => {
 		expect(rechercher('Quelle est la couleur du logo ?', donnees).faits).toEqual([]);
 	});
+	it('finds the fact of every question already answered, even in other words', () => {
+		for (const r of donnees.recus) expect(rechercher(r.question, donnees).faits[0], r.question).toBe(r.fait);
+	});
+	it('does not answer a question about an unknown subject that shares only a unit', () => {
+		expect(rechercher('Combien de jours de congés par an ?', donnees).faits).toEqual([]);
+	});
 	it('stays inside the view it is given', () => {
 		const frais = donnees.vues.find((v) => v.id === 'frais')!;
 		expect(rechercher('télétravail', donnees, frais).faits).toEqual([]);
