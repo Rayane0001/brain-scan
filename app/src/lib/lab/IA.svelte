@@ -63,58 +63,66 @@
 	const rejetee = $derived(r?.erreur?.type === 'rejet_validation');
 </script>
 
-<section aria-labelledby="t-ia">
-	<h2 id="t-ia">4 · Bac à sable IA</h2>
-	<p class="note">Endpoint réel <code>POST /api/v1/rappel/correction</code> sur le cerveau publié. Le serveur construit le contexte ; aucun destinataire n’est envoyé.</p>
-	<div class="grille">
-		<label>Fait <select bind:value={() => fait, (v) => (selection = v)}>{#each corpus.faits as f (f.id)}<option value={f.id}>{f.sujet}</option>{/each}</select></label>
-		<label>Valeur décidée <select bind:value={() => valeurChoisie, (v) => (valeur = v)}>{#each valeurs as v (v)}<option value={v}>{v}</option>{/each}</select></label>
-		<label>Cible <select bind:value={cible}><option value="personne">personne</option><option value="page">page</option></select></label>
-		<label>Nature <select bind:value={nature}><option value="correction">correction</option><option value="changement">changement</option></select></label>
-		<label>Effet le <input type="date" bind:value={effetLe} disabled={nature !== 'changement'} /></label>
-	</div>
-	<div class="actions">
-		<button class="primaire" onclick={() => appeler('reel')} disabled={enCours}>Appel réel</button>
-	</div>
-	<label>Sortie injectée (aucun appel au fournisseur)
-		<textarea rows="4" bind:value={injectee}></textarea>
-	</label>
-	<div class="actions">
-		{#each Object.entries(sortiesHostiles) as [nom, sortie] (nom)}
-			<button onclick={() => (injectee = JSON.stringify(sortie, null, 1))}>Préréglage : {nom}</button>
-		{/each}
-		<button class="primaire" onclick={() => appeler('injecte')} disabled={enCours}>Valider la sortie injectée</button>
-	</div>
+<div class="champs">
+	<label>Fait <select bind:value={() => fait, (v) => (selection = v)}>{#each corpus.faits as f (f.id)}<option value={f.id}>{f.sujet}</option>{/each}</select></label>
+	<label>Valeur décidée <select bind:value={() => valeurChoisie, (v) => (valeur = v)}>{#each valeurs as v (v)}<option value={v}>{v}</option>{/each}</select></label>
+	<label>Destinataire du texte <select bind:value={cible}><option value="personne">une personne</option><option value="page">une page</option></select></label>
+	<label>Nature <select bind:value={nature}><option value="correction">correction</option><option value="changement">changement</option></select></label>
+	{#if nature === 'changement'}<label>En vigueur le <input type="date" bind:value={effetLe} /></label>{/if}
+</div>
 
-	{#if resultat}
-		<div data-testid="ia-resultat" aria-live="polite">
-			<p>
-				Demande : <b>{resultat.source === 'reel' ? 'appel réel' : 'sortie injectée'}</b> · HTTP {resultat.statut} · {resultat.ms} ms aller-retour
-			</p>
-			{#if r}
-				<p>
-					Mode renvoyé : <span class="badge {r.mode}">{r.mode === 'ia' ? 'IA en direct' : r.mode === 'injecte' ? 'injecté' : 'secours (repli)'}</span>
-					· tentative : {tentatives[r.tentative] ?? r.tentative} · latence serveur {r.latenceMs} ms
-				</p>
-				{#if rejetee}
-					<p class="ko" data-testid="ia-verdict">Sortie rejetée par la validation : {r.erreur?.message}</p>
-				{:else if r.erreur}
-					<p class="erreur" data-testid="ia-verdict">Erreur fournisseur ({r.erreur.type}) : {r.erreur.message}</p>
-				{:else}
-					<p class="ok" data-testid="ia-verdict">Sortie acceptée par la validation.</p>
-				{/if}
-				{#if r.brouillonRejete}
-					<details><summary>Brouillon rejeté (jamais envoyé)</summary><pre>{JSON.stringify(r.brouillonRejete, null, 1)}</pre></details>
-				{/if}
-				<p>Validation du texte affiché : {r.validation.ok ? 'valide' : r.validation.raisons.join(' ')}</p>
-				<h3>Texte rendu (valeurs insérées par le moteur)</h3>
-				<pre>{r.proposition.objet}
+<h3 class="sous">Tester les garde-fous sans appeler de modèle</h3>
+<div class="prereglages" role="group" aria-label="Sorties hostiles préréglées">
+	{#each Object.entries(sortiesHostiles) as [nom, sortie] (nom)}
+		<button class="discret" onclick={() => (injectee = JSON.stringify(sortie, null, 1))}>Préréglage : {nom}</button>
+	{/each}
+</div>
+<label class="zone">Sortie injectée (aucun appel au fournisseur)
+	<textarea rows="4" bind:value={injectee}></textarea>
+</label>
+<div class="actions">
+	<button onclick={() => appeler('injecte')} disabled={enCours}>Valider la sortie injectée</button>
+	<button class="discret" onclick={() => appeler('reel')} disabled={enCours}>Appel réel au fournisseur</button>
+	<span class="discret-texte">L’appel réel consomme le budget IA du serveur ; sans clé, le serveur répond en mode secours.</span>
+</div>
 
-{r.proposition.texte}</pre>
-				<details><summary>Contexte structuré exact envoyé au modèle</summary><pre>{JSON.stringify(r.contexte, null, 1)}</pre></details>
+{#if resultat}
+	<div class="resultat" data-testid="ia-resultat" aria-live="polite">
+		<p class="discret-texte">
+			{resultat.source === 'reel' ? 'Appel réel' : 'Sortie injectée'} · HTTP {resultat.statut} · {resultat.ms} ms aller-retour
+			{#if r} · {tentatives[r.tentative] ?? r.tentative} · latence serveur {r.latenceMs} ms{/if}
+		</p>
+		{#if r}
+			<p><span class="mode {r.mode}">{r.mode === 'ia' ? 'IA en direct' : r.mode === 'injecte' ? 'Injecté' : 'Secours (repli)'}</span></p>
+			{#if rejetee}
+				<p class="verdict ko" data-testid="ia-verdict">▲ Sortie rejetée par la validation : {r.erreur?.message}</p>
+			{:else if r.erreur}
+				<p class="verdict ko" data-testid="ia-verdict">▲ Erreur fournisseur ({r.erreur.type}) : {r.erreur.message}</p>
 			{:else}
-				<p class="erreur" role="alert">{resultat.corps}</p>
+				<p class="verdict ok" data-testid="ia-verdict">Sortie acceptée par la validation.</p>
 			{/if}
-		</div>
-	{/if}
-</section>
+			{#if r.brouillonRejete}
+				<details><summary>Brouillon rejeté (jamais envoyé)</summary><pre>{JSON.stringify(r.brouillonRejete, null, 1)}</pre></details>
+			{/if}
+			<p class="discret-texte">Validation du texte affiché : {r.validation.ok ? 'valide' : r.validation.raisons.join(' ')}</p>
+			<div class="texte"><b>{r.proposition.objet}</b><p>{r.proposition.texte}</p></div>
+			<details><summary>Contexte structuré exact envoyé au modèle</summary><pre>{JSON.stringify(r.contexte, null, 1)}</pre></details>
+		{:else}
+			<p role="alert">{resultat.corps}</p>
+		{/if}
+	</div>
+{/if}
+
+<style>
+	.sous { margin: 1.4rem 0 0.6rem; font-size: 0.95rem; }
+	.prereglages { display: flex; flex-wrap: wrap; gap: 0.4rem; margin-bottom: 0.8rem; }
+	.prereglages button { min-height: 2.4rem; padding: 0.3rem 0.8rem; font-size: 0.82rem; }
+	.zone { display: grid; gap: 0.3rem; }
+	textarea { width: 100%; box-sizing: border-box; padding: 0.5rem; font: 0.8rem var(--police-code); color: var(--encre); background: var(--fond); border: 1px solid var(--surface-2); }
+	.resultat { margin-top: 1.2rem; padding: 1rem; background: var(--fond); }
+	.mode { font: 600 0.7rem var(--police-code); text-transform: uppercase; letter-spacing: 0.08em; padding: 0.15rem 0.5rem; box-shadow: inset 0 0 0 1px currentColor; border-radius: 999px; color: var(--machine); }
+	.verdict { font-weight: 600; }
+	.verdict.ko { color: var(--conflit); }
+	.texte { padding: 0.8rem; background: var(--surface); white-space: pre-line; }
+	.texte p { margin: 0.4rem 0 0; }
+</style>
