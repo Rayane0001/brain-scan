@@ -203,7 +203,8 @@
 /* A block laid over the bottom of the brain: the welcome, then the tour's caption, in the same place. */
 .ui:where(.encart) {
 	position: absolute;
-	inset: auto 1rem 1rem;
+	/* Sits above the brain's legend, which keeps the bottom line. */
+	inset: auto 1rem 2.9rem;
 	max-width: 44rem;
 	margin: 0 auto;
 	padding: 0.8rem 1.1rem 1rem;

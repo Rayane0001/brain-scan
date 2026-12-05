@@ -184,6 +184,7 @@ MCP /mcp/{vue}</code></pre>
 				{:else}
 					<h2>Combien de contradictions chez vous&nbsp;?</h2>
 					<a class="bouton cta" href={demo}>Lancer la démo</a>
+					<a class="bouton discret" href="/coller">Scanner vos documents</a>
 					<p class="url">{page.url.host}</p>
 				{/if}
 			</section>

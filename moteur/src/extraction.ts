@@ -68,3 +68,19 @@ export async function extraire(sections: Section[], lire: Lecteur, max?: number)
 	});
 	return { faits, refuses };
 }
+
+/**
+ * Values written in words: « page d'équipe du site » and « page d'équipe » are one value, the shortest.
+ * Whole words only, so 150 never becomes 15. A value left longer than four words is a sentence, not a value: dropped.
+ * A value that already carries words (« 2 jours ») is shown without its unit.
+ */
+export const abreger = (faits: Extraction['faits']): Extraction['faits'] =>
+	faits
+		.map((f) => ({
+			...f,
+			unite: f.enonces.every((e) => /^[\d.,\s]+$/.test(e.valeur)) ? f.unite : '',
+			enonces: f.enonces
+				.map((e) => ({ ...e, valeur: f.enonces.map((x) => x.valeur).filter((v) => ` ${e.valeur} `.includes(` ${v} `)).sort((a, b) => a.length - b.length)[0] }))
+				.filter((e) => e.valeur.split(/\s+/).length <= 4)
+		}))
+		.filter((f) => f.enonces.length);

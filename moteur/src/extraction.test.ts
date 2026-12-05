@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { extraire, lots, type Releve } from './extraction';
+import { abreger, extraire, lots, type Releve } from './extraction';
 import type { Section } from './types';
 
 const section = (id: string, texte: string): Section => ({ id, page: id, titre: id, url: `https://h.example/${id}`, commit: 'c1', texte });
@@ -53,5 +53,23 @@ describe('extraire', () => {
 		]);
 		expect(refuses).toHaveLength(3);
 		expect(faits.map((f) => f.id)).toEqual(['F-maternity-weeks-mexico']);
+	});
+});
+
+describe('abreger', () => {
+	const fait = (...valeurs: string[]) => ({ id: 'F', sujet: 's', unite: 'jours', domaine: 'autre', enonces: valeurs.map((valeur, i) => ({ section: `S${i}`, valeur, citation: valeur })) });
+	const valeurs = (...v: string[]) => abreger([fait(...v)]).flatMap((f) => f.enonces.map((e) => e.valeur));
+
+	it('gives the same value to two pages that say the same thing in more or fewer words', () => {
+		expect(valeurs("page d'équipe du site", 'par mail', "page d'équipe")).toEqual(["page d'équipe", 'par mail', "page d'équipe"]);
+	});
+	it('never merges two different numbers, and drops a value that is a whole sentence', () => {
+		expect(valeurs('150', '15')).toEqual(['150', '15']);
+		expect(valeurs('les équipes déposent leur projet où elles veulent', '15h00')).toEqual(['15h00']);
+		expect(abreger([fait('une phrase bien trop longue pour une valeur')])).toEqual([]);
+	});
+	it('keeps the unit of bare numbers, and drops it when the value already says it', () => {
+		expect(abreger([fait('30', '45')])[0].unite).toBe('jours');
+		expect(abreger([fait('30 jours', '45 jours')])[0].unite).toBe('');
 	});
 });
