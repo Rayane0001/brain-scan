@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { changements, decouper } from './import';
+import { changements, coller, decouper } from './import';
 
 const page = `# Politique de frais
 
@@ -63,5 +63,17 @@ describe('changements', () => {
 			inchangees: ['a'],
 			supprimees: ['c']
 		});
+	});
+});
+
+describe('coller', () => {
+	it('cuts pasted text into one document per level-1 heading, each section with its own identifier', () => {
+		const sections = coller('# Règlement\nDépôt sur la page d\'équipe.\n## Prix\n3 000 €\n# FAQ\nDépôt par mail à jury@example.org.');
+		expect(sections.map((s) => [s.id, s.page])).toEqual([
+			['S-document-1-reglement', 'Règlement'],
+			['S-document-1-prix', 'Règlement'],
+			['S-document-2-faq', 'FAQ']
+		]);
+		expect(sections[2].texte).toBe('Dépôt par mail à [adresse retirée].');
 	});
 });

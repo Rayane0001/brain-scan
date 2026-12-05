@@ -69,7 +69,7 @@
 				Valeur en vigueur : <b>{fait.verite} {fait.unite}</b>, choisie par {fait.tranche_par === 'visiteur'
 					? 'vous'
 					: fait.tranche_par}{#if decision?.type === 'choix'}
-					le <time datetime={decision.date}>{new Date(decision.date).toLocaleString('fr-FR', { dateStyle: 'short', timeStyle: 'short' })}</time
+					{' '}le <time datetime={decision.date}>{new Date(decision.date).toLocaleString('fr-FR', { dateStyle: 'short', timeStyle: 'short' })}</time
 					>{/if}.
 				{#if decision?.type === 'choix' && decision.note}<q class="note">{decision.note}</q>{/if}
 				<button class="discret" onclick={() => session.rouvrir(fait.id)}>Revenir sur ce choix</button>
