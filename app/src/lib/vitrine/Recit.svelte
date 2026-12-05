@@ -65,7 +65,7 @@
 		</section>
 
 		<section class="chapitre" aria-labelledby="t-trancher" {@attach etape(3)}>
-			<h2 id="t-trancher">Un humain tranche : {valeur}&nbsp;{cible.unite}.</h2>
+			<h2 id="t-trancher">Un humain choisit la bonne valeur : {valeur}&nbsp;{cible.unite}.</h2>
 			<p>
 				Votre IA avait déjà répondu {recus[0].valeur_donnee}&nbsp;{cible.unite}, {recus.length} fois. Chaque réponse a laissé un
 				reçu : Brain Scan sait qui prévenir.

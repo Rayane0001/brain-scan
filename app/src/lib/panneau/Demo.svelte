@@ -10,7 +10,7 @@
 	const journee = parcours(session);
 	const { etapes, aller } = journee;
 	const i = $derived(journee.i);
-	const TEMPS = ['Voir', 'Trancher', 'Réparer'];
+	const TEMPS = ['Voir', 'Choisir', 'Réparer'];
 	const dernier = $derived(i === etapes.length - 1);
 
 	const suivant = () => aller(dernier ? 0 : i + 1);

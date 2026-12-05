@@ -53,7 +53,7 @@
 				title="Dans l'application, poser une question à l'assistant dessine ce chemin : les pages parcourues pour trouver la réponse."
 				>Simuler une question</button
 			>
-			<button onclick={trancherPremier} title="Trancher « {premier.sujet} » avec sa première valeur">Trancher un fait</button>
+			<button onclick={trancherPremier} title="Choisir la première valeur de « {premier.sujet} »">Choisir une valeur</button>
 			<button onclick={reinitialiser}>Réinitialiser</button>
 		</div>
 		<p>Sélection : {nom(selection)} · {liens.length - donnees.liens.length} lien(s) ajouté(s)</p>

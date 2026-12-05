@@ -48,6 +48,7 @@ export function creerScene(toile: HTMLCanvasElement, opts: Options) {
 	const composer = new EffectComposer(renderer);
 	const halo = new UnrealBloomPass(new THREE.Vector2(256, 256), 0.5, 0.1, 0.6);
 	composer.addPass(new RenderPass(scene, camera));
+	halo.enabled = false;
 	composer.addPass(halo);
 	composer.addPass(new OutputPass());
 
@@ -407,10 +408,9 @@ export function creerScene(toile: HTMLCanvasElement, opts: Options) {
 			silhouette.visible = actif;
 		},
 
-		/** Light mode: no halo, half the decorative points (they are in random order, so the shape holds). */
-		leger(actif: boolean) {
-			halo.enabled = !actif;
-			geoNuage.setDrawRange(0, actif ? nu.graines.length / 2 : Infinity);
+		/** The neon halo (bloom): off unless asked for, and switched off again on a slow machine. */
+		halo(actif: boolean) {
+			halo.enabled = actif;
 		},
 
 		detruire() {

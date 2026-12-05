@@ -51,7 +51,7 @@
 			<dl>
 				<div>
 					<dt>Choisir la vérité</dt>
-					<dd>Sur un fait en conflit, elle refuse. Un humain tranche.</dd>
+					<dd>Sur un fait en conflit, elle refuse. Un humain choisit la bonne valeur.</dd>
 				</div>
 				<div>
 					<dt>Écrire à vos équipes</dt>

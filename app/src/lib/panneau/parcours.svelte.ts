@@ -20,12 +20,12 @@ export function parcours(session: Session) {
 			action: () => session.scanner()
 		},
 		{
-			temps: 'Trancher',
+			temps: 'Choisir',
 			texte: "On pose la question à l'assistant. Il refuse de répondre : les pages se contredisent.",
 			action: () => session.demander(question)
 		},
 		{
-			temps: 'Trancher',
+			temps: 'Choisir',
 			texte: `Un humain choisit la valeur en vigueur : ${valeur} ${cible.unite}. Tout ce qui porte encore l'ancienne apparaît.`,
 			action: () => session.trancher(cible.id, valeur)
 		},
