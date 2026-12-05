@@ -27,6 +27,13 @@
 					{:else if 'avant' in d}
 						<span class="sujet">{d.apres}</span>
 						<span><b>Renommé</b> <s>{d.avant}</s></span>
+					{:else if 'pages' in d}
+						{@const quoi = [d.pages.length && pluriel(d.pages.length, 'page'), d.personnes.length && pluriel(d.personnes.length, 'personne')].filter(Boolean)}
+						<span class="sujet">{d.sujet}</span>
+						<span>
+							<b>{d.type === 'approbation' ? 'Réparation approuvée' : 'Réparation retirée'}</b>
+							<small>{quoi.join(', ')}</small>
+						</span>
 					{:else if 'noeud' in d}
 						<span class="sujet">{d.noeud.libelle}</span>
 						<span>
@@ -104,6 +111,7 @@
 	.j-suppression .ligne,
 	.j-deliaison .ligne,
 	.j-devalidation .ligne,
+	.j-desapprobation .ligne,
 	.j-retour .ligne {
 		border-left-color: var(--conflit);
 	}

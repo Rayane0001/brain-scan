@@ -134,7 +134,8 @@ describe('decisions', () => {
 		session.trancher('F-plafond-repas', '28', 'resp-finance', ' note de service ');
 		session.toutApprouver('F-plafond-repas');
 		expect(session.journal).toMatchObject([
-			{ type: 'choix', fait: 'F-plafond-repas', valeur: '28', ecartees: ['20'], par: 'resp-finance', note: 'note de service' }
+			{ type: 'choix', fait: 'F-plafond-repas', valeur: '28', ecartees: ['20'], par: 'resp-finance', note: 'note de service' },
+			{ type: 'approbation', fait: 'F-plafond-repas' }
 		]);
 
 		session.rouvrir('F-plafond-repas');
@@ -404,5 +405,40 @@ describe('the agent, authorised', () => {
 		]);
 		session.autoriser('choix', false);
 		expect(session.autorise).toEqual(['lien']);
+	});
+});
+
+describe('the agent removes a link', () => {
+	it('whichever way the model named it, and the removal undoes like any other', () => {
+		const session = creerSession(donnees);
+		session.appliquer({ type: 'retrait', source: 'F-plafond-repas', cible: 'P-remboursement', raison: 'doublon' });
+		expect(session.liens.some((l) => l.source === 'P-remboursement' && l.cible === 'F-plafond-repas')).toBe(false);
+		expect(session.journal.at(-1)).toMatchObject({ type: 'deliaison', note: 'proposé par l’IA : doublon' });
+		session.annuler('D-1');
+		expect(session.liens).toContainEqual({ source: 'P-remboursement', cible: 'F-plafond-repas', type: 'depend', valide: true });
+	});
+});
+
+describe('repairs in the history', () => {
+	it('an approval undoes alone, and undoing a reopening brings back the repairs it dropped', () => {
+		const session = creerSession(donnees);
+		session.trancher('F-plafond-repas', '28');
+		session.toutApprouver('F-plafond-repas');
+		const approuve = session.approuve;
+		expect(approuve.pages.length + approuve.personnes.length).toBeGreaterThan(0);
+		// Nothing left to approve: no empty line in the journal.
+		session.toutApprouver('F-plafond-repas');
+		expect(session.journal).toHaveLength(2);
+
+		session.annuler('D-2');
+		expect(session.approuve).toEqual({ pages: [], personnes: [] });
+		session.annuler('D-3');
+		expect(session.approuve).toEqual(approuve);
+
+		session.rouvrir('F-plafond-repas');
+		expect(session.approuve).toEqual({ pages: [], personnes: [] });
+		session.annuler(session.journal.at(-1)!.id);
+		expect(session.faits.find((f) => f.id === 'F-plafond-repas')?.verite).toBe('28');
+		expect(session.approuve).toEqual(approuve);
 	});
 });

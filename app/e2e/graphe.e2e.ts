@@ -66,3 +66,32 @@ test('the right-click menu isolates a node with its neighbours and deletes a han
 	await expect(page.getByRole('heading', { name: /hôtel/i }).first()).toBeVisible();
 	expect(errors).toEqual([]);
 });
+
+test('approved repairs are in the history: undone, then brought back with the choice', async ({ page }) => {
+	const errors: string[] = [];
+	page.on('pageerror', (e) => errors.push(e.message));
+	await page.goto('/scan');
+	await page.waitForLoadState('networkidle');
+	const historique = page.getByRole('region', { name: /Historique/ });
+
+	await page.getByRole('button', { name: /Plafond repas en déplacement/ }).first().click();
+	await page.getByRole('button', { name: 'Choisir 28 €' }).click();
+	await page.getByRole('button', { name: 'Valider le choix' }).click();
+	await page.getByRole('button', { name: 'Tout approuver' }).click();
+	await expect(page.getByRole('heading', { name: 'Réparer · 5 / 5' })).toBeVisible();
+	await expect(historique).toContainText('Réparation approuvée');
+
+	await historique.getByRole('button', { name: 'Annuler D-2' }).click();
+	await expect(historique).toContainText('Réparation retirée');
+	await page.getByRole('button', { name: /Plafond repas en déplacement/ }).first().click();
+	await expect(page.getByRole('heading', { name: 'Réparer · 0 / 5' })).toBeVisible();
+
+	// Back before the choice, then forward again: the value and its repairs return together.
+	await historique.getByRole('button', { name: 'Annuler D-3' }).click();
+	await historique.getByRole('button', { name: 'Revenir avant D-1' }).click();
+	await expect(page.getByTestId('compteurs')).toContainText('5 en conflit');
+	await historique.getByRole('button', { name: 'Annuler D-5' }).click();
+	await page.getByRole('button', { name: /Plafond repas en déplacement/ }).first().click();
+	await expect(page.getByRole('heading', { name: 'Réparer · 5 / 5' })).toBeVisible();
+	expect(errors).toEqual([]);
+});

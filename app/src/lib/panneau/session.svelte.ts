@@ -1,13 +1,13 @@
 import { clePage, etat, etatsNoeuds, reparation, repondre } from '@brainscan/moteur/moteur.ts';
-import { refus, type Proposition } from '@brainscan/moteur/agent.ts';
+import { lienEntre, refus, type Proposition } from '@brainscan/moteur/agent.ts';
 import { rechercher, suggerer, type Suggestion } from '@brainscan/moteur/recherche.ts';
 import { DES_DOCUMENTS, type Approbations, type DonneesCerveau, type Fait, type Lien, type Noeud, type TypeNoeud } from '@brainscan/moteur/types.ts';
 import { correctionValide, corrigerPassage, messageRappel, messageResponsable } from '#lib/assistant/reparation.ts';
 import { equipe, responsables } from '#lib/responsables.ts';
-import { annulable, appliquer, inverse, type Entree } from './historique.ts';
+import { annulable, appliquer, inverse, retirees, type Entree } from './historique.ts';
 import type { Conseil, Echange, IA, Instantane, Onde, Suivi } from './types-session.ts';
 
-export type { Decision, Entree, Liaison, Modification, Renommage, Retour } from './historique.ts';
+export type { Approbation, Decision, Entree, Liaison, Modification, Renommage, Retour } from './historique.ts';
 
 export type * from './types-session.ts';
 export type Session = ReturnType<typeof creerSession>;
@@ -86,9 +86,12 @@ export function creerSession(donnees: DonneesCerveau, ia?: IA) {
 	const entete = (par: string, note: string) => ({ id: `D-${journal.length + 1}`, par, date: new Date().toISOString(), note: note.trim() });
 	/** The one way the graph changes: apply an entry, keep it in the journal, then move the screen to what changed. */
 	function faire(e: Entree) {
-		({ faits, noeuds, liens, approuve, redigees } = appliquer({ faits, noeuds, liens, approuve, redigees }, e, recus));
+		const g = { faits, noeuds, liens, approuve, redigees };
+		// A reopening keeps what it drops, so that undoing it brings the repairs back.
+		if (e.type === 'reouverture' && !e.retirees) e = { ...e, retirees: retirees(g, e.fait, recus) };
+		({ faits, noeuds, liens, approuve, redigees } = appliquer(g, e, recus));
 		journal = [...journal, e];
-		if ('fait' in e) {
+		if ('valeur' in e) {
 			selection = e.fait;
 			onde = e.type === 'choix' ? 'reparation' : null;
 			if (e.type === 'choix') classer(e.fait);
@@ -100,6 +103,12 @@ export function creerSession(donnees: DonneesCerveau, ia?: IA) {
 			echange = null;
 			onde = null;
 		}
+	}
+	/** Approve repairs: only what is not approved yet becomes an entry, so undoing it takes back exactly that. */
+	function approuver(faitId: string, cles: string[], ids: string[], par = 'visiteur') {
+		const pages = cles.filter((k) => !approuve.pages.includes(k));
+		const personnes = ids.filter((id) => !approuve.personnes.includes(id));
+		if (pages.length || personnes.length) faire({ ...entete(par, ''), type: 'approbation', fait: faitId, sujet: leFait(faitId).sujet, pages, personnes });
 	}
 	const decision = (type: 'choix' | 'reouverture', fait: Fait, valeur: string, par: string, note: string): Entree => {
 		const valeurs = [...new Set(fait.enonces.map((e) => e.valeur))];
@@ -307,17 +316,20 @@ export function creerSession(donnees: DonneesCerveau, ia?: IA) {
 			suivi = { ...suivi, sansReponse: suivi.sansReponse.filter((q) => q.question !== question) };
 		},
 		approuverPage(faitId: string, sectionId: string) {
-			approuve = { ...approuve, pages: [...approuve.pages, clePage(faitId, sectionId)] };
+			approuver(faitId, [clePage(faitId, sectionId)], []);
 		},
 		prevenir(recuId: string) {
-			approuve = { ...approuve, personnes: [...approuve.personnes, recuId] };
+			const recu = recus.find((r) => r.id === recuId);
+			if (!recu) throw new Error(`Reçu inconnu : ${recuId}`);
+			approuver(recu.fait, [], [recuId]);
 		},
 		toutApprouver(faitId: string) {
 			const { pages, personnes } = reparation(leFait(faitId), recus);
-			approuve = {
-				pages: [...new Set([...approuve.pages, ...pages.map((e) => clePage(faitId, e.section))])],
-				personnes: [...new Set([...approuve.personnes, ...personnes.map((r) => r.id)])]
-			};
+			approuver(
+				faitId,
+				pages.map((e) => clePage(faitId, e.section)),
+				personnes.map((r) => r.id)
+			);
 		},
 		/** Ask a model to reword a page. Its text replaces the mechanical fix only if the server's check accepted it. */
 		async reformuler(faitId: string, sectionId: string) {
@@ -460,6 +472,10 @@ export function creerSession(donnees: DonneesCerveau, ia?: IA) {
 			if (p.type === 'ajout') this.ajouter(p.genre, p.libelle, par, note, p.liens.map((noeud) => ({ noeud, raison: p.raison })));
 			else if (p.type === 'lien') lier(p.source, p.cible, p.raison, par, note);
 			else if (p.type === 'suppression') supprimer(p.noeud, par, note);
+			else if (p.type === 'retrait') {
+				const l = lienEntre({ liens }, p.source, p.cible)!;
+				faire({ ...entete(par, note), type: 'deliaison', lien: leLien(l.source, l.cible) });
+			}
 			else choisir(p.fait, p.valeur, par, note);
 		},
 
