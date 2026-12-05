@@ -7,12 +7,12 @@
 
 	let { tous = false }: { tous?: boolean } = $props();
 	const session = lireSession();
-	const incident = $derived(incidentDe(session, page.url));
+	const incident = $derived(incidentDe(session, page.url, !tous));
 </script>
 
 {#if session.incidents.length}
 	<label class="choix">Incident
-		<select value={incident?.id ?? ''} onchange={(e) => void goto(lien(page.url.pathname, page.url, { incident: e.currentTarget.value || (tous ? 'tous' : null) }))}>
+		<select value={incident?.id ?? ''} onchange={(e) => void goto(lien(page.url.pathname, page.url, { incident: e.currentTarget.value || null }))}>
 			{#if tous}<option value="">Tous les reçus de la session</option>
 			{:else if !incident}<option value="" disabled>Choisir une décision</option>{/if}
 			{#each session.incidents.toReversed() as i (i.id)}

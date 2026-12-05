@@ -24,11 +24,12 @@
 	let preuveOuverte = $state(false);
 	const source = $derived(session.donnees.sections.find((s) => `section:${s.id}` === preuve));
 	const recu = $derived(incident.impact.recus.find((r) => `recu:${r.recu.id}` === preuve));
-	let confirmation = $state<'approuver' | 'envoyer' | 'clore' | null>(null);
+	let confirmation = $state<'approuver' | 'envoyer' | 'clore' | 'rouvrir' | null>(null);
 	const actions = {
 		approuver: { titre: 'Approuver les corrections proposées', note: 'Les textes approuvés restent à transmettre ou à reporter dans leur document.', faire: () => session.toutApprouver(incident.fait) },
 		envoyer: { titre: 'Simuler les envois approuvés', note: 'Les envois sont inscrits dans la session. Aucun message réel n’est envoyé.', faire: () => session.envoyerTout(incident.fait) },
-		clore: { titre: 'Clore l’incident', note: 'La décision et les preuves restent consultables après la clôture.', faire: () => session.clore(incident.id) }
+		clore: { titre: 'Clore l’incident', note: 'La décision et les preuves restent consultables après la clôture.', faire: () => session.clore(incident.id) },
+		rouvrir: { titre: 'Rouvrir la décision', note: 'Le fait redevient contradictoire. Les corrections en attente deviennent obsolètes.', faire: () => session.rouvrir(incident.fait) }
 	};
 	const fin = $derived(confirmation && actions[confirmation]);
 </script>
@@ -57,7 +58,10 @@
 			<button disabled={!corrections.some((c) => c.etat === 'approuvee' && c.cible.type === 'personne')} onclick={() => confirmation = 'envoyer'}>Simuler les envois</button>
 			<button disabled={!cycle.faites[6]} onclick={() => confirmation = 'clore'}>Clore le rappel</button>
 		{/if}
-		{#if actif}<button class="discret" onclick={() => session.verifier(incident.id)}>Vérifier l’assistant</button>{/if}
+		{#if actif}
+			<button class="discret" onclick={() => session.verifier(incident.id)}>Vérifier l’assistant</button>
+			<button class="discret" onclick={() => confirmation = 'rouvrir'}>Rouvrir la décision</button>
+		{/if}
 	</div>
 	{#if verification.length}
 		<ul aria-label="Résultats de vérification">
@@ -75,7 +79,7 @@
 				{#if section}
 					<details>
 						<summary>Voir le diff du document</summary>
-						<CorrectifDocument {incident} donnees={session.donnees} section={section.id} />
+						<CorrectifDocument {incident} donnees={session.donnees} section={section.id} onapprouver={ouvert && !aConfirmer && c.etat === 'proposee' ? () => session.approuver(c) : undefined} />
 					</details>
 				{/if}
 			</div>

@@ -1,9 +1,9 @@
-import { expect, test, type Page } from '@playwright/test';
+import { expect, test } from '@playwright/test';
 
 // The developer lab (now the Control Center's advanced mode) runs the real Rappel functions and the real AI endpoint
 // (injected mode: no provider call).
 const avance = process.env.RAPPEL_LABO === '1';
-const nombre = async (page: Page, id: string) => Number((await page.getByTestId(id).textContent())?.replace(/\s/g, ''));
+
 
 test('le lab Rappel génère, analyse, passe ses régressions et rejette une sortie hostile', async ({ page }) => {
 	test.skip(!avance, 'Le labo est fermé dans ce build');
@@ -22,18 +22,21 @@ test('le lab Rappel génère, analyse, passe ses régressions et rejette une sor
 	await page.getByTestId('lancer').click();
 	await expect(page.getByTestId('synthese-resume')).toContainText('1 000 reçus synthétiques');
 
-	await expect(page.getByTestId('recus-affectes')).toBeVisible();
-	const affectes = await nombre(page, 'recus-affectes');
-	const uniques = await nombre(page, 'destinataires-uniques');
+	const comptes = page.locator('dd').filter({ hasText: /personnes.*reçus/ }).first();
+	await expect(comptes).toBeVisible();
+	const [uniques, affectes] = ((await comptes.textContent())?.match(/\d[\d\u202f]*/g) ?? [])
+		.map((compte) => Number(compte.replace(/\s/g, '')));
 	expect(affectes).toBeGreaterThan(0);
 	expect(uniques).toBeGreaterThan(0);
 	expect(uniques).toBeLessThanOrEqual(affectes);
 
 	await page.getByRole('tab', { name: /^Reçus/ }).click();
-	await page.getByRole('button', { name: /^Voir la preuve du reçu/ }).first().click();
-	await expect(page.getByTestId('preuve')).toContainText('Preuve :');
+	await page.getByRole('button', { name: /^Ouvrir le reçu/ }).first().click();
+	const preuve = page.getByRole('dialog', { name: /^Reçu/ });
+	await expect(preuve).toContainText('Verdict du moteur');
+	await expect(preuve.locator('.verdict p').first()).not.toBeEmpty();
 	await page.keyboard.press('Escape');
-	await expect(page.getByTestId('preuve')).toBeHidden();
+	await expect(preuve).toBeHidden();
 
 	await page.getByRole('tab', { name: /^Incident simulé/ }).click();
 	await expect(page.getByTestId('progression')).toContainText('À rédiger');
@@ -62,6 +65,8 @@ test('le flag contrôle les liens et les accès directs au labo', async ({ page,
 		const r = await request.get(`/scan/rappel/avance/${chemin}`);
 		expect(r.status()).toBe(avance ? 200 : 404);
 	}
+	const index = await request.get('/scan/rappel/avance', { maxRedirects: 0 });
+	expect(index.status()).toBe(avance ? 307 : 404);
 	const ancien = await request.get('/lab/rappel?corpus=nordia', { maxRedirects: 0 });
 	expect(ancien.status()).toBe(avance ? 307 : 404);
 	if (avance) expect(ancien.headers().location).toBe('/scan/rappel/avance/scenarios?corpus=nordia');

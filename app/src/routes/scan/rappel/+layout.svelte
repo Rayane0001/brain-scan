@@ -6,6 +6,7 @@
 	import { page } from '$app/state';
 	import { creerBandeau, GENRES, lien, type Bandeau } from '#lib/rappel/centre/bandeau.svelte.ts';
 	import Navigation from '#lib/rappel/centre/Navigation.svelte';
+	import { incidentDe } from '#lib/rappel/centre/choix.ts';
 	import { estAvance, rubrique } from '#lib/rappel/centre/rubriques.ts';
 	import type { LayoutProps } from './$types';
 
@@ -19,8 +20,7 @@
 
 	const avance = $derived(estAvance(page.url.pathname));
 	const ici = $derived(rubrique(page.url.pathname));
-	const incident = $derived(session.incident(page.url.searchParams.get('incident') ?? '') ??
-		(!page.url.searchParams.has('incident') ? session.incidentsActifs.at(-1) : null));
+	const incident = $derived(incidentDe(session, page.url, ici?.chemin !== '/scan/rappel/recus'));
 	const actuel: Bandeau = $derived(bandeau.actuel ?? {
 		genre: avance ? 'simulation' : 'session',
 		source: avance ? 'Scénario synthétique' : data.corpus.nom,
