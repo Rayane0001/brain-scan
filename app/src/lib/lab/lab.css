@@ -1,0 +1,47 @@
+/* Lab panels share one compact look, scoped under .lab so the product page is untouched. */
+.lab {
+	max-width: 80rem;
+	margin: 0 auto;
+	padding: 0.8rem;
+	font-size: 0.9rem;
+}
+.lab h1 { margin: 0; color: var(--jaune); font-size: 1.4rem; }
+.lab h2 { margin: 0 0 0.5rem; font-size: 1.05rem; color: var(--jaune); }
+.lab h3 { margin: 0.6rem 0 0.3rem; font-size: 0.95rem; }
+.lab section {
+	background: var(--surface);
+	border-left: 3px solid var(--jaune);
+	padding: 0.7rem 0.9rem;
+	margin: 0.8rem 0;
+	overflow-x: auto;
+}
+.lab .grille { display: grid; grid-template-columns: repeat(auto-fill, minmax(11rem, 1fr)); gap: 0.4rem 0.8rem; }
+.lab label { display: flex; flex-direction: column; gap: 0.15rem; font-size: 0.8rem; }
+.lab label.case { flex-direction: row; align-items: center; gap: 0.4rem; }
+.lab input, .lab select, .lab textarea, .lab button {
+	font: inherit;
+	color: var(--creme);
+	background: var(--fond);
+	border: 1px solid var(--surface-2);
+	padding: 0.3rem 0.45rem;
+}
+.lab textarea { width: 100%; box-sizing: border-box; font-family: ui-monospace, monospace; font-size: 0.8rem; }
+.lab button { cursor: pointer; background: var(--surface-2); }
+.lab button:hover { border-color: var(--jaune); }
+.lab button.primaire { background: var(--jaune); color: var(--fond); font-weight: 600; }
+.lab .actions { display: flex; flex-wrap: wrap; gap: 0.4rem; margin: 0.5rem 0; align-items: end; }
+.lab table { border-collapse: collapse; width: 100%; font-size: 0.8rem; }
+.lab th, .lab td { text-align: left; padding: 0.2rem 0.4rem; border-bottom: 1px solid var(--surface-2); vertical-align: top; }
+.lab pre { white-space: pre-wrap; word-break: break-word; background: var(--fond); padding: 0.4rem; margin: 0.3rem 0; font-size: 0.75rem; max-height: 20rem; overflow: auto; }
+.lab .erreur { color: var(--rouge); font-weight: 600; }
+.lab .ok { color: var(--jaune); }
+.lab .ko { color: var(--rouge); font-weight: 600; }
+.lab .note { color: color-mix(in srgb, var(--creme) 70%, transparent); font-size: 0.78rem; }
+.lab .badge { display: inline-block; padding: 0.05rem 0.4rem; font-size: 0.72rem; font-weight: 700; text-transform: uppercase; border: 1px solid currentColor; }
+.lab .badge.synth { color: var(--influx); }
+.lab .badge.ia { color: var(--jaune); }
+.lab .badge.secours { color: var(--orange); }
+.lab .badge.injecte { color: var(--influx); }
+.lab .chiffres { display: flex; flex-wrap: wrap; gap: 0.4rem 1rem; margin: 0.3rem 0; }
+.lab .chiffres b { color: var(--jaune); font-size: 1.05rem; }
+.lab .grille button { align-self: end; justify-self: start; }
