@@ -99,7 +99,7 @@
 		--trait: 1px solid var(--surface-2);
 		line-height: 1.6;
 		/* A faint instrument grid behind everything: the page reads as a lab, not a brochure. */
-		background: radial-gradient(circle at 1px 1px, var(--surface-2) 1px, transparent 0) 0 0 / 1.75rem 1.75rem;
+		background: radial-gradient(circle at 1px 1px, var(--surface-2) 1px, transparent 0) 0 0 / 1.75rem 1.75rem var(--fond);
 	}
 	:global(html) {
 		scroll-padding-top: var(--nav);

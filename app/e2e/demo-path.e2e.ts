@@ -53,6 +53,8 @@ test('the landing plays the journey on the brain as it scrolls, then leads to th
 	await page.goto('/');
 	await page.waitForLoadState('networkidle');
 	await expect(page.getByRole('heading', { level: 1 })).toHaveText('Votre entreprise se contredit.');
+	// Dark only: "dark light" let Brave's night mode repaint the page (light background, invisible text).
+	expect(await page.evaluate(() => getComputedStyle(document.documentElement).colorScheme)).toBe('dark only');
 	const fait = page.getByRole('button', { name: /Plafond repas en déplacement/ });
 	await expect(fait).toContainText('en conflit');
 
