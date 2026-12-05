@@ -1,4 +1,4 @@
-import type { DonneesCerveau } from '../../types.ts';
+import type { DonneesCerveau } from '@brainscan/moteur/types.ts';
 import type { Classement, EtatCorrection, Incident, NatureResolution } from '../types.ts';
 import { progression } from '../workflow.ts';
 import { nombresDe } from './controles.ts';
