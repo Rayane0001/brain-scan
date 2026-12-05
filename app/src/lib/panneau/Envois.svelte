@@ -30,7 +30,7 @@
 	}
 	strong {
 		font: 700 0.8rem/1.2 var(--mono);
-		color: var(--orange);
+		color: var(--reparer);
 	}
 	p {
 		margin: 0.25rem 0 0;

@@ -175,13 +175,13 @@
 		border: 0;
 		border-radius: 50%;
 		background: none;
-		color: var(--creme);
+		color: var(--encre);
 		cursor: pointer;
 		pointer-events: auto;
 	}
 	.noeud:focus-visible,
 	.premier {
-		outline: 2px solid var(--creme);
+		outline: 2px solid var(--encre);
 		outline-offset: 2px;
 	}
 	.premier {
@@ -213,7 +213,7 @@
 	}
 	.etiquette em {
 		font-style: normal;
-		color: color-mix(in srgb, var(--creme) 70%, var(--fond));
+		color: color-mix(in srgb, var(--encre) 70%, var(--fond));
 	}
 	.noeud:hover .etiquette,
 	.noeud:focus-visible .etiquette,
@@ -271,18 +271,18 @@
 		padding: 0.3rem 0.65rem;
 		border: 1px solid var(--surface-2);
 		background: var(--surface);
-		color: var(--creme);
+		color: var(--encre);
 		font: 600 0.72rem var(--police-texte);
 		letter-spacing: 0.06em;
 		text-transform: uppercase;
 		cursor: pointer;
 	}
 	.outils button:hover:not(:disabled) {
-		border-color: color-mix(in srgb, var(--jaune) 50%, var(--surface-2));
+		border-color: color-mix(in srgb, var(--accord) 50%, var(--surface-2));
 	}
 	.outils button[aria-pressed='true'] {
-		border-color: var(--jaune);
-		color: var(--jaune);
+		border-color: var(--accord);
+		color: var(--accord);
 	}
 	.outils button:disabled {
 		opacity: 0.4;
@@ -307,7 +307,7 @@
 		padding: 0.5rem 0.7rem;
 		border: 1px solid var(--surface-2);
 		background: var(--surface);
-		color: var(--creme);
+		color: var(--encre);
 		font: 400 0.75rem var(--police-texte);
 	}
 	.options label {
@@ -326,12 +326,12 @@
 		height: 2.25rem;
 		border: 1px solid var(--surface-2);
 		background: var(--surface);
-		color: var(--creme);
+		color: var(--encre);
 		font-size: 1rem;
 		cursor: pointer;
 	}
 	.fermer-liste:hover {
-		border-color: var(--jaune);
+		border-color: var(--accord);
 	}
 
 	/* One line at the top centre: the scan count, or what link mode expects next. */
@@ -357,7 +357,7 @@
 		opacity: 0.7;
 	}
 	.consigne strong {
-		color: var(--rouge);
+		color: var(--conflit);
 		font: 800 1.5rem var(--police-titre);
 	}
 	.erreur {
@@ -365,7 +365,7 @@
 		inset: auto 0.8rem 3rem;
 		margin: 0;
 		padding: 0.5rem 0.7rem;
-		border: 1px solid var(--rouge);
+		border: 1px solid var(--conflit);
 		background: var(--surface);
 	}
 

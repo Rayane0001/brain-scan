@@ -60,7 +60,7 @@
 		margin: 0 auto;
 		padding: 0.8rem 1.1rem 1rem;
 		background: var(--fond);
-		border-top: 4px solid var(--jaune);
+		border-top: 4px solid var(--accord);
 		box-shadow: 0 0 0 1px var(--surface-2);
 	}
 	.temps {
@@ -73,12 +73,12 @@
 		color: var(--discret);
 	}
 	.temps [aria-current] {
-		color: var(--jaune);
+		color: var(--accord);
 	}
 	.compte {
 		margin-left: auto;
 		letter-spacing: 0.04em;
-		color: var(--creme);
+		color: var(--encre);
 	}
 	.texte {
 		margin: 0.45rem 0 0.8rem;

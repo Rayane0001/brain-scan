@@ -122,7 +122,7 @@
 		align-self: center;
 		width: 0.4em;
 		height: 0.4em;
-		border: solid var(--jaune);
+		border: solid var(--accord);
 		border-width: 0 2px 2px 0;
 		rotate: -45deg;
 		transition: rotate 0.15s;
@@ -154,7 +154,7 @@
 		overflow-wrap: anywhere;
 		text-decoration: underline 1px;
 		text-underline-offset: 0.2em;
-		color: var(--jaune);
+		color: var(--accord);
 		background: none;
 	}
 	li > div:first-child {
@@ -170,7 +170,7 @@
 	}
 	@media (hover: hover) {
 		.voisin:hover {
-			color: var(--creme);
+			color: var(--encre);
 			background: none;
 		}
 	}

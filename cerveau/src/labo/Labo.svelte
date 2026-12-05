@@ -77,10 +77,10 @@
 	h1 {
 		margin: 0 0 0.45rem;
 		font: 800 1.15rem/1 var(--police-titre);
-		color: var(--jaune);
+		color: var(--accord);
 	}
 	h1 span {
-		color: var(--creme);
+		color: var(--encre);
 		font-weight: 600;
 		opacity: 0.6;
 	}
@@ -95,14 +95,14 @@
 		padding: 0.3rem 0.65rem;
 		border: 1px solid var(--surface-2);
 		background: var(--surface);
-		color: var(--creme);
+		color: var(--encre);
 		font: 600 0.72rem var(--police-texte);
 		cursor: pointer;
 		pointer-events: auto;
 	}
 	button:hover,
 	button[aria-pressed='true'] {
-		border-color: var(--jaune);
+		border-color: var(--accord);
 	}
 	p {
 		margin: 0.45rem 0 0;

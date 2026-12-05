@@ -90,13 +90,13 @@
 		letter-spacing: 0;
 	}
 	.accorde {
-		color: var(--jaune);
+		color: var(--accord);
 	}
 	.conflit {
-		color: var(--rouge);
+		color: var(--conflit);
 	}
 	.desynchronise {
-		color: var(--orange);
+		color: var(--reparer);
 	}
 	footer,
 	aside :global(section) {

@@ -40,7 +40,7 @@ export type Scene = ReturnType<typeof creerScene>;
 export function creerScene(toile: HTMLCanvasElement, opts: Options) {
 	const renderer = new THREE.WebGLRenderer({ canvas: toile, antialias: false, powerPreference: 'high-performance' });
 	renderer.setPixelRatio(Math.min(devicePixelRatio, opts.petit ? 1.25 : 1.75));
-	const COULEUR: Record<EtatNoeud, string> = { neutre: jeton('gris'), accorde: jeton('jaune'), desynchronise: jeton('orange'), conflit: jeton('rouge') };
+	const COULEUR: Record<EtatNoeud, string> = { neutre: jeton('neutre'), accorde: jeton('accord'), desynchronise: jeton('reparer'), conflit: jeton('conflit') };
 	const scene = new THREE.Scene();
 	scene.background = new THREE.Color(jeton('fond'));
 	const camera = new THREE.PerspectiveCamera(38, 1, 1, 2000);
@@ -80,11 +80,11 @@ export function creerScene(toile: HTMLCanvasElement, opts: Options) {
 		uRepO: { value: new THREE.Vector3() },
 		uRepR: { value: 0 },
 		uRep: { value: 0 },
-		// The hot scale means a state: the decoration stays cold, a steel core and an ice-blue rim, like a scanner's contour.
+		// Colour means a state: the decoration stays out of it, a grey-green core and the machine's lavender at the rim.
 		uCoeur: { value: new THREE.Color(jeton('coeur')) },
-		uBord: { value: new THREE.Color(jeton('influx')) },
-		uFaisceau: { value: new THREE.Color(jeton('influx')) }, // the scan beam is the machine: cold
-		uOr: { value: new THREE.Color(jeton('jaune')) } // the repair wave: what it reaches becomes "accordé"
+		uBord: { value: new THREE.Color(jeton('machine')) },
+		uFaisceau: { value: new THREE.Color(jeton('machine')) }, // the scan beam is the machine
+		uOr: { value: new THREE.Color(jeton('accord')) } // the repair wave: what it reaches becomes "accordé"
 	};
 	const additif = { transparent: true, depthWrite: false, blending: THREE.AdditiveBlending } as const;
 	const silhouette = new THREE.Points(geoNuage, new THREE.ShaderMaterial({ ...additif, uniforms: uNuage, vertexShader: S.nuageVS, fragmentShader: S.nuageFS }));
@@ -92,22 +92,22 @@ export function creerScene(toile: HTMLCanvasElement, opts: Options) {
 	scene.add(silhouette);
 
 	// Neurons: one point per node, state written into attributes every frame.
-	const uNoeuds = { uTemps: temps, uEchelle: echelle, uVisible: { value: opts.reduit ? 1 : 0 }, uCalme: { value: opts.reduit ? 1 : 0 }, uChoix: { value: new THREE.Color(jeton('creme')) } };
+	const uNoeuds = { uTemps: temps, uEchelle: echelle, uVisible: { value: opts.reduit ? 1 : 0 }, uCalme: { value: opts.reduit ? 1 : 0 }, uChoix: { value: new THREE.Color(jeton('encre')) } };
 	const matNoeuds = new THREE.ShaderMaterial({ ...additif, uniforms: uNoeuds, vertexShader: S.noeudVS, fragmentShader: S.noeudFS });
 	let neurones: THREE.Points | null = null;
 	const matLiens = new THREE.LineBasicMaterial({ ...additif, vertexColors: true, opacity: 0.55 });
-	const matProposes = new THREE.LineDashedMaterial({ ...additif, color: jeton('creme'), opacity: 0.35, dashSize: 3, gapSize: 3 });
+	const matProposes = new THREE.LineDashedMaterial({ ...additif, color: jeton('encre'), opacity: 0.35, dashSize: 3, gapSize: 3 });
 	let liens: THREE.LineSegments | null = null;
 	let proposes: THREE.LineSegments | null = null;
 
 	// The search impulse: a blue trail drawn along `chemin`, led by a comet.
-	const matTrace = new THREE.LineBasicMaterial({ ...additif, color: jeton('influx'), opacity: 0.75 });
+	const matTrace = new THREE.LineBasicMaterial({ ...additif, color: jeton('machine'), opacity: 0.75 });
 	let trace: THREE.Line | null = null;
 	const COMETE = 36;
 	const geoComete = new THREE.BufferGeometry();
 	geoComete.setAttribute('position', new THREE.BufferAttribute(new Float32Array(COMETE * 3), 3));
 	geoComete.setAttribute('aA', new THREE.BufferAttribute(Float32Array.from({ length: COMETE }, (_, j) => (1 - j / COMETE) ** 2), 1));
-	const comete = new THREE.Points(geoComete, new THREE.ShaderMaterial({ ...additif, uniforms: { uEchelle: echelle, uCouleur: { value: new THREE.Color(jeton('influx')) } }, vertexShader: S.cometeVS, fragmentShader: S.cometeFS }));
+	const comete = new THREE.Points(geoComete, new THREE.ShaderMaterial({ ...additif, uniforms: { uEchelle: echelle, uCouleur: { value: new THREE.Color(jeton('machine')) } }, vertexShader: S.cometeVS, fragmentShader: S.cometeFS }));
 	comete.visible = false;
 	comete.frustumCulled = false;
 	scene.add(comete);
@@ -437,7 +437,7 @@ export function creerScene(toile: HTMLCanvasElement, opts: Options) {
 	function colorerLiens() {
 		if (!liens) return;
 		const c = liens.geometry.getAttribute('color') as THREE.BufferAttribute;
-		const [faible, actif] = [new THREE.Color(jeton('creme')).multiplyScalar(0.16), new THREE.Color(jeton('orange'))];
+		const [faible, actif] = [new THREE.Color(jeton('encre')).multiplyScalar(0.16), new THREE.Color(jeton('reparer'))];
 		(liens.userData.extremites as [number, number][]).forEach(([a, b], k) => {
 			const col = a === choisi || b === choisi ? actif : faible;
 			c.setXYZ(2 * k, col.r, col.g, col.b);
