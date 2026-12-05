@@ -285,6 +285,16 @@ MCP /mcp/frais</code></pre>
 		min-height: 0;
 		mask-image: radial-gradient(closest-side, var(--fond) 60%, transparent);
 	}
+	/* No WebGL on the room's machine: the brain's list fallback has no place on a slide, the slides tell it alone. */
+	main:has(:global(.erreur)) {
+		grid-template: minmax(0, 1fr) / minmax(0, 1fr);
+	}
+	main:has(:global(.erreur)) .cerveau {
+		display: none;
+	}
+	main:has(:global(.erreur)) .diapo {
+		grid-area: 1 / 1;
+	}
 	.cerveau :global(:is(.outils, .legende, .consigne)) {
 		display: none;
 	}
