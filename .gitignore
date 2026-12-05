@@ -25,3 +25,5 @@ playwright-report
 .cloudflare
 vite.config.ts.timestamp-*
 worker-configuration.d.ts
+# Editor
+.vscode/
