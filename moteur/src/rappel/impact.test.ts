@@ -71,3 +71,11 @@ it('signale les références manquantes et accepte un historique vide', () => {
 	expect(analyserImpact(donnees, resolution, indexerRecus([]), new Set()).recus).toEqual([]);
 	expect(analyserImpact({ ...donnees, faits: [] }, resolution, indexerRecus([recu]), new Set()).compteurs.invalide).toBe(1);
 });
+
+it('explique qu’une réponse juste a précédé la prise d’effet sans prévoir de rappel', () => {
+	const impact = analyserImpact(donnees, {
+		...resolution, nature: 'changement', effetLe: '2026-12-05', valeurPrecedente: '20'
+	}, indexerRecus([{ ...recu, valeur_donnee: '28', section: 'regle' }]), new Set());
+	expect(impact.recus[0]).toMatchObject({ classement: 'juste', preuve: expect.stringContaining('avant l’entrée en vigueur') });
+	expect(impact.destinataires).toEqual([]);
+});

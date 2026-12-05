@@ -1,0 +1,89 @@
+import { beforeEach, describe, expect, it, vi } from 'vitest';
+import type { RequestEvent } from '@sveltejs/kit';
+import type { ResultatRedaction } from '#lib/server/rappel/rediger.ts';
+
+// vi.mock needs every export the module reads to exist, even when unset.
+const env = vi.hoisted((): Record<string, string | undefined> => Object.fromEntries(
+	['RAPPEL_IA_BASE_URL', 'RAPPEL_IA_CLE', 'RAPPEL_IA_MODELE', 'RAPPEL_IA_TIMEOUT_MS', 'RAPPEL_IA_MAX_APPELS'].map((k) => [k, undefined])));
+vi.mock('$app/env/private', () => env);
+const { POST } = await import('./+server.ts');
+
+const valide = { fait: 'F-plafond-repas', valeur: '28', cible: 'personne', nature: 'correction', effetLe: null };
+const bon = { objet: 'Mise à jour du plafond repas', corps: 'Le plafond à retenir est {{VALEUR}}.\nSource : {{SOURCE}}' };
+
+async function statut(corps: unknown): Promise<number> {
+	try {
+		return (await envoyer(corps)).status;
+	} catch (e) {
+		if (typeof (e as { status?: unknown }).status !== 'number') throw e;
+		return (e as { status: number }).status;
+	}
+}
+
+async function appeler(corps: unknown): Promise<ResultatRedaction> {
+	const reponse = await envoyer(corps);
+	expect(reponse.status).toBe(200);
+	return reponse.json();
+}
+
+function envoyer(corps: unknown) {
+	const request = new Request('http://app.test/api/v1/rappel/correction', {
+		method: 'POST', body: typeof corps === 'string' ? corps : JSON.stringify(corps)
+	});
+	return POST({ request, getClientAddress: () => '203.0.113.1' } as unknown as RequestEvent<Record<string, never>, '/api/v1/rappel/correction'>);
+}
+
+describe('POST /api/v1/rappel/correction', () => {
+	const f = vi.fn<typeof fetch>();
+	beforeEach(() => {
+		for (const k in env) env[k] = undefined;
+		f.mockReset();
+		vi.stubGlobal('fetch', f);
+	});
+
+	it.each([
+		['not JSON', '{oups'],
+		['an array', []],
+		['an unknown field (no client-supplied citation)', { ...valide, citation: 'faux' }],
+		['a recipient field', { ...valide, destinataire: 'Alice' }],
+		['a bad target', { ...valide, cible: 'equipe' }],
+		['a change without date', { ...valide, nature: 'changement', effetLe: null }],
+		['a correction with a date', { ...valide, effetLe: '2026-01-01' }],
+		['a value no page states', { ...valide, valeur: '35' }]
+	])('rejects %s with 400', async (_, corps) => {
+		expect(await statut(corps)).toBe(400);
+	});
+
+	it('404s on an unknown fact', async () => {
+		expect(await statut({ ...valide, fait: 'F-inconnu' })).toBe(404);
+	});
+
+	it('413s on a body over 4 KB', async () => {
+		expect(await statut({ ...valide, sortieInjectee: 'x'.repeat(5000) })).toBe(413);
+	});
+
+	it('builds the context from the published data and flags the fallback when unconfigured', async () => {
+		const corps = await appeler({ ...valide, nature: 'changement', effetLe: '2026-11-01' });
+		expect(corps).toMatchObject({ mode: 'secours', erreur: { type: 'non_configure' }, validation: { ok: true } });
+		expect(corps.contexte).toMatchObject({ valeur: '28', cible: 'personne', nature: 'changement', effetLe: '2026-11-01' });
+		expect(f).not.toHaveBeenCalled();
+	});
+
+	it('validates an injected output with zero provider calls, even when configured', async () => {
+		Object.assign(env, { RAPPEL_IA_BASE_URL: 'http://ia.test', RAPPEL_IA_MODELE: 'm' });
+		expect(await appeler({ ...valide, sortieInjectee: bon })).toMatchObject({ mode: 'injecte', validation: { ok: true } });
+		expect(await appeler({ ...valide, sortieInjectee: { ...bon, corps: bon.corps + ' (ex-20)' } }))
+			.toMatchObject({ mode: 'secours', erreur: { type: 'rejet_validation' } });
+		expect(f).not.toHaveBeenCalled();
+	});
+
+	it('calls the configured provider with the data-built context only', async () => {
+		Object.assign(env, { RAPPEL_IA_BASE_URL: 'http://ia.test', RAPPEL_IA_MODELE: 'm' });
+		f.mockResolvedValue(new Response(JSON.stringify({ choices: [{ message: { content: JSON.stringify(bon) } }] })));
+		const corps = await appeler(valide);
+		expect(corps).toMatchObject({ mode: 'ia', erreur: null });
+		expect(corps.proposition.texte).toContain('28 €');
+		const envoye = JSON.parse(f.mock.calls[0][1]!.body as string).messages[1].content;
+		expect(JSON.parse(envoye)).toEqual(corps.contexte);
+	});
+});
