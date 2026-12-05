@@ -1,6 +1,6 @@
 <script lang="ts">
 	import { couper, jour } from '#lib/assistant/reparation.ts';
-	import { visible } from './visible.ts';
+	import { retourEnHaut, visible } from './visible.ts';
 	import type { Session } from './session.svelte.ts';
 
 	// Repair: every page and every person still carrying another value than the decided one. A human approves each.
@@ -23,7 +23,10 @@
 			{#if faites < total}
 				<button onclick={() => session.toutApprouver(fait.id)}>Tout approuver</button>
 			{:else}
-				<p class="ok">Tout est approuvé.</p>
+				<p class="ok" {@attach retourEnHaut}>
+					Tout est approuvé.
+					{#if session.envois.length}<a href="#envois">Voir les messages à envoyer</a>{/if}
+				</p>
 			{/if}
 		</div>
 		{#if session.panne}<p role="alert">IA en panne : {session.panne}</p>{/if}
@@ -38,9 +41,9 @@
 						<p class="avant"><del>{c.enonce.citation}</del></p>
 						<blockquote>{avant}<mark>{valeur}</mark>{apres}</blockquote>
 						<p class="trace">
-							{c.parIA ? `Rédigé par ${session.modele}` : 'Remplacement mécanique'} ·
+							{c.parIA ? `Rédigé par ${session.modele}` : 'Correction automatique'} ·
 							{#if c.valide}
-								vérifié par le code : la valeur décidée y est, l'ancienne n'y est plus
+								vérifiée par le code : la nouvelle valeur y est, l'ancienne n'y est plus
 							{:else}
 								<strong>refusé par le code : l'ancienne valeur y figure encore. À corriger à la main.</strong>
 							{/if}
@@ -75,7 +78,7 @@
 					<li class="personne">
 						<p>
 							<strong>{recu.destinataire}</strong>
-							a reçu <del>{recu.valeur_donnee} {fait.unite}</del>
+							a reçu la réponse <del>{recu.valeur_donnee} {fait.unite}</del>
 							<span class="trace">le {jour(recu.date)} · {recu.via}</span>
 						</p>
 						{#if session.approuve.personnes.includes(recu.id)}

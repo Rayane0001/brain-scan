@@ -4,9 +4,9 @@ const FENETRE_MS = 60_000;
 const MAX_PAR_FENETRE = 8;
 const appels = new Map<string, number[]>();
 
-export function autoriser(cle: string, maintenant = Date.now()): boolean {
+export function autoriser(cle: string, maintenant = Date.now(), max = MAX_PAR_FENETRE): boolean {
 	const recents = (appels.get(cle) ?? []).filter((t) => maintenant - t < FENETRE_MS);
-	if (recents.length >= MAX_PAR_FENETRE) {
+	if (recents.length >= max) {
 		appels.set(cle, recents);
 		return false;
 	}

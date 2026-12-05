@@ -19,6 +19,11 @@ export type IA = {
 	rediger(fait: string, section: string, verite: string): Promise<string>;
 };
 export type Onde = 'scan' | 'reparation' | null;
+/** What a reload must bring back: what the visitor decided and changed, not what is on screen. */
+export type Instantane = Pick<DonneesCerveau, 'faits' | 'recus' | 'noeuds' | 'liens'> & {
+	approuve: Approbations;
+	redigees: Record<string, string>;
+};
 export type Session = ReturnType<typeof creerSession>;
 
 const copie = <T>(v: T): T => JSON.parse(JSON.stringify(v));
@@ -59,6 +64,42 @@ export function creerSession(donnees: DonneesCerveau, ia?: IA) {
 		// A page stating a fact comes from the documents: it changes by re-importing them, not by hand.
 		if (l.type === 'enonce') throw new Error('Un lien tiré des documents ne se modifie pas à la main');
 		return l;
+	};
+
+	/** A choice made during this visit can be undone until one of its repairs is approved: after that, people may have been told. */
+	const annulable = (fait: Fait) => {
+		const { pages, personnes } = reparation(fait, recus);
+		return (
+			fait.verite !== null &&
+			donnees.faits.find((f) => f.id === fait.id)?.verite === null &&
+			!pages.some((e) => approuve.pages.includes(clePage(fait.id, e.section))) &&
+			!personnes.some((r) => approuve.personnes.includes(r.id))
+		);
+	};
+
+	/** What a page stating another value should say instead, and whether that text passed the check. */
+	const correction = (fait: Fait, enonce: Fait['enonces'][number], verite: string) => {
+		const cle = clePage(fait.id, enonce.section);
+		const texte = redigees[cle] ?? corrigerPassage(section(enonce.section), enonce, verite);
+		return {
+			cle,
+			enonce,
+			section: section(enonce.section),
+			texte,
+			parIA: cle in redigees,
+			valide: correctionValide(texte, enonce, verite),
+			approuvee: approuve.pages.includes(cle)
+		};
+	};
+
+	/** Back to a state kept earlier. What was on screen belonged to the state being left: it goes. */
+	const reprendre = (garde: Instantane) => {
+		({ faits, recus, noeuds, liens, approuve, redigees } = garde);
+		selection = null;
+		chemin = [];
+		onde = null;
+		echange = null;
+		panne = null;
 	};
 
 	const faitChoisi = $derived(
@@ -119,23 +160,27 @@ export function creerSession(donnees: DonneesCerveau, ia?: IA) {
 		get aReparer() {
 			return aReparer;
 		},
+		get choixAnnulable() {
+			return faitChoisi !== null && annulable(faitChoisi);
+		},
+		get instantane(): Instantane {
+			return { faits, recus, noeuds, liens, approuve, redigees };
+		},
 		/** For each page still stating another value: what it should say, and whether that text passed the check. */
 		get corrections() {
 			const fait = faitChoisi;
 			if (!fait || fait.verite === null) return [];
 			const verite = fait.verite;
-			return aReparer.pages.map((enonce) => {
-				const cle = clePage(fait.id, enonce.section);
-				const texte = redigees[cle] ?? corrigerPassage(section(enonce.section), enonce, verite);
-				return {
-					cle,
-					enonce,
-					section: section(enonce.section),
-					texte,
-					parIA: cle in redigees,
-					valide: correctionValide(texte, enonce, verite),
-					approuvee: approuve.pages.includes(cle)
-				};
+			return aReparer.pages.map((enonce) => correction(fait, enonce, verite));
+		},
+		/** Every approved page fix, across all facts: what the owners of the pages must carry over. Brain Scan never edits a document. */
+		get reports() {
+			return faits.flatMap((fait) => {
+				const verite = fait.verite;
+				if (verite === null) return [];
+				return reparation(fait, recus)
+					.pages.map((enonce) => ({ fait, ...correction(fait, enonce, verite) }))
+					.filter((c) => c.approuvee);
 			});
 		},
 		/** The simulated outbox: one note per person an approved repair reaches. */
@@ -162,6 +207,15 @@ export function creerSession(donnees: DonneesCerveau, ia?: IA) {
 			selection = faitId;
 			onde = 'reparation';
 			// An earlier refusal on this fact is no longer true.
+			if (echange?.fait?.id === faitId) echange = null;
+		},
+		/** Back to what the documents say: the fact is in conflict again, and the assistant refuses again. */
+		annulerChoix(faitId: string) {
+			if (!annulable(leFait(faitId))) throw new Error(`Fait ${faitId} : ce choix ne peut plus être annulé`);
+			faits = faits.map((f) => (f.id === faitId ? { ...f, verite: null, tranche_par: null } : f));
+			// A rewording was written for the value just taken back: it must not come out again under another one.
+			const prefixe = clePage(faitId, '');
+			redigees = Object.fromEntries(Object.entries(redigees).filter(([cle]) => !cle.startsWith(prefixe)));
 			if (echange?.fait?.id === faitId) echange = null;
 		},
 		approuverPage(faitId: string, sectionId: string) {
@@ -255,18 +309,16 @@ export function creerSession(donnees: DonneesCerveau, ia?: IA) {
 			liens = liens.filter((l) => l !== lien);
 		},
 
+		reprendre,
 		remettreAZero() {
-			faits = copie(donnees.faits);
-			recus = copie(donnees.recus);
-			noeuds = copie(donnees.noeuds);
-			liens = copie(donnees.liens);
-			approuve = { pages: [], personnes: [] };
-			redigees = {};
-			selection = null;
-			chemin = [];
-			onde = null;
-			echange = null;
-			panne = null;
+			reprendre({
+				faits: copie(donnees.faits),
+				recus: copie(donnees.recus),
+				noeuds: copie(donnees.noeuds),
+				liens: copie(donnees.liens),
+				approuve: { pages: [], personnes: [] },
+				redigees: {}
+			});
 		}
 	};
 }

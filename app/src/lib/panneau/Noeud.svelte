@@ -32,7 +32,7 @@
 </script>
 
 {#if noeud}
-	<section aria-labelledby="titre-noeud">
+	<section id="noeud" aria-labelledby="titre-noeud">
 		{#if !session.faitChoisi}
 			<div class="tete">
 				<h2>{noeud.libelle}</h2>
@@ -55,7 +55,7 @@
 					<label for="libelle">Libellé</label>
 					<div class="champ">
 						<!-- `pattern` refuses a label made of spaces only, which `required` alone lets through. -->
-						<input id="libelle" name="libelle" value={noeud.libelle} required pattern=".*\S.*" maxlength="80" />
+						<input id="libelle" name="libelle" value={noeud.libelle} required pattern=".*\S.*" maxlength="50" />
 						<button>Renommer</button>
 					</div>
 				</form>

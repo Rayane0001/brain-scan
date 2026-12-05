@@ -7,7 +7,7 @@
 	let { session }: { session: Session } = $props();
 
 	let question = $state('');
-	const exemples = $derived(session.faits.slice(0, 3).map((f) => `${f.sujet} ?`));
+	const exemple = $derived(session.faits[0] ? `${session.faits[0].sujet} ?` : null);
 
 	function poser(q: string) {
 		if (!q.trim() || session.attente) return;
@@ -26,24 +26,20 @@
 		<label class="etiquette" for="question">Votre question à l'assistant</label>
 		<div class="champ">
 			<input id="question" bind:value={question} autocomplete="off" enterkeyhint="send" maxlength="300" />
-			<button disabled={session.attente}>Demander</button>
+			<button class={{ discret: !question.trim() }} disabled={session.attente}>Demander</button>
 		</div>
 	</form>
-	<p class="trace">
-		{#if session.modele}
-			Recherche d'abord, puis {session.modele} si elle ne trouve rien. La valeur ne vient jamais du modèle.
-		{:else}
-			Sans modèle d'IA sur ce serveur : recherche seule.
-		{/if}
-	</p>
+	<!-- Until the first answer shows it by example. -->
+	{#if !session.echange && !session.attente}
+		<p class="trace">Il répond avec la valeur des documents et sa source, ou refuse si les pages se contredisent.</p>
+	{/if}
 
-	{#if !session.echange && !session.attente && !session.selection}
-		<!-- Shown while nothing else is going on: ready-made questions, so trying the assistant takes one tap. -->
-		<ul class="exemples" aria-label="Questions préparées">
-			{#each exemples as exemple (exemple)}
-				<li><button type="button" class="discret" onclick={() => poser(exemple)}>{exemple}</button></li>
-			{/each}
-		</ul>
+	{#if exemple && !session.echange && !session.attente && !session.selection}
+		<!-- Shown while nothing else is going on: a ready-made question, so trying the assistant takes one tap. -->
+		<p class="exemple">
+			Essayez :
+			<button type="button" onclick={() => poser(exemple)}>{exemple}</button>
+		</p>
 	{/if}
 
 	<div aria-live="polite">
@@ -62,6 +58,15 @@
 								? 'Je ne peux pas répondre à cette question pour le moment.'
 								: 'Je ne sais pas : aucun fait du cerveau ne répond à cette question.'}
 						</p>
+						{#if !panne && session.faits.length}
+							<!-- A miss is not a dead end: what the brain does know, one tap away. -->
+							<p>Ce que le cerveau sait :</p>
+							<ul class="exemple">
+								{#each session.faits.slice(0, 3) as f (f.id)}
+									<li><button type="button" onclick={() => poser(`${f.sujet} ?`)}>{f.sujet} ?</button></li>
+								{/each}
+							</ul>
+						{/if}
 					{:else if 'refus' in reponse}
 						<p>
 							<strong><Marque etat="conflit" /> Je ne réponds pas :</strong>
@@ -76,7 +81,7 @@
 					{/if}
 					{#if fait}
 						<p class="trace">
-							Trouvé par {par === 'ia' ? 'le modèle' : 'la recherche'}{recu ? ` · Reçu ${recu} enregistré` : ''}
+							Trouvé par {par === 'ia' ? 'le modèle' : 'la recherche'}{recu ? ` · Reçu ${recu} gardé : si cette valeur change, la personne sera prévenue.` : ''}
 						</p>
 					{/if}
 				</div>
@@ -92,22 +97,27 @@
 	.trace {
 		margin-top: 0.5rem;
 	}
-	.exemples {
-		display: flex;
-		flex-wrap: wrap;
-		gap: 0.4rem;
-		margin-top: 0.7rem;
+	.exemple {
+		margin: 0.5rem 0 0;
+		font-size: 0.9rem;
 	}
-	.exemples button {
-		min-height: 2.25rem;
-		padding-block: 0.35rem;
-		font: 400 0.85rem/1.3 system-ui, sans-serif;
+	/* A question to try reads as a link inside its sentence. */
+	.exemple button {
+		display: inline;
+		min-height: 0;
+		padding: 0.3rem 0;
+		font: inherit;
 		text-align: left;
+		text-decoration: underline 1px;
+		text-underline-offset: 0.2em;
+		color: var(--jaune);
+		background: none;
+		user-select: text;
 	}
-	/* Fingers need the full target; a mouse can do with less. */
-	@media (pointer: coarse) {
-		.exemples button {
-			min-height: 2.75rem;
+	@media (hover: hover) {
+		.exemple button:hover {
+			color: var(--creme);
+			background: none;
 		}
 	}
 	.reponse {

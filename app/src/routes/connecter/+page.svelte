@@ -12,36 +12,63 @@
 	let choisie = $state(vues[0].id);
 	let resultat = $state<string | null>(null);
 	let erreur = $state<string | null>(null);
-	let copie = $state(false);
+	// The text last copied: its button says so.
+	let copie = $state<string | null>(null);
+	let outils = $state.raw<{ name: string; description: string }[] | null>(null);
 
 	const vue = $derived(vues.find((v) => v.id === choisie) ?? vues[0]);
 	const racine = $derived(`${page.url.origin}/api/v1/vues/${vue.id}`);
 	const chemin = $derived(`/api/v1/vues/${vue.id}/rechercher?q=${encodeURIComponent(vue.faits[0]?.sujet ?? '')}`);
 	const extrait = $derived(`curl "${page.url.origin}${chemin}"`);
+	const mcp = $derived(`${racine}/mcp`);
 
 	function choisir(id: string) {
 		choisie = id;
-		resultat = erreur = null;
-		copie = false;
+		resultat = erreur = copie = outils = null;
 	}
 
-	async function copier() {
+	async function copier(texte: string) {
 		erreur = null;
 		try {
-			await navigator.clipboard.writeText(extrait);
-			copie = true;
+			await navigator.clipboard.writeText(texte);
+			copie = texte;
 		} catch {
 			erreur = "Le navigateur a refusé l'accès au presse-papiers : sélectionnez la ligne à la main.";
 		}
 	}
 
+	// A refusal by the server (too many calls, unknown view) is told apart from a server that does not answer.
+	const echec = (e: unknown) =>
+		e instanceof Error && e.message === '429'
+			? "Trop d'appels en une minute : réessayez dans un instant."
+			: e instanceof Error && /^\d+$/.test(e.message)
+				? `Le serveur a refusé l'appel (erreur ${e.message}).`
+				: "L'appel a échoué : le serveur est injoignable ou sa réponse est illisible.";
+
 	async function essayer() {
 		erreur = null;
 		try {
 			const reponse = await fetch(chemin);
+			if (!reponse.ok) throw new Error(String(reponse.status));
 			resultat = JSON.stringify(await reponse.json(), null, 2);
-		} catch {
-			erreur = "L'appel a échoué : le serveur est injoignable ou sa réponse est illisible.";
+		} catch (e) {
+			erreur = echec(e);
+		}
+	}
+
+	// What an agent does first when it connects: ask the door which tools it offers.
+	async function lister() {
+		erreur = null;
+		try {
+			const reponse = await fetch(`/api/v1/vues/${vue.id}/mcp`, {
+				method: 'POST',
+				headers: { 'content-type': 'application/json', accept: 'application/json, text/event-stream' },
+				body: JSON.stringify({ jsonrpc: '2.0', id: 1, method: 'tools/list' })
+			});
+			if (!reponse.ok) throw new Error(String(reponse.status));
+			outils = ((await reponse.json()) as { result: { tools: typeof outils } }).result.tools;
+		} catch (e) {
+			erreur = echec(e);
 		}
 	}
 </script>
@@ -55,7 +82,7 @@
 		Toute IA branchée ici reçoit la valeur avec sa source. Si les pages se contredisent, elle reçoit un refus.
 	</p>
 
-	<h2>1. Choisir une vue</h2>
+	<h2>1. Choisir ce que l'IA peut lire</h2>
 	<ul class="vues">
 		{#each vues as v (v.id)}
 			<li>
@@ -71,7 +98,7 @@
 	<!-- svelte-ignore a11y_no_noninteractive_tabindex (a block that scrolls sideways must be reachable from the keyboard) -->
 	<pre tabindex="0" aria-label="Appel à copier">{extrait}</pre>
 	<div class="actions">
-		<button onclick={copier}>{copie ? 'Copié' : 'Copier'}</button>
+		<button onclick={() => copier(extrait)}>{copie === extrait ? 'Copié' : 'Copier'}</button>
 		<button class="discret" onclick={essayer}>Essayer ici</button>
 	</div>
 	{#if erreur}<p role="alert">{erreur}</p>{/if}
@@ -80,7 +107,25 @@
 		<pre tabindex="0" aria-label="Réponse">{resultat}</pre>
 	{/if}
 
-	<h2>Les deux adresses de cette vue</h2>
+	<h2>3. Ou brancher un agent par MCP</h2>
+	<p>Un agent qui parle le protocole MCP découvre seul ce qu'il peut demander. Il lui suffit de cette adresse :</p>
+	<!-- svelte-ignore a11y_no_noninteractive_tabindex (a block that scrolls sideways must be reachable from the keyboard) -->
+	<pre tabindex="0" aria-label="Adresse MCP">{mcp}</pre>
+	<div class="actions">
+		<button class="discret" onclick={() => copier(mcp)}>{copie === mcp ? 'Copiée' : "Copier l'adresse"}</button>
+		<button class="discret" onclick={lister}>Lister ses outils</button>
+	</div>
+	{#if outils}
+		<dl aria-label="Outils MCP">
+			{#each outils as outil (outil.name)}
+				<dt><code>{outil.name}</code></dt>
+				<dd>{outil.description}</dd>
+			{/each}
+		</dl>
+	{/if}
+	<p class="trace">Transport « Streamable HTTP », révision 2025-11-25 du protocole.</p>
+
+	<h2>Les deux adresses de cette partie du cerveau</h2>
 	<dl>
 		<dt><code>GET {racine}/rechercher?q=…</code></dt>
 		<dd>Une question en clair. Rend le fait trouvé, sa valeur et sa source, ou le refus.</dd>
@@ -168,7 +213,10 @@
 		margin: 0.2rem 0 0.8rem;
 		color: var(--discret);
 	}
-	.trace {
+	main > p {
+		max-width: 38rem;
+	}
+	dl + .trace {
 		margin-top: 1.5rem;
 	}
 </style>

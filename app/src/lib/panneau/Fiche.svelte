@@ -28,7 +28,7 @@
 {#if fait}
 	{@const conflit = enConflit(fait)}
 	{@const etat = session.etats[fait.id]}
-	<section aria-labelledby="titre-fait">
+	<section id="fiche" aria-labelledby="titre-fait">
 		<div class="tete">
 			<h2 id="titre-fait">{fait.sujet}</h2>
 			<button class="discret fermer" onclick={() => session.selectionner(null)}>Fermer</button>
@@ -37,15 +37,19 @@
 		<p class="statut">
 			{#if conflit}
 				<strong class="conflit"><Marque etat="conflit" /> À trancher</strong>
-				{fait.enonces.length} pages, {versions.length} valeurs. L'assistant ne répond pas sur ce point tant que personne
-				n'a tranché.
+				{fait.enonces.length} pages, {versions.length} valeurs différentes.
 			{:else if fait.verite !== null}
 				{#if etat === 'desynchronise'}
 					<strong class="desynchronise"><Marque etat="desynchronise" /> À réparer</strong>
 				{:else}
 					<strong class="accorde"><Marque etat="accorde" /> Accordé</strong>
 				{/if}
-				Valeur en vigueur : <b>{fait.verite} {fait.unite}</b>, tranchée par {fait.tranche_par}.
+				Valeur en vigueur : <b>{fait.verite} {fait.unite}</b>, tranchée par {fait.tranche_par === 'visiteur'
+					? 'vous'
+					: fait.tranche_par}.
+				{#if session.choixAnnulable}
+					<button class="annuler" onclick={() => session.annulerChoix(fait.id)}>Revenir sur ce choix</button>
+				{/if}
 			{:else}
 				<strong class="accorde"><Marque etat="accorde" /> Accordé</strong>
 				{fait.enonces.length > 1 ? `Les ${fait.enonces.length} pages disent la même chose.` : 'Une seule page en parle.'}
@@ -95,6 +99,23 @@
 		letter-spacing: 0.1em;
 		text-transform: uppercase;
 		white-space: nowrap;
+	}
+	/* Undoing reads as a link at the end of its sentence: it is the way back, not the next step. */
+	.annuler {
+		display: inline;
+		min-height: 0;
+		padding: 0.3rem 0;
+		font: inherit;
+		text-decoration: underline 1px;
+		text-underline-offset: 0.2em;
+		color: var(--jaune);
+		background: none;
+	}
+	@media (hover: hover) {
+		.annuler:hover {
+			color: var(--creme);
+			background: none;
+		}
 	}
 	strong.conflit {
 		color: var(--rouge);

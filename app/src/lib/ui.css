@@ -1,7 +1,10 @@
 /* The app's own controls, in one place. Everything is scoped to `.ui`, so the brain component
    (another project) keeps its styles; `:where` keeps these rules easy to override in a component. */
 :root {
-	--mono: ui-monospace, 'Cascadia Mono', Consolas, 'Liberation Mono', monospace;
+	/* The event's two typefaces (see CREDITS.md). The system fonts show until they load, and if they never do. */
+	--texte: 'Barlow', system-ui, sans-serif;
+	--mono: 'JetBrains Mono Variable', ui-monospace, 'Cascadia Mono', Consolas, 'Liberation Mono', monospace;
+	font-family: var(--texte);
 	--discret: color-mix(in srgb, var(--creme) 72%, var(--fond));
 	scrollbar-color: var(--surface-2) transparent;
 	scrollbar-width: thin;
@@ -15,9 +18,13 @@
 }
 
 .ui {
+	/* Barlow runs small: one notch up keeps long passages comfortable. */
+	font-size: 1.0625rem;
 	line-height: 1.45;
 }
 .ui :where(h1, h2, h3) {
+	font-weight: 700;
+	letter-spacing: -0.01em;
 	text-wrap: balance;
 	overflow-wrap: anywhere;
 }
@@ -41,6 +48,8 @@
 	align-items: center;
 	justify-content: center;
 	gap: 0.45em;
+	/* A link is content-box by default: without this it stands taller than the button beside it. */
+	box-sizing: border-box;
 	min-height: 2.75rem;
 	padding: 0.5rem 0.85rem;
 	font: 700 0.85rem/1.2 var(--mono);
@@ -177,6 +186,26 @@
 	border: solid currentColor;
 	border-width: 0 0 2px 2px;
 	rotate: 45deg;
+}
+
+/* A block laid over the bottom of the brain: the welcome, then the tour's caption, in the same place. */
+.ui:where(.encart) {
+	position: absolute;
+	inset: auto 1rem 1rem;
+	max-width: 44rem;
+	margin: 0 auto;
+	padding: 0.8rem 1.1rem 1rem;
+	background: var(--fond);
+	border-top: 4px solid var(--jaune);
+	box-shadow: 0 0 0 1px var(--surface-2);
+}
+/* Small screen: under the brain instead of over it. */
+@media (max-width: 760px) {
+	.ui:where(.encart) {
+		position: static;
+		padding: 0.6rem 0.75rem 0.7rem;
+		box-shadow: none;
+	}
 }
 
 /* Skip link: off screen until the keyboard reaches it. */

@@ -13,13 +13,12 @@
 		session.faits
 			.map((fait) => {
 				const etat = etatFait(fait, session.recus, session.approuve);
-				const valeurs = new Set(fait.enonces.map((e) => e.valeur)).size;
 				return {
 					id: fait.id,
 					etat,
 					// The label the brain shows for this fact, so the list and the brain read the same.
 					libelle: session.noeuds.find((n) => n.id === fait.id)?.libelle ?? fait.sujet,
-					resume: etat === 'conflit' ? `${valeurs} valeurs` : etat === 'desynchronise' ? 'à réparer' : 'accordé'
+					resume: etat === 'conflit' ? 'se contredit' : etat === 'desynchronise' ? 'à réparer' : 'accordé'
 				};
 			})
 			.sort((a, b) => RANG[a.etat] - RANG[b.etat])

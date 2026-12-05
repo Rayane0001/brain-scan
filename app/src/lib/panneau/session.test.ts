@@ -65,6 +65,66 @@ describe('repair', () => {
 		expect(session.compteurs).toMatchObject({ desynchronises: 0 });
 		expect(session.envois.length).toBe(session.aReparer.personnes.length);
 		expect(session.envois[0].texte).toContain('28 €');
+		// What was approved is also what the owners of the pages must carry over.
+		expect(session.reports.map((c) => c.section.id).sort()).toEqual(['S-frais-faq', 'S-frais-guide']);
+		expect(session.reports.every((c) => c.texte.includes('28'))).toBe(true);
+	});
+});
+
+describe('a choice', () => {
+	it('can be undone until a repair is approved, and the assistant refuses again', async () => {
+		const session = creerSession(donnees);
+		session.selectionner('F-plafond-repas');
+		expect(session.choixAnnulable).toBe(false);
+
+		session.trancher('F-plafond-repas', '20');
+		expect(session.choixAnnulable).toBe(true);
+		session.annulerChoix('F-plafond-repas');
+		expect(session.compteurs).toEqual(creerSession(donnees).compteurs);
+		await session.demander('Quel est le plafond pour un repas ?');
+		expect(session.echange).toMatchObject({ reponse: { refus: 'conflit' } });
+
+		session.trancher('F-plafond-repas', '28');
+		session.approuverPage('F-plafond-repas', session.corrections[0].enonce.section);
+		expect(session.choixAnnulable).toBe(false);
+		expect(() => session.annulerChoix('F-plafond-repas')).toThrow(/annulé/);
+	});
+
+	it('taken back, drops the rewording a model wrote for it', async () => {
+		const session = creerSession(donnees, ia(async () => null));
+		session.trancher('F-plafond-repas', '28');
+		await session.reformuler('F-plafond-repas', 'S-frais-faq');
+		session.annulerChoix('F-plafond-repas');
+
+		// The other value this time: the page that now needs fixing gets the fix written for this value.
+		session.trancher('F-plafond-repas', '20');
+		expect(session.corrections.map((c) => c.parIA)).toEqual([false]);
+		expect(session.instantane.redigees).toEqual({});
+	});
+
+	it('handed back an earlier state, shows nothing left over from the one it leaves', async () => {
+		const session = creerSession(donnees);
+		const avant = session.instantane;
+		session.trancher('F-plafond-repas', '28');
+		await session.demander('Quel est le plafond pour un repas ?');
+		expect(session.echange).toMatchObject({ reponse: { valeur: '28' } });
+
+		session.reprendre(avant);
+		expect(session.compteurs).toEqual(creerSession(donnees).compteurs);
+		expect(session).toMatchObject({ selection: null, echange: null, chemin: [], onde: null });
+	});
+
+	it('survives a reload: a new session takes over what the first one decided', () => {
+		const avant = creerSession(donnees);
+		avant.trancher('F-plafond-repas', '28');
+		avant.toutApprouver('F-plafond-repas');
+		avant.renommer('E-rh', 'Ressources humaines');
+
+		const apres = creerSession(donnees);
+		apres.reprendre(JSON.parse(JSON.stringify(avant.instantane)));
+		expect(apres.compteurs).toEqual(avant.compteurs);
+		expect(apres.envois).toEqual(avant.envois);
+		expect(apres.noeuds.find((n) => n.id === 'E-rh')?.libelle).toBe('Ressources humaines');
 	});
 });
 
