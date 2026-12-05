@@ -1,5 +1,5 @@
 <script lang="ts">
-	import Cerveau from '@brainscan/cerveau/Cerveau.svelte';
+	import Cerveau from '@brainscan/cerveau/Cerveau3D.svelte';
 	import { donnees } from '@brainscan/moteur/donnees.ts';
 	import Panneau from '#lib/panneau/Panneau.svelte';
 	import { creerSession } from '#lib/panneau/session.svelte.ts';
