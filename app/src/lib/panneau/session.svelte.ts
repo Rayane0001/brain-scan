@@ -1,5 +1,6 @@
 import { clePage, etat, etatsNoeuds, reparation, repondre, trancher } from '@brainscan/moteur/moteur.ts';
-import { rechercher, suggerer } from '@brainscan/moteur/recherche.ts';
+import { refus, type Proposition } from '@brainscan/moteur/agent.ts';
+import { rechercher, suggerer, type Suggestion } from '@brainscan/moteur/recherche.ts';
 import { DES_DOCUMENTS, type Approbations, type DonneesCerveau, type Fait, type Lien, type Noeud, type Recu, type Reponse, type TypeNoeud } from '@brainscan/moteur/types.ts';
 import { correctionValide, corrigerPassage, messageRappel } from '#lib/assistant/reparation.ts';
 
@@ -17,7 +18,10 @@ export type IA = {
 	nom: string;
 	router(question: string): Promise<string | null>;
 	rediger(fait: string, section: string, verite: string): Promise<string>;
+	agir(consigne: string, etat: Pick<DonneesCerveau, 'noeuds' | 'liens' | 'faits'>): Promise<{ texte: string; propositions: Proposition[] }>;
 };
+/** What the agent answered to one request: its summary and its proposals, none applied yet. */
+export type Conseil = { consigne: string; texte: string; propositions: Proposition[]; panne: string | null };
 export type Onde = 'scan' | 'reparation' | null;
 /** One line of the decision journal: a value chosen for a fact, or a choice reopened. Never edited, only added. */
 export type Decision = {
@@ -78,6 +82,7 @@ export function creerSession(donnees: DonneesCerveau, ia?: IA) {
 	let attente = $state(false);
 	let panne = $state<string | null>(null);
 	let journal = $state.raw<Entree[]>([]);
+	let conseil = $state.raw<Conseil | null>(null);
 
 	const section = (id: string) => {
 		const s = donnees.sections.find((x) => x.id === id);
@@ -194,6 +199,9 @@ export function creerSession(donnees: DonneesCerveau, ia?: IA) {
 		/** Every decision and graph change of this session, oldest first. */
 		get journal() {
 			return journal;
+		},
+		get conseil() {
+			return conseil;
 		},
 		get instantane(): Instantane {
 			return { faits, recus, noeuds, liens, approuve, redigees, journal };
@@ -351,10 +359,10 @@ export function creerSession(donnees: DonneesCerveau, ia?: IA) {
 			noeuds = noeuds.map((n) => (n.id === id ? { ...n, libelle: libelle.trim() } : n));
 		},
 		/** A link drawn by hand between two nodes. Already linked, or the same node twice: nothing happens. */
-		lier(source: string, cible: string) {
+		lier(source: string, cible: string, raison?: string) {
 			const deja = liens.some((l) => (l.source === source && l.cible === cible) || (l.source === cible && l.cible === source));
 			if (source === cible || deja) return;
-			liens = [...liens, { source, cible, type: 'depend', valide: true }];
+			liens = [...liens, { source, cible, type: 'depend', valide: true, raison }];
 		},
 		validerLien(source: string, cible: string) {
 			const lien = leLien(source, cible);
@@ -364,19 +372,20 @@ export function creerSession(donnees: DonneesCerveau, ia?: IA) {
 		 * Add a node by hand. Its links to what exists are proposed from shared words, each with its reason,
 		 * and wait for a human to validate them. It is placed next to its closest neighbour.
 		 */
-		ajouter(type: TypeNoeud, libelle: string, par = 'visiteur') {
+		ajouter(type: TypeNoeud, libelle: string, par = 'visiteur', note = '', choisis?: Suggestion[]) {
 			const nom = libelle.trim();
 			if (!nom) throw new Error('Un nœud a besoin d’un libellé');
 			if (DES_DOCUMENTS.includes(type)) throw new Error('Une page ou un fait vient des documents : importez-les');
 			const id = `N-${crypto.randomUUID().slice(0, 8)}`;
-			const idees = suggerer(nom, { noeuds, liens, sections: donnees.sections });
+			// Links a human already approved (an applied proposal) arrive valid; guessed ones wait.
+			const idees = choisis ?? suggerer(nom, { noeuds, liens, sections: donnees.sections });
 			const proche = noeuds.find((n) => n.id === idees[0]?.noeud);
 			const pres = (v = 0) => v + (Math.random() - 0.5) * 30;
 			const noeud: Noeud = { id, type, libelle: nom, domaine: proche?.domaine ?? 'autre', x: pres(proche?.x), y: pres(proche?.y), z: pres(proche?.z) };
-			const nouveaux: Lien[] = idees.map((i) => ({ source: id, cible: i.noeud, type: 'depend', valide: false, raison: i.raison }));
+			const nouveaux: Lien[] = idees.map((i) => ({ source: id, cible: i.noeud, type: 'depend', valide: !!choisis, raison: i.raison }));
 			noeuds = [...noeuds, noeud];
 			liens = [...liens, ...nouveaux];
-			inscrire({ ...entete(par, ''), type: 'ajout', noeud, liens: nouveaux });
+			inscrire({ ...entete(par, note), type: 'ajout', noeud, liens: nouveaux });
 			selection = id;
 			return id;
 		},
@@ -384,6 +393,32 @@ export function creerSession(donnees: DonneesCerveau, ia?: IA) {
 		supprimerLien(source: string, cible: string) {
 			const lien = leLien(source, cible);
 			liens = liens.filter((l) => l !== lien);
+		},
+
+		/** Ask the agent. It reads the brain as it is now and only proposes: nothing changes until `appliquer`. */
+		async consulter(consigne: string) {
+			if (!ia) throw new Error('Aucun modèle branché : l’agent est indisponible');
+			attente = true;
+			conseil = { consigne, texte: '', propositions: [], panne: null };
+			try {
+				conseil = { ...conseil, ...(await ia.agir(consigne, { noeuds, liens, faits })) };
+			} catch (e) {
+				conseil = { ...conseil, panne: message(e) };
+			} finally {
+				attente = false;
+			}
+		},
+		/** Why a proposal no longer fits the brain as it is now, or null. */
+		refus: (p: Proposition) => refus({ noeuds, liens, faits, sections: donnees.sections }, p),
+		/** One click: the human applies a proposal. It goes through the same actions, and the same journal, as a change by hand. */
+		appliquer(p: Proposition) {
+			const pourquoi = this.refus(p);
+			if (pourquoi) throw new Error(pourquoi);
+			const note = `proposé par l’IA : ${p.raison}`;
+			if (p.type === 'ajout') this.ajouter(p.genre, p.libelle, 'visiteur', note, p.liens.map((noeud) => ({ noeud, raison: p.raison })));
+			else if (p.type === 'lien') this.lier(p.source, p.cible, p.raison);
+			else if (p.type === 'suppression') supprimer(p.noeud, 'visiteur', note);
+			else choisir(p.fait, p.valeur, 'visiteur', note);
 		},
 
 		remettreAZero() {
@@ -399,6 +434,7 @@ export function creerSession(donnees: DonneesCerveau, ia?: IA) {
 			echange = null;
 			panne = null;
 			journal = [];
+			conseil = null;
 		}
 	};
 }

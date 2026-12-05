@@ -2,6 +2,7 @@
 	import { expoOut } from 'svelte/easing';
 	import { prefersReducedMotion } from 'svelte/motion';
 	import { fly } from 'svelte/transition';
+	import Agent from './Agent.svelte';
 	import Ajouter from './Ajouter.svelte';
 	import Demander from './Demander.svelte';
 	import Envois from './Envois.svelte';
@@ -46,6 +47,7 @@
 	</p>
 
 	<Demander {session} />
+	{#if session.modele}<Agent {session} />{/if}
 
 	{#if session.faitChoisi}<Fiche {session} />{/if}
 	{#if session.noeudChoisi}<Noeud {session} />{/if}

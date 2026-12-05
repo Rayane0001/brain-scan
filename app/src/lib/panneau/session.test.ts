@@ -1,6 +1,15 @@
 import { describe, expect, it } from 'vitest';
 import { donnees } from '@brainscan/moteur/donnees.ts';
+import type { Proposition } from '@brainscan/moteur/agent.ts';
 import { creerSession, type IA } from './session.svelte.ts';
+
+const raison = 'la page Frais le dit';
+const PROPOSITIONS: Proposition[] = [
+	{ type: 'ajout', genre: 'role', libelle: 'Contrôleur de gestion', liens: ['E-finance', 'P-remboursement'], raison },
+	{ type: 'lien', source: 'E-rh', cible: 'P-remboursement', raison },
+	{ type: 'suppression', noeud: 'P-incident', raison },
+	{ type: 'choix', fait: 'F-plafond-repas', valeur: '28', raison }
+];
 
 const ia = (router: IA['router']): IA & { appels: string[] } => {
 	const appels: string[] = [];
@@ -11,7 +20,8 @@ const ia = (router: IA['router']): IA & { appels: string[] } => {
 			appels.push(question);
 			return router(question);
 		},
-		rediger: async () => 'Le plafond est de 28 € par repas.'
+		rediger: async () => 'Le plafond est de 28 € par repas.',
+		agir: async () => ({ texte: 'Quatre propositions.', propositions: PROPOSITIONS })
 	};
 };
 
@@ -158,5 +168,45 @@ describe('nodes and links', () => {
 		session.remettreAZero();
 		expect(session.liens).toEqual(donnees.liens);
 		expect(session.noeuds).toEqual(donnees.noeuds);
+	});
+});
+
+describe('the agent', () => {
+	it('proposes without changing anything, then each proposal applies in one click and lands in the journal', async () => {
+		const session = creerSession(donnees, ia(async () => null));
+		const avant = session.instantane;
+		await session.consulter('range le cerveau');
+		expect(session.conseil).toMatchObject({ texte: 'Quatre propositions.', panne: null });
+		expect(session.instantane).toEqual(avant);
+
+		for (const p of PROPOSITIONS) session.appliquer(p);
+		const role = session.noeuds.find((n) => n.libelle === 'Contrôleur de gestion')!;
+		expect(session.liens.filter((l) => l.source === role.id)).toEqual([
+			{ source: role.id, cible: 'E-finance', type: 'depend', valide: true, raison },
+			{ source: role.id, cible: 'P-remboursement', type: 'depend', valide: true, raison }
+		]);
+		expect(session.liens).toContainEqual({ source: 'E-rh', cible: 'P-remboursement', type: 'depend', valide: true, raison });
+		expect(session.noeuds.some((n) => n.id === 'P-incident')).toBe(false);
+		expect(session.faits.find((f) => f.id === 'F-plafond-repas')?.verite).toBe('28');
+		expect(session.journal.map((e) => [e.type, e.note])).toEqual([
+			['ajout', `proposé par l’IA : ${raison}`],
+			['suppression', `proposé par l’IA : ${raison}`],
+			['choix', `proposé par l’IA : ${raison}`]
+		]);
+	});
+
+	it('refuses a proposal the brain has outgrown, and says why', () => {
+		const session = creerSession(donnees, ia(async () => null));
+		session.appliquer(PROPOSITIONS[3]);
+		expect(session.refus(PROPOSITIONS[3])).toMatch(/pas en conflit/);
+		expect(() => session.appliquer(PROPOSITIONS[3])).toThrow(/pas en conflit/);
+	});
+
+	it('shows a model failure instead of proposals', async () => {
+		const modele = { ...ia(async () => null), agir: async () => Promise.reject(new Error('Le modèle est injoignable.')) };
+		const session = creerSession(donnees, modele);
+		await session.consulter('x');
+		expect(session.conseil).toMatchObject({ propositions: [], panne: 'Le modèle est injoignable.' });
+		expect(session.attente).toBe(false);
 	});
 });
