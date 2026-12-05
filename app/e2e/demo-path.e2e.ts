@@ -28,7 +28,7 @@ test('demo path runs with zero console or uncaught errors', async ({ page }) => 
 	await page.getByLabel('Motif (facultatif)').fill('note de service');
 	await page.getByRole('button', { name: 'Valider le choix' }).click();
 	await expect(compteurs).toContainText('4 en conflit');
-	await expect(page.getByRole('region', { name: /Décisions/ })).toContainText('note de service');
+	await expect(page.getByRole('region', { name: /Historique/ })).toContainText('note de service');
 	await expect(compteurs).toContainText('1 à réparer');
 
 	// Repair: pages and people that still carry the old value.
@@ -154,7 +154,7 @@ test('the list of facts leads through the journey without the brain, from the ke
 	// A choice can be undone: the fact is back in conflict, the journal keeps both lines.
 	await page.getByRole('button', { name: 'Revenir sur ce choix' }).click();
 	await expect(page.getByRole('button', { name: 'Choisir 28 €' })).toBeVisible();
-	await expect(page.getByRole('region', { name: 'Décisions · 2' })).toContainText('Rouvert');
+	await expect(page.getByRole('region', { name: 'Historique · 2' })).toContainText('Rouvert');
 	await page.getByRole('button', { name: 'Choisir 28 €' }).click();
 	await page.getByRole('button', { name: 'Valider le choix' }).click();
 
