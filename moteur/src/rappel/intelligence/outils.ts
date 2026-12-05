@@ -146,7 +146,12 @@ function reconstruire(donnees: Corpus, rappel: EtatRappelAgent, id: string): Inc
 		par: 'humain',
 		exceptions: entree.resolution.exceptions.map((e) => ({ ...e, motif: '' }))
 	};
-	const recus = rappel.recus.filter((r) => r.fait === entree.fait).map((r): RecuTrace => ({ ...r, question: '' }));
+	// Internal redaction marker, not evidence: the engine requires a non-empty question and deduplicates content with it.
+	// Key it by receipt ID so distinct redacted receipts do not collapse when their original questions are unavailable.
+	const recus = rappel.recus.filter((r) => r.fait === entree.fait).map((r): RecuTrace => ({
+		...r,
+		question: `[omise:${r.id}]`
+	}));
 	const impact = analyserImpact(donnees, resolution, indexerRecus(recus), new Set());
 	const corrections: Record<string, Correction> = {};
 	entree.corrections.forEach((c, i) => {

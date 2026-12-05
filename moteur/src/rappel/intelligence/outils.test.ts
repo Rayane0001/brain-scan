@@ -10,7 +10,9 @@ import {
 	resumerIncident,
 	verifierResolution
 } from './index.ts';
+import { analyserImpact, indexerRecus, validerRecu } from '../index.ts';
 import { autreCorpus, decision, incident, recusAutre } from './fixtures.test-utils.ts';
+import type { RecuTrace } from '../types.ts';
 
 const noms = recusAutre.map((r) => r.destinataire);
 const avecExceptions = incident(
@@ -108,5 +110,79 @@ describe('outils Rappel', () => {
 	it('refuses unknown incident and receipt ids', () => {
 		expect(() => resumerIncident(autreCorpus, rappel, 'I-inconnu')).toThrow(/Incident inconnu/);
 		expect(() => expliquerRecu(autreCorpus, rappel, avecExceptions.id, 'R-inconnu')).toThrow(/Reçu inconnu/);
+	});
+});
+
+describe('classification avec reçus minimisés', () => {
+	const resolution = decision('F-retention', '45', {
+		nature: 'changement',
+		effetLe: '2026-11-05',
+		valeurPrecedente: '30',
+		exceptions: [{ destinataire: 'Alice Martin', valeur: '30', motif: 'motif privé' }]
+	});
+	const recu = (
+		id: string, valeur_donnee: string, date: string, destinataire: string, section: string, commit: string
+	): RecuTrace => ({
+		id,
+		question: `Question privée: ${id} ?`,
+		fait: 'F-retention',
+		valeur_donnee,
+		section,
+		destinataire,
+		date,
+		via: 'bot ops',
+		origine: 'session',
+		commit
+	});
+	const recus: RecuTrace[] = [
+		recu('R-bonne', '45', '2026-11-06', 'Bruno', 'S-ops', 'c1'),
+		recu('R-bonne-2', '45', '2026-11-06', 'Bruno', 'S-ops', 'c1'),
+		recu('R-mauvaise', '30', '2026-11-06', 'Chloé', 'S-wiki', 'c9'),
+		recu('R-sans-date', '30', '', 'Dan', 'S-wiki', 'c9'),
+		recu('R-exception', '30', '2026-11-06', 'Alice Martin', 'S-wiki', 'c9')
+	];
+	const incidentSource = incident(autreCorpus, resolution, recus);
+	const rappelMinimise = resumePourAgent([incidentSource], recus);
+
+	it('matches engine classes and aggregates without exposing omitted questions', () => {
+		const attendu = analyserImpact(autreCorpus, resolution, indexerRecus(recus), new Set());
+		const obtenu = resumerImpact(autreCorpus, rappelMinimise, incidentSource.id);
+		const classes = Object.fromEntries(recus.map((r) => [
+			r.id, expliquerRecu(autreCorpus, rappelMinimise, incidentSource.id, r.id).classement
+		]));
+
+		expect(classes).toEqual({
+			'R-bonne': 'juste',
+			'R-bonne-2': 'juste',
+			'R-mauvaise': 'errone',
+			'R-sans-date': 'incertain',
+			'R-exception': 'exception'
+		});
+		expect(obtenu.compteurs).toEqual(attendu.compteurs);
+		expect(obtenu.compteurs).toEqual({
+			errone: 1, perime: 0, exception: 1, incertain: 1, juste: 2, deja_corrige: 0, invalide: 0, doublons: 0
+		});
+		expect(rappelMinimise.recus.every((r) => !('question' in r))).toBe(true);
+
+		const sorties = [rappelMinimise, resumerIncident(autreCorpus, rappelMinimise, incidentSource.id), obtenu, ...recus.map((r) =>
+			expliquerRecu(autreCorpus, rappelMinimise, incidentSource.id, r.id)
+		)];
+		expect(JSON.stringify(sorties)).not.toContain('Question privée');
+		expect(JSON.stringify(sorties)).not.toContain('[omise:');
+		expect(JSON.stringify(sorties)).not.toContain('Alice Martin');
+		expect(validerRecu({ ...recus[0], question: '' }, autreCorpus).ok).toBe(false);
+	});
+
+	it('still rejects invalid provenance after omitting the question', () => {
+		const invalide = {
+			...rappelMinimise,
+			recus: rappelMinimise.recus.map((r) => r.id === 'R-mauvaise' ? { ...r, section: 'S-absente' } : r)
+		};
+		const impact = resumerImpact(autreCorpus, invalide, incidentSource.id);
+
+		expect(impact.compteurs).toEqual({
+			errone: 0, perime: 0, exception: 1, incertain: 1, juste: 2, deja_corrige: 0, invalide: 1, doublons: 0
+		});
+		expect(expliquerRecu(autreCorpus, invalide, incidentSource.id, 'R-mauvaise').classement).toBe('invalide');
 	});
 });
