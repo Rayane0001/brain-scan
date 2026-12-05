@@ -9,7 +9,8 @@ export default defineConfig({
 	reporter: process.env.CI ? 'github' : 'list',
 	// Tests hit the built Worker in local wrangler, the same code that ships to Cloudflare.
 	webServer: { command: 'npm run build && npm run preview', port: 4173, reuseExistingServer: !process.env.CI },
-	use: { baseURL: 'http://localhost:4173' },
+	// CI uses the runner's preinstalled Chrome instead of downloading Chromium.
+	use: { baseURL: 'http://localhost:4173', channel: process.env.CI ? 'chrome' : undefined },
 	projects: [
 		{ name: 'mobile', use: { ...devices['Pixel 7'] } },
 		{ name: 'desktop', use: { ...devices['Desktop Chrome'] } }
