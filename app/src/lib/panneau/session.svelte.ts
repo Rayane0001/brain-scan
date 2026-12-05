@@ -19,6 +19,19 @@ export type IA = {
 	rediger(fait: string, section: string, verite: string): Promise<string>;
 };
 export type Onde = 'scan' | 'reparation' | null;
+/** One line of the decision journal: a value chosen for a fact, or a choice reopened. Never edited, only added. */
+export type Decision = {
+	id: string;
+	type: 'choix' | 'reouverture';
+	fait: string;
+	sujet: string;
+	valeur: string;
+	unite: string;
+	ecartees: string[];
+	par: string;
+	date: string;
+	note: string;
+};
 export type Session = ReturnType<typeof creerSession>;
 
 const copie = <T>(v: T): T => JSON.parse(JSON.stringify(v));
@@ -42,6 +55,7 @@ export function creerSession(donnees: DonneesCerveau, ia?: IA) {
 	let echange = $state.raw<Echange | null>(null);
 	let attente = $state(false);
 	let panne = $state<string | null>(null);
+	let journal = $state.raw<Decision[]>([]);
 
 	const section = (id: string) => {
 		const s = donnees.sections.find((x) => x.id === id);
@@ -59,6 +73,14 @@ export function creerSession(donnees: DonneesCerveau, ia?: IA) {
 		// A page stating a fact comes from the documents: it changes by re-importing them, not by hand.
 		if (l.type === 'enonce') throw new Error('Un lien tiré des documents ne se modifie pas à la main');
 		return l;
+	};
+
+	const noter = (type: Decision['type'], fait: Fait, valeur: string, par: string, note: string) => {
+		const valeurs = [...new Set(fait.enonces.map((e) => e.valeur))];
+		journal = [
+			...journal,
+			{ id: `D-${journal.length + 1}`, type, fait: fait.id, sujet: fait.sujet, valeur, unite: fait.unite, ecartees: valeurs.filter((v) => v !== valeur), par, date: new Date().toISOString(), note: note.trim() }
+		];
 	};
 
 	const faitChoisi = $derived(
@@ -103,6 +125,10 @@ export function creerSession(donnees: DonneesCerveau, ia?: IA) {
 		},
 		get panne() {
 			return panne;
+		},
+		/** Every decision and reopening of this session, oldest first. */
+		get journal() {
+			return journal;
 		},
 		get faitChoisi() {
 			return faitChoisi;
@@ -156,13 +182,29 @@ export function creerSession(donnees: DonneesCerveau, ia?: IA) {
 		scanner() {
 			onde = 'scan';
 		},
-		trancher(faitId: string, valeur: string, par = 'visiteur') {
+		trancher(faitId: string, valeur: string, par = 'visiteur', note = '') {
 			const decide = trancher(leFait(faitId), valeur, par, recus).fait;
+			noter('choix', decide, valeur, par, note);
 			faits = faits.map((f) => (f.id === faitId ? decide : f));
 			selection = faitId;
 			onde = 'reparation';
 			// An earlier refusal on this fact is no longer true.
 			if (echange?.fait?.id === faitId) echange = null;
+		},
+		/** Undo a choice: the fact is in conflict again, and the repairs approved for it are dropped with it. */
+		rouvrir(faitId: string, par = 'visiteur', note = '') {
+			const fait = leFait(faitId);
+			if (fait.verite === null) throw new Error(`Fait ${faitId} : aucune valeur choisie à rouvrir`);
+			const duFait = (cle: string) => cle.startsWith(`${faitId}:`);
+			noter('reouverture', fait, fait.verite, par, note);
+			faits = faits.map((f) => (f.id === faitId ? { ...f, verite: null, tranche_par: null } : f));
+			approuve = {
+				pages: approuve.pages.filter((k) => !duFait(k)),
+				personnes: approuve.personnes.filter((id) => recus.find((r) => r.id === id)?.fait !== faitId)
+			};
+			redigees = Object.fromEntries(Object.entries(redigees).filter(([k]) => !duFait(k)));
+			selection = faitId;
+			onde = null;
 		},
 		approuverPage(faitId: string, sectionId: string) {
 			approuve = { ...approuve, pages: [...approuve.pages, clePage(faitId, sectionId)] };
@@ -267,6 +309,7 @@ export function creerSession(donnees: DonneesCerveau, ia?: IA) {
 			onde = null;
 			echange = null;
 			panne = null;
+			journal = [];
 		}
 	};
 }
