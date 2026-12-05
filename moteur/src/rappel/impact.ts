@@ -1,5 +1,5 @@
 import type { DonneesCerveau } from '../types.ts';
-import { lireRecu } from './provenance.ts';
+import { jourISO, lireRecu } from './provenance.ts';
 import { preparerClassement } from './temporel.ts';
 import type { Classement, Impact, IndexRecus, RecuTrace, Resolution } from './types.ts';
 
@@ -35,6 +35,7 @@ export function analyserImpact(
 			: { ...e, fait: resolution.fait, page: `Section inconnue (${e.section})`, sectionInconnue: true };
 	});
 	const classer = preparerClassement(resolution);
+	const effet = resolution.nature === 'changement' ? jourISO(resolution.effetLe) : null;
 	const justeLePlusRecent = new Map<string, RecuTrace>();
 	const recus = (index.parFait.get(resolution.fait) ?? []).map((recu) => {
 		const classement = fait && lireRecu(recu) && sections.has(recu.section) ? classer(recu) : 'invalide';
@@ -45,7 +46,10 @@ export function analyserImpact(
 				justeLePlusRecent.set(recu.destinataire, recu);
 			}
 		}
-		return { recu, classement, preuve: preuves[classement] };
+		const preuve = classement === 'juste' && effet && recu.date.slice(0, 10) < effet
+			? 'La valeur décidée a été communiquée avant l’entrée en vigueur de la règle.'
+			: preuves[classement];
+		return { recu, classement, preuve };
 	});
 	const compteurs: Impact['compteurs'] = {
 		errone: 0, perime: 0, exception: 0, incertain: 0, juste: 0, deja_corrige: 0, invalide: 0,

@@ -29,7 +29,6 @@ it.each([{ effetLe: null }, { effetLe: 'demain' }, { valeurPrecedente: null }])(
 it('classe les valeurs inconnues quand la règle applicable est établie', () => {
 	const classer = preparerClassement(resolution);
 	expect(classer({ ...recu, valeur_donnee: '17' })).toBe('errone');
-	expect(classer({ ...recu, valeur_donnee: '28' })).toBe('errone');
 	expect(classer({ ...recu, valeur_donnee: '28', date: '2026-12-05' })).toBe('juste');
 });
 
@@ -43,4 +42,8 @@ it('applique une correction rétroactive et préserve seulement les exceptions e
 	expect(classer({ ...recu, destinataire: 'autre' })).toBe('errone');
 	expect(classer({ ...recu, valeur_donnee: '28' })).toBe('juste');
 	expect(classer({ ...recu, date: '' })).toBe('invalide');
+});
+
+it('reconnaît la valeur décidée communiquée avant son entrée en vigueur', () => {
+	expect(preparerClassement(resolution)({ ...recu, valeur_donnee: '28' })).toBe('juste');
 });
