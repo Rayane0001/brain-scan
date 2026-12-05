@@ -1,7 +1,7 @@
 import { clePage, etat, etatFait, etatsNoeuds, repondre, trancher } from '@brainscan/moteur/moteur.ts';
 import { rechercher } from '@brainscan/moteur/recherche.ts';
 import {
-	analyserImpact, appliquer, contexteCorrection, creerRecu, indexerRecus, instantaneReponses, rendre, secours,
+	analyserImpact, appliquer, contexteCorrection, creerRecu, indexerRecus, instantaneReponses, peutRediger, rendre, secours,
 	validerProposition, verifierApresResolution, versTrace
 } from '@brainscan/moteur/rappel/index.ts';
 import type {
@@ -98,6 +98,7 @@ export function creerSession(donnees: DonneesCerveau) {
 	let onde = $state<Onde>(null);
 	let echange = $state.raw<Echange | null>(null);
 	let message = $state<string | null>(null);
+	let redactions = $state.raw<ReadonlySet<string>>(new Set());
 	let raisons = $state.raw<Record<string, string>>({});
 	let verifications = $state.raw<Record<string, ResultatVerification[]>>({});
 	const instantanes = new Map<string, InstantaneReponses>();
@@ -134,26 +135,45 @@ export function creerSession(donnees: DonneesCerveau) {
 		return true;
 	}
 
-	async function redigerIncident(incident: Incident) {
+	async function redigerIncident(
+		incident: Incident,
+		corrections = Object.values(incident.corrections).filter((c) => c.etat === 'a_rediger')
+	) {
 		const courante = generation;
 		const encoreActif = () => generation === courante && registre.incidents[incident.id]?.statut === 'ouvert';
-		const aRediger = Object.values(incident.corrections).filter((c) => c.etat === 'a_rediger');
+		const aRediger = corrections.filter((c) => !redactions.has(c.id) && peutRediger(incident, c));
+		redactions = new Set([...redactions, ...aRediger.map((c) => c.id)]);
 		await Promise.all([...new Set(aRediger.map((c) => c.cible.type))].map(async (type) => {
+			const groupe = aRediger.filter((c) => c.cible.type === type);
 			try {
 				const brouillon = await rediger(incident, type, donnees);
 				if (!encoreActif()) return;
-				for (const c of aRediger) {
-					if (c.cible.type !== type || registre.incidents[incident.id].corrections[c.id].etat !== 'a_rediger') continue;
-					if (agir({ type: 'proposer', id: c.id, proposition: brouillon.proposition, validation: { ok: true } }) && brouillon.raison) {
-						raisons = { ...raisons, [c.id]: brouillon.raison };
+				for (const c of groupe) {
+					if (registre.incidents[incident.id].corrections[c.id] !== c) continue;
+					if (agir({ type: 'proposer', id: c.id, proposition: brouillon.proposition, validation: { ok: true } })) {
+						const nouvellesRaisons = { ...raisons };
+						if (brouillon.raison) nouvellesRaisons[c.id] = brouillon.raison;
+						else delete nouvellesRaisons[c.id];
+						raisons = nouvellesRaisons;
 					}
 				}
 			} catch (erreur) {
 				if (encoreActif()) message = messageErreur(erreur);
+			} finally {
+				if (generation === courante) {
+					const restantes = new Set(redactions);
+					for (const c of groupe) restantes.delete(c.id);
+					redactions = restantes;
+				}
 			}
 		}));
 	}
 
+	function incidentPourRedaction(c: Correction): Incident | undefined {
+		const incident = registre.incidents[c.incident];
+		return incident?.statut === 'ouvert' && incident.corrections[c.id] === c && peutRediger(incident, c)
+			? incident : undefined;
+	}
 	const versionDe = (c: Correction) => ({ id: c.id, version: c.version, incident: c.incident });
 
 	return {
@@ -168,6 +188,7 @@ export function creerSession(donnees: DonneesCerveau) {
 		get echange() { return echange; },
 		get message() { return message; },
 		get raisons() { return raisons; },
+		get redactions() { return redactions; },
 		get faitChoisi() { return faitChoisi; },
 		get incidentChoisi() { return incidentChoisi; },
 		get resultatsVerification() { return incidentChoisi ? verifications[incidentChoisi.id] ?? [] : []; },
@@ -219,6 +240,11 @@ export function creerSession(donnees: DonneesCerveau) {
 		approuverTout(i: Incident) { agir({ type: 'approuverTout', incident: i.id, version: i.version }); },
 		rejeter(id: string, motif: string) { agir({ type: 'rejeter', id, motif }); },
 		revue(id: string) { agir({ type: 'revue', id }); },
+		peutRediger(c: Correction) { return !!incidentPourRedaction(c); },
+		reprendreRedaction(c: Correction) {
+			const incident = incidentPourRedaction(c);
+			if (incident) void redigerIncident(incident, [c]);
+		},
 		envoyer(id: string) { agir({ type: 'envoyer', id }); },
 		envoyerTout(i: Incident) {
 			const corrections = Object.values(registre.incidents[i.id]?.corrections ?? {});
@@ -261,6 +287,7 @@ export function creerSession(donnees: DonneesCerveau) {
 			faits = donnees.faits.slice();
 			recus = recusInitiaux();
 			registre = registreVide();
+			redactions = new Set();
 			raisons = {};
 			verifications = {};
 			selection = null;

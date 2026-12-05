@@ -86,7 +86,7 @@ function ouvrir(registre: RegistreRappel, action: Extract<ActionRappel, { type: 
 	return { registre: mettreAJour(registre, incident, t, 'ouvrir') };
 }
 
-function peutRediger(incident: Incident, correction: Correction): boolean {
+export function peutRediger(incident: Incident, correction: Correction): boolean {
 	if (correction.etat === 'a_rediger') return true;
 	if (correction.etat !== 'revue_manuelle') return false;
 	const cible = correction.cible;

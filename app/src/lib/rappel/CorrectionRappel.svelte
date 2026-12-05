@@ -34,6 +34,11 @@
 		{#if correction.etat === 'approuvee' && !estPage}
 			<button onclick={() => session.envoyer(correction.id)}>Envoyer (simulé)</button>
 		{/if}
+		{#if correction.etat === 'revue_manuelle' && session.peutRediger(correction)}
+			<button disabled={session.redactions.has(correction.id)} onclick={() => session.reprendreRedaction(correction)}>
+				{session.redactions.has(correction.id) ? 'Rédaction en cours' : 'Rédiger à nouveau'}
+			</button>
+		{/if}
 		{#if correction.etat !== 'revue_manuelle'}
 			<button class="secondaire" onclick={() => session.revue(correction.id)}>Revue manuelle</button>
 		{/if}

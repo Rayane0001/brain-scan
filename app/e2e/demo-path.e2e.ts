@@ -148,3 +148,22 @@ test('les reçus incertains cessent de bloquer après une décision de revue', a
 	await expect(page.getByText('Rappel clos')).toBeVisible();
 	await expect(page.getByRole('button', { name: /Jours de télétravail par semaine \(accordé\)/ })).toBeVisible();
 });
+
+test('une correction éligible peut être rédigée à nouveau après revue', async ({ page }) => {
+	const brouillons: string[] = [];
+	page.on('request', (r) => {
+		if (r.method() === 'POST' && r.url().endsWith('/api/v1/rappel/correction')) brouillons.push(r.postDataJSON().cible);
+	});
+	await page.goto('/');
+	await page.waitForLoadState('networkidle');
+	await page.getByRole('button', { name: /Jours de télétravail par semaine/ }).click();
+	await page.getByRole('button', { name: 'Trancher : 3 jours' }).click();
+	await expect(page.getByText('Texte de secours', { exact: true })).toHaveCount(2);
+	const cible = page.getByTestId('correction-destinataire').first();
+	await cible.getByRole('button', { name: 'Revue manuelle' }).click();
+	await cible.getByRole('button', { name: 'Rédiger à nouveau' }).click();
+	await expect(cible).toContainText('À approuver');
+	expect(brouillons.sort()).toEqual(['page', 'personne', 'personne']);
+	await cible.getByRole('button', { name: 'Approuver', exact: true }).click();
+	await expect(cible.getByRole('button', { name: 'Envoyer (simulé)' })).toBeVisible();
+});
