@@ -13,7 +13,7 @@ const TAILLE_MAX = 512 * 1024;
 const RECUS_MAX = 2000;
 const CLES = ['fait', 'valeur', 'nature', 'effetLe', 'valeurPrecedente', 'version', 'recus', 'sortieInjectee'] as const;
 const sansCache = { headers: { 'cache-control': 'no-store' } };
-const cache = creerCache<ResultatAnalyse>({ max: 200, dureeMs: 30 * 60_000 });
+const cache = creerCache<ResultatAnalyse & { fournisseur: { nom: string; modele: string } | null }>({ max: 200, dureeMs: 30 * 60_000 });
 
 // Grouped incident report. The client sends the decision and its session receipts; the server recomputes the
 // impact from the published brain, so counts and refs come from the engine, never from the request.
@@ -47,6 +47,8 @@ export const POST: RequestHandler = async (event) => {
 	if (enCache) return json({ ...enCache, cache: true }, sansCache);
 
 	const resultat = await analyser(contexte, { ia: choisi, injection, delaiMs: choisi?.delaiMs ?? 10_000 });
-	if (cle && resultat.mode === 'ia') cache.ecrire(cle, resultat);
-	return json({ ...resultat, cache: false }, sansCache);
+	// Provider and model name only: never headers, keys or URLs with credentials.
+	const sortie = { ...resultat, fournisseur: choisi && { nom: choisi.nom, modele: choisi.modele } };
+	if (cle && resultat.mode === 'ia') cache.ecrire(cle, sortie);
+	return json({ ...sortie, cache: false }, sansCache);
 };
