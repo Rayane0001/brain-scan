@@ -62,7 +62,24 @@ describe('avantApres', () => {
 		expect(a.incertains).toBe(c.incertain + c.invalide);
 		expect(a.unite).toBe('jours');
 		expect(a.personnes.faites).toBe(0);
+		expect(a.personnes.total).toBe(a.aCorriger.destinataires);
 		expect(a.pages.total).toBe(incident.impact.pages.length);
+	});
+
+	it('counts only unique, in-scope recipients in the notification denominator', () => {
+		const { incident, source } = prospectif;
+		const cible = incident.impact.destinataires[0];
+		const correction = Object.values(incident.corrections).find((c) => c.cible.type === 'personne' && c.cible.destinataire === cible)!;
+		const avecDoublonEtHorsScope = {
+			...incident,
+			corrections: {
+				...incident.corrections,
+				duplicate: { ...correction, id: 'duplicate', etat: 'envoyee_simulee' as const },
+				outside: { ...correction, id: 'outside', cible: { type: 'personne' as const, destinataire: 'hors-impact', recus: [] }, etat: 'envoyee_simulee' as const }
+			}
+		};
+		const a = avantApres(avecDoublonEtHorsScope, source.donnees);
+		expect(a.personnes).toEqual({ total: incident.impact.destinataires.length, faites: 1 });
 	});
 });
 
@@ -105,6 +122,26 @@ describe('graphe et analyses', () => {
 		for (const n of g.noeuds) expect(preuveNoeud(n, incident, source.donnees).lignes.length).toBeGreaterThan(0);
 		const section = g.noeuds.find((n) => n.genre === 'section')!;
 		expect(preuveNoeud(section, incident, source.donnees).citations.length).toBeGreaterThan(0);
+	});
+
+	it('réordonne les colonnes pour éviter les croisements simples et garde la place des libellés', () => {
+		const g = {
+			noeuds: [
+				{ id: 'assistant:a', genre: 'assistant' as const, libelle: 'Assistant A' },
+				{ id: 'assistant:b', genre: 'assistant' as const, libelle: 'Assistant B' },
+				{ id: 'groupe:b', genre: 'groupe_recus' as const, libelle: 'Group B' },
+				{ id: 'groupe:a', genre: 'groupe_recus' as const, libelle: 'Group A label longer than before' }
+			],
+			liens: [
+				{ source: 'assistant:a', cible: 'groupe:b', nature: 'provenance_verifiee' as const },
+				{ source: 'assistant:b', cible: 'groupe:a', nature: 'provenance_verifiee' as const }
+			]
+		};
+		const v = disposer(g);
+		const y = new Map(v.noeuds.map((n) => [n.id, n.y]));
+		expect(((y.get('assistant:a') as number) - (y.get('assistant:b') as number)) *
+			((y.get('groupe:b') as number) - (y.get('groupe:a') as number))).toBeGreaterThan(0);
+		expect(v.noeuds.every((n) => n.x + 14 + Math.min(n.libelle.length, 26) * 7 <= v.largeur)).toBe(true);
 	});
 
 	it('analyse par verdict, source, assistant, fait, mois et statut avec les totaux du moteur', () => {

@@ -19,15 +19,56 @@ export type Disposition = { largeur: number; hauteur: number; noeuds: NoeudPlace
 const LIGNE = 40;
 const MARGE = 34;
 
-export function disposer(g: GrapheImpact, largeur = 1100): Disposition {
+export function disposer(g: GrapheImpact, largeur = 1320): Disposition {
 	const utilisees = [...new Set(g.noeuds.map((n) => COLONNES[n.genre]))].sort((a, b) => a - b);
-	const parColonne = utilisees.map((c) => g.noeuds.filter((n) => COLONNES[n.genre] === c));
-	const hauteur = Math.max(1, ...parColonne.map((c) => c.length)) * LIGNE + 2 * MARGE;
-	// Labels sit right of their dot: the last column needs room for them.
-	const pas = utilisees.length > 1 ? (largeur - 40 - 190) / (utilisees.length - 1) : 0;
-	const xs = utilisees.map((_, i) => (utilisees.length > 1 ? 40 + i * pas : largeur / 2));
+	const parColonne = new Map(utilisees.map((rang) => [
+		rang,
+		g.noeuds.filter((n) => COLONNES[n.genre] === rang).map((n) => n.id)
+	]));
+	const parId = new Map(g.noeuds.map((n) => [n.id, n]));
+	const versSuivants = new Map(g.noeuds.map((n) => [n.id, new Set<string>()]));
+	const depuisPrecedents = new Map(g.noeuds.map((n) => [n.id, new Set<string>()]));
+	for (const l of g.liens) {
+		const a = parId.get(l.source);
+		const b = parId.get(l.cible);
+		if (!a || !b) continue;
+		const rangA = COLONNES[a.genre];
+		const rangB = COLONNES[b.genre];
+		if (rangB === rangA + 1) {
+			versSuivants.get(a.id)?.add(b.id);
+			depuisPrecedents.get(b.id)?.add(a.id);
+		} else if (rangA === rangB + 1) {
+			versSuivants.get(b.id)?.add(a.id);
+			depuisPrecedents.get(a.id)?.add(b.id);
+		}
+	}
+
+	const positions = () => new Map([...parColonne.values()].flatMap((ids) => ids.map((id, i) => [id, i] as const)));
+	const ordonner = (rang: number, voisins: Map<string, Set<string>>) => {
+		const ids = parColonne.get(rang);
+		if (!ids) return;
+		const ordreActuel = new Map(ids.map((id, i) => [id, i]));
+		const place = positions();
+		ids.sort((a, b) => {
+			const moyenne = (id: string) => {
+				const proches = [...(voisins.get(id) ?? [])].map((x) => place.get(x)).filter((x): x is number => x !== undefined);
+				return proches.length ? proches.reduce((s, x) => s + x, 0) / proches.length : ordreActuel.get(id) ?? 0;
+			};
+			return moyenne(a) - moyenne(b) || (ordreActuel.get(a) ?? 0) - (ordreActuel.get(b) ?? 0);
+		});
+	};
+	for (let passe = 0; passe < 4; passe++) {
+		for (let i = 1; i < utilisees.length; i++) ordonner(utilisees[i], depuisPrecedents);
+		for (let i = utilisees.length - 2; i >= 0; i--) ordonner(utilisees[i], versSuivants);
+	}
+
+	const colonnes = utilisees.map((rang) => (parColonne.get(rang) ?? []).map((id) => parId.get(id) as NoeudImpact));
+	const largeurEtiquette = 240;
+	const hauteur = Math.max(1, ...colonnes.map((c) => c.length)) * LIGNE + 2 * MARGE;
+	const pas = utilisees.length > 1 ? (largeur - 2 * MARGE - largeurEtiquette) / (utilisees.length - 1) : 0;
+	const xs = utilisees.map((_, i) => (utilisees.length > 1 ? MARGE + i * pas : largeur / 2));
 	const places = new Map<string, NoeudPlace>();
-	parColonne.forEach((noeuds, i) => {
+	colonnes.forEach((noeuds, i) => {
 		// Each column is centred vertically, so a short column does not hug the top edge.
 		const haut = (hauteur - noeuds.length * LIGNE) / 2 + LIGNE / 2;
 		noeuds.forEach((n, j) => places.set(n.id, { ...n, x: xs[i], y: haut + j * LIGNE }));
