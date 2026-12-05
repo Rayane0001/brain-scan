@@ -11,7 +11,20 @@ export type ResultatRedaction = {
 	latenceMs: number;
 	erreur: null | { type: TypeErreurIA; message: string };
 	contexte: ContexteCorrection;
+	/** What was actually attempted: tells a rejected injected output apart from a rejected live one. */
+	tentative: 'fournisseur' | 'injectee' | 'aucune';
+	/** The draft that failed (non-JSON text lands in `corps`), for display only: never the correction sent. */
+	brouillonRejete: { objet?: string; corps?: string } | null;
 };
+
+const TRONQUE = 1200;
+const texte = (v: unknown) => (typeof v === 'string' ? v.slice(0, TRONQUE) : undefined);
+function brouillon(brut: unknown): ResultatRedaction['brouillonRejete'] {
+	if (typeof brut === 'string') return { corps: texte(brut) };
+	if (!brut || typeof brut !== 'object') return {};
+	const { objet, corps } = brut as Record<string, unknown>;
+	return { ...(texte(objet) !== undefined && { objet: texte(objet) }), ...(texte(corps) !== undefined && { corps: texte(corps) }) };
+}
 
 export const CONSIGNE = `Tu rédiges un court message de correction en français, sobre et poli.
 Réponds uniquement par un objet JSON : {"objet": "...", "corps": "..."}.
@@ -41,21 +54,32 @@ export async function rediger(
 	}
 ): Promise<ResultatRedaction> {
 	const debut = performance.now();
-	const fin = (mode: ResultatRedaction['mode'], proposition: ReturnType<typeof rendre>, erreur: ResultatRedaction['erreur']) =>
-		({ mode, proposition, validation: { ok: true, raisons: [] }, latenceMs: Math.round(performance.now() - debut), erreur, contexte });
+	let tentative: ResultatRedaction['tentative'] = 'aucune';
+	let rejete: { brut: unknown } | null = null;
+	const fin = (mode: ResultatRedaction['mode'], proposition: ReturnType<typeof rendre>, erreur: ResultatRedaction['erreur']): ResultatRedaction => ({
+		mode, proposition, validation: { ok: true, raisons: [] }, latenceMs: Math.round(performance.now() - debut), erreur, contexte,
+		tentative, brouillonRejete: rejete && brouillon(rejete.brut)
+	});
 
 	try {
 		const { injection, ia } = options;
 		let brut: unknown;
-		if (injection) brut = injection.sortie;
-		else {
+		if (injection) {
+			tentative = 'injectee';
+			brut = injection.sortie;
+		} else {
 			if (!ia) throw new ErreurIA('non_configure', 'Aucun fournisseur IA configuré : modèle déterministe utilisé.');
 			const autorise = ia.limiteur.autoriser(ia.client);
 			if (!autorise.ok) throw new ErreurIA('limite', autorise.raison);
-			brut = lireJSON(await ia.fournisseur.completer({ systeme: CONSIGNE, donnees: JSON.stringify(contexte) }));
+			tentative = 'fournisseur';
+			const reponse = await ia.fournisseur.completer({ systeme: CONSIGNE, donnees: JSON.stringify(contexte) });
+			rejete = { brut: reponse };
+			brut = lireJSON(reponse);
 		}
+		rejete = { brut };
 		const verdict = validerProposition(brut, contexte, valeursInterdites);
 		if (!verdict.ok) throw new ErreurIA('rejet_validation', verdict.raisons.join(' '));
+		rejete = null;
 		return fin(injection ? 'injecte' : 'ia', rendre(verdict.proposition, contexte), null);
 	} catch (e) {
 		if (!(e instanceof ErreurIA)) throw e;
