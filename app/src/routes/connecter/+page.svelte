@@ -80,15 +80,18 @@
 		<pre tabindex="0" aria-label="Réponse">{resultat}</pre>
 	{/if}
 
-	<h2>Les deux adresses de cette vue</h2>
+	<h2>Les trois adresses de cette vue</h2>
 	<dl>
 		<dt><code>GET {racine}/rechercher?q=…</code></dt>
 		<dd>Une question en clair. Rend le fait trouvé, sa valeur et sa source, ou le refus.</dd>
 		<dt><code>GET {racine}/faits/&lt;identifiant&gt;</code></dt>
 		<dd>Un fait précis, par son identifiant.</dd>
+		<dt><code>MCP {page.url.origin}/mcp/{vue.id}</code></dt>
+		<dd>Pour un agent compatible MCP : il reçoit les outils <code>rechercher</code> et <code>lire_fait</code>, avec les mêmes refus.</dd>
 	</dl>
 	<p class="trace">
-		Lecture seule, sans compte. Un appel extérieur ne laisse pas encore de reçu : seul l'assistant intégré en garde un.
+		Lecture seule. Les vues de démonstration sont publiques ; une vue privée demande le jeton d'accès
+		(<code>Authorization: Bearer …</code>). Un appel extérieur ne laisse pas encore de reçu : seul l'assistant intégré en garde un.
 	</p>
 </main>
 
