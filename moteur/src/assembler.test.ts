@@ -40,3 +40,16 @@ describe('the real GitLab brain', () => {
 		expect(cerveau(42)).toBeUndefined();
 	});
 });
+
+describe("the hackathon's own documents", () => {
+	const vca = cerveau('vca')!;
+	it('quotes every statement word for word from the official pages', () => {
+		const sections = new Map(vca.sections.map((s) => [s.id, s]));
+		expect(vca.faits.flatMap((f) => f.enonces.filter((e) => !verifier(e, sections.get(e.section)!)))).toEqual([]);
+	});
+	it('finds the three real contradictions, and the demo starts on where to submit the project', () => {
+		expect(conflits(vca.faits).map((f) => f.id)).toEqual(['F-vca-depot', 'F-vca-duel', 'F-vca-repechage']);
+		expect(vca.faits[0].enonces[0].valeur).toBe("page d'équipe");
+		expect(rechercher('Où déposer le projet avant la clôture ?', vca).faits[0]).toBe('F-vca-depot');
+	});
+});

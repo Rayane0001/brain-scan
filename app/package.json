@@ -23,7 +23,6 @@
 		"extraire": "node --env-file-if-exists=.dev.vars scripts/extraire.ts"
 	},
 	"dependencies": {
-		"@anthropic-ai/sdk": "^1.17.0",
 		"@brainscan/cerveau": "*",
 		"@brainscan/moteur": "*",
 		"@fontsource/jetbrains-mono": "^5.3.0",

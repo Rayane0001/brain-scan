@@ -1,7 +1,7 @@
 <script lang="ts">
 	import Cerveau from '@brainscan/cerveau/Cerveau3D.svelte';
 	import Forme from '@brainscan/cerveau/Forme.svelte';
-	import { donnees } from '@brainscan/moteur/donnees.ts';
+	import { corpus, donnees } from '@brainscan/moteur/donnees.ts';
 	import { conflits, repondre, trancher } from '@brainscan/moteur/moteur.ts';
 	import { jour, messageRappel } from '#lib/assistant/reparation.ts';
 	import { parcours } from '#lib/panneau/parcours.svelte.ts';
@@ -44,6 +44,10 @@
 			<p class="preuve">
 				En direct sur Nordia, une entreprise fictive : {donnees.sections.length} pages, {conflits(donnees.faits).length}
 				contradictions.
+			</p>
+			<p class="preuve">
+				Et sur du réel :
+				<a href="/scan?corpus=vca&demo">les documents officiels de ce hackathon</a>, {conflits(corpus.vca.faits).length} contradictions.
 			</p>
 			<figure class="echelle">
 				<div class="barre" aria-hidden="true"></div>

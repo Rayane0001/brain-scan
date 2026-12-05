@@ -282,16 +282,33 @@ test('the pitch deck runs from the keyboard and replays the journey on the brain
 	await page.goto('/pitch');
 	await page.waitForLoadState('networkidle');
 	await expect(page.getByRole('heading', { level: 1 })).toHaveText('Votre entreprise se contredit.');
-	const fait = page.getByRole('button', { name: /Plafond repas en déplacement/ });
+	// The deck plays on the hackathon's own documents: the fact is where to submit the project.
+	const fait = page.getByRole('button', { name: /Où déposer le projet avant la clôture/ });
 
+	// A key pressed before the page listens is lost: replay from the first slide until the deck answers.
+	await expect(async () => {
+		await page.keyboard.press('Home');
+		await page.keyboard.press('ArrowRight');
+		await expect(page.getByText('2 / 11')).toBeVisible({ timeout: 1000 });
+	}).toPass();
 	await page.keyboard.press('ArrowRight');
-	await expect(page.getByText('2 / 7')).toBeVisible();
+	await expect(page.getByRole('heading', { level: 2 })).toHaveText('5 pages, 2 réponses.');
 	await expect(fait).toContainText('en conflit');
 
 	await page.keyboard.press('End');
-	await expect(page.getByText('7 / 7')).toBeVisible();
+	await expect(page.getByText('11 / 11')).toBeVisible();
 	await expect(fait).toContainText('accordé');
 	await page.getByRole('link', { name: 'Lancer la démo' }).click();
-	await expect(page).toHaveURL('/scan?demo');
+	await expect(page).toHaveURL('/scan?corpus=vca&demo');
 	expect(errors).toEqual([]);
+});
+
+test('the pitch deck still plays on the fictive company, as a fallback', async ({ page }) => {
+	await page.goto('/pitch?corpus=nordia');
+	await page.waitForLoadState('networkidle');
+	await expect(async () => {
+		await page.keyboard.press('End');
+		await expect(page.getByRole('button', { name: /Plafond repas en déplacement/ })).toContainText('accordé', { timeout: 2000 });
+	}).toPass();
+	await expect(page.getByRole('link', { name: 'Lancer la démo' })).toHaveAttribute('href', '/scan?demo');
 });
