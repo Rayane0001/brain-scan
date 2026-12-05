@@ -1,0 +1,329 @@
+<script lang="ts">
+	import type { EtatNoeud, PropsCerveau } from '@brainscan/moteur/types.ts';
+	import Forme from './Forme.svelte';
+	import Legende from './Legende.svelte';
+	import type { Scene } from './scene.ts';
+
+	// 3D brain, same props as the flat one. three.js loads in the browser only; every node is also
+	// a real button laid over its neuron, so the mouse, the keyboard and the tests use the same thing.
+	let { noeuds, liens, etats, selection, chemin, onde, onselect, onlien }: PropsCerveau = $props();
+
+	let toile: HTMLCanvasElement;
+	const boutons = $state<HTMLElement[]>([]);
+	let scene = $state.raw<Scene | null>(null);
+	let erreur = $state('');
+	let liste = $state(false);
+	let leger = $state(false);
+	let silhouette = $state(false);
+	let trouves = $state<number | null>(null);
+	// Link mode: pick a first node, then a second; the page decides what the link becomes (`onlien`).
+	let relier = $state(false);
+	let premier = $state<string | null>(null);
+
+	const nomEtat: Record<EtatNoeud, string> = { neutre: '', accorde: 'accordé', conflit: 'en conflit', desynchronise: 'à réparer' };
+	const libelle = (id: string) => noeuds.find((n) => n.id === id)?.libelle ?? id;
+
+	function choisir(id: string) {
+		if (!relier || !onlien) return onselect(id);
+		if (premier === null) premier = id;
+		else if (premier === id) premier = null;
+		else {
+			onlien(premier, id);
+			premier = null;
+			relier = false;
+		}
+	}
+	function basculerRelier() {
+		relier = !relier;
+		premier = null;
+	}
+
+	$effect(() => {
+		let fini = false;
+		let s: Scene | undefined;
+		import('./scene.ts')
+			.then(({ creerScene }) => {
+				if (fini) return;
+				s = creerScene(toile, {
+					reduit: matchMedia('(prefers-reduced-motion: reduce)').matches,
+					petit: matchMedia('(max-width: 760px)').matches,
+					oncompte: (n) => (trouves = n),
+					onlent: () => (leger = true)
+				});
+				scene = s;
+			})
+			.catch((e: unknown) => {
+				// No WebGL (old GPU, blocked driver): say so and fall back to the list, never a blank square.
+				console.error(e);
+				erreur = `La 3D ne démarre pas sur cet appareil (${e instanceof Error ? e.message : e}). Vue en liste.`;
+				liste = true;
+			});
+		return () => {
+			fini = true;
+			s?.detruire();
+		};
+	});
+	$effect(() => scene?.donnees(noeuds, liens, boutons));
+	$effect(() => scene?.selection(selection));
+	$effect(() => scene?.etats(etats, onde));
+	$effect(() => scene?.chemin([...chemin]));
+	$effect(() => scene?.leger(leger));
+	$effect(() => scene?.silhouette(silhouette));
+</script>
+
+<svelte:window onkeydown={(e) => relier && e.key === 'Escape' && basculerRelier()} />
+
+<div class="cerveau" class:pret={scene !== null} class:liste class:relier data-onde={onde}>
+	<canvas bind:this={toile} aria-hidden="true"></canvas>
+
+	<div class="calque" role="group" aria-label="Cerveau de l'entreprise">
+		{#each noeuds as n, i (n.id)}
+			{@const etat = etats[n.id] ?? 'neutre'}
+			<!-- The rotation holds while a neuron is pointed at or focused, so its label never slides away. -->
+			<button
+				bind:this={boutons[i]}
+				class="noeud {etat}"
+				class:fait={n.type === 'fait'}
+				class:choisi={selection === n.id}
+				class:premier={premier === n.id}
+				aria-pressed={relier ? premier === n.id : selection === n.id}
+				onclick={() => choisir(n.id)}
+				onpointerenter={() => scene?.tenir(true)}
+				onpointerleave={() => scene?.tenir(false)}
+				onfocus={() => scene?.tenir(true)}
+				onblur={() => scene?.tenir(false)}
+			>
+				<span class="etiquette"
+					><Forme {etat} />{n.libelle}{#if etat !== 'neutre'}<em>&nbsp;· {nomEtat[etat]}</em>{/if}</span
+				>
+			</button>
+		{/each}
+	</div>
+
+	<p class="consigne" aria-live="polite">
+		{#if relier}
+			{premier === null ? 'Relier : choisissez le premier nœud' : `Relier « ${libelle(premier)} » à…`}
+			<span>Échap pour annuler</span>
+		{:else if trouves !== null}
+			Scan · <strong>{trouves}</strong> {trouves > 1 ? 'faits' : 'fait'} en conflit
+		{/if}
+	</p>
+	{#if erreur}<p class="erreur" role="alert">{erreur}</p>{/if}
+
+	<div class="outils">
+		{#if onlien}
+			<button aria-pressed={relier} onclick={basculerRelier} title="Créer une relation entre deux nœuds">Relier</button>
+		{/if}
+		<button aria-pressed={silhouette} onclick={() => (silhouette = !silhouette)} disabled={!scene} title="Afficher le contour du cerveau">Silhouette</button>
+		<button aria-pressed={liste} onclick={() => (liste = !liste)} disabled={!!erreur} title="Tous les nœuds en liste, au clavier">Liste</button>
+		<button
+			aria-pressed={leger}
+			onclick={() => (leger = !leger)}
+			disabled={!scene}
+			title="Sans halo, pour les machines lentes (activé tout seul si le cerveau tourne sous 30 images/s)">Léger</button
+		>
+	</div>
+
+	<Legende />
+</div>
+
+<style>
+	.cerveau {
+		position: relative;
+		width: 100%;
+		height: 100%;
+		min-height: 18rem;
+		overflow: hidden;
+		background: var(--fond);
+		font-family: var(--police-texte);
+	}
+	canvas {
+		position: absolute;
+		inset: 0;
+		width: 100%;
+		height: 100%;
+		touch-action: none;
+	}
+	.calque {
+		position: absolute;
+		inset: 0;
+		pointer-events: none;
+		visibility: hidden;
+	}
+	.pret .calque,
+	.liste .calque {
+		visibility: visible;
+	}
+	.relier .noeud {
+		cursor: crosshair;
+	}
+
+	/* A transparent hit target over each neuron; the shader draws the neuron itself. */
+	.noeud {
+		position: absolute;
+		left: 0;
+		top: 0;
+		width: 1.75rem;
+		height: 1.75rem;
+		translate: -50% -50%;
+		padding: 0;
+		border: 0;
+		border-radius: 50%;
+		background: none;
+		color: var(--creme);
+		cursor: pointer;
+		pointer-events: auto;
+	}
+	.noeud:focus-visible,
+	.premier {
+		outline: 2px solid var(--creme);
+		outline-offset: 2px;
+	}
+	.premier {
+		outline-style: dashed;
+	}
+	.etiquette {
+		position: absolute;
+		left: calc(100% + 0.4rem);
+		top: 50%;
+		translate: 0 -50%;
+		display: block;
+		width: max-content;
+		max-width: min(21rem, 44vw);
+		padding: 0.25rem 0.5rem;
+		border: 1px solid var(--surface-2);
+		background: color-mix(in srgb, var(--fond) 88%, transparent);
+		font: 400 0.78rem/1.25 var(--police-texte);
+		text-align: left;
+		opacity: 0;
+		transition: opacity 0.15s ease-out;
+		pointer-events: none;
+	}
+	.gauche .etiquette {
+		left: auto;
+		right: calc(100% + 0.4rem);
+	}
+	.etiquette :global(.forme) {
+		margin-right: 0.4rem;
+	}
+	.etiquette em {
+		font-style: normal;
+		color: color-mix(in srgb, var(--creme) 70%, var(--fond));
+	}
+	.noeud:hover .etiquette,
+	.noeud:focus-visible .etiquette,
+	.choisi .etiquette,
+	.premier .etiquette {
+		opacity: 1;
+	}
+
+	/* List view: the same buttons, stacked and readable, for keyboards and machines without WebGL. */
+	.liste .calque {
+		inset: 0 auto 0 0;
+		width: min(24rem, 100%);
+		overflow-y: auto;
+		padding: 3rem 0.6rem 4rem;
+		background: color-mix(in srgb, var(--fond) 94%, transparent);
+		pointer-events: auto;
+	}
+	.liste .noeud {
+		position: static;
+		display: block;
+		width: 100%;
+		height: auto;
+		translate: none;
+		transform: none !important;
+		visibility: visible !important;
+		border-radius: 0;
+	}
+	.liste .etiquette {
+		position: static;
+		translate: none;
+		width: auto;
+		max-width: none;
+		margin: 0.15rem 0;
+		border-color: transparent;
+		opacity: 1;
+	}
+	.liste .fait .etiquette {
+		font-weight: 600;
+	}
+	.liste .noeud:hover .etiquette,
+	.liste .choisi .etiquette {
+		border-color: var(--surface-2);
+		background: var(--surface);
+	}
+
+	.outils {
+		position: absolute;
+		top: 0.6rem;
+		right: 0.6rem;
+		display: flex;
+		gap: 0.3rem;
+	}
+	.outils button {
+		min-height: 2rem;
+		padding: 0.3rem 0.65rem;
+		border: 1px solid var(--surface-2);
+		background: var(--surface);
+		color: var(--creme);
+		font: 600 0.72rem var(--police-texte);
+		letter-spacing: 0.06em;
+		text-transform: uppercase;
+		cursor: pointer;
+	}
+	.outils button:hover:not(:disabled) {
+		border-color: color-mix(in srgb, var(--jaune) 50%, var(--surface-2));
+	}
+	.outils button[aria-pressed='true'] {
+		border-color: var(--jaune);
+		color: var(--jaune);
+	}
+	.outils button:disabled {
+		opacity: 0.4;
+		cursor: default;
+	}
+
+	/* One line at the top centre: the scan count, or what link mode expects next. */
+	.consigne {
+		position: absolute;
+		top: 0.6rem;
+		left: 50%;
+		translate: -50% 0;
+		margin: 0;
+		font: 600 0.8rem var(--police-texte);
+		letter-spacing: 0.06em;
+		text-transform: uppercase;
+		text-align: center;
+		white-space: nowrap;
+		pointer-events: none;
+	}
+	.consigne span {
+		display: block;
+		font-weight: 400;
+		font-size: 0.68rem;
+		text-transform: none;
+		letter-spacing: 0;
+		opacity: 0.7;
+	}
+	.consigne strong {
+		color: var(--rouge);
+		font: 800 1.5rem var(--police-titre);
+	}
+	.erreur {
+		position: absolute;
+		inset: auto 0.8rem 3rem;
+		margin: 0;
+		padding: 0.5rem 0.7rem;
+		border: 1px solid var(--rouge);
+		background: var(--surface);
+	}
+
+	@media (max-width: 760px) {
+		.consigne {
+			top: 3rem;
+			white-space: normal;
+			width: calc(100% - 1.6rem);
+		}
+	}
+</style>
