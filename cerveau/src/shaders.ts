@@ -4,7 +4,7 @@ export const nuageVS = /* glsl */ `
 attribute vec3 aDepart;
 attribute float aTeinte, aGraine;
 uniform float uTemps, uEchelle, uApparition, uScanY, uScan, uRepR, uRep;
-uniform vec3 uRepO, uCoeur, uBord, uOr;
+uniform vec3 uRepO, uCoeur, uBord, uOr, uFaisceau;
 varying vec3 vC;
 varying float vA;
 void main() {
@@ -15,7 +15,7 @@ void main() {
 	float scan = uScan * exp(-pow((position.y - uScanY) / 4.0, 2.0));
 	float rep = uRep * exp(-pow((distance(position, uRepO) - uRepR) / 7.0, 2.0));
 	vec3 c = mix(uCoeur, uBord, aTeinte);
-	c = mix(c, vec3(1.0, 0.97, 0.9), scan);
+	c = mix(c, uFaisceau, scan);
 	c = mix(c, uOr, rep);
 	vC = c;
 	vA = (0.2 + 0.08 * sin(uTemps * 1.3 + aGraine * 40.0)) * k + scan * 0.3 + rep * 0.25;
@@ -53,9 +53,10 @@ void main() {
 	gl_Position = projectionMatrix * mv;
 }`;
 
-// Shapes (read in black and white): 0 disc, 2 hollow diamond, 3 disc + rippling ring; selection adds cream corner brackets.
+// Shapes (read in black and white): 0 disc, 2 hollow diamond, 3 disc + rippling ring; selection adds ink-coloured corner brackets.
 export const noeudFS = /* glsl */ `
 uniform float uTemps, uVisible, uCalme;
+uniform vec3 uChoix;
 varying vec3 vCouleur;
 varying float vForme, vFlash, vChoisi, vPhase;
 void main() {
@@ -75,8 +76,8 @@ void main() {
 	if (vFlash >= 0.0) a += (1.0 - vFlash) * smoothstep(0.07, 0.0, abs(d - (0.3 + 0.65 * vFlash))) * 0.8;
 	vec2 q = abs(p);
 	float coin = step(0.84, max(q.x, q.y)) * step(max(q.x, q.y), 0.9) * step(0.55, min(q.x, q.y)) * 0.7;
-	// The core keeps its state colour; the selection is the cream brackets around it.
-	vec3 c = (vCouleur * a * 1.4 + vec3(0.91, 0.89, 0.82) * vChoisi * coin) * uVisible;
+	// The core keeps its state colour; the selection is the brackets around it.
+	vec3 c = (vCouleur * a * 1.4 + uChoix * vChoisi * coin) * uVisible;
 	if (max(c.r, max(c.g, c.b)) < 0.004) discard;
 	gl_FragColor = vec4(c, 1.0);
 }`;
@@ -93,8 +94,9 @@ void main() {
 }`;
 
 export const cometeFS = /* glsl */ `
+uniform vec3 uCouleur;
 varying float vA;
 void main() {
 	float a = smoothstep(1.0, 0.0, length(gl_PointCoord * 2.0 - 1.0)) * vA;
-	gl_FragColor = vec4(vec3(0.024, 0.45, 1.0) * a * 1.1, 1.0);
+	gl_FragColor = vec4(uCouleur * a * 1.1, 1.0);
 }`;
