@@ -25,11 +25,10 @@ const exceptionsSansTexte = (incident: Incident) =>
 	incident.resolution.exceptions.map(({ destinataire, valeur }) => ({ destinataire, valeur }));
 
 function urlAvecPortee(chemin: string, portee: PorteeApi): string {
-	const params = new URLSearchParams();
-	if (portee.corpus) params.set('corpus', portee.corpus);
-	if (portee.vue) params.set('vue', portee.vue);
-	const q = params.toString();
-	return q ? `${chemin}?${q}` : chemin;
+	const parts: string[] = [];
+	if (portee.corpus) parts.push(`corpus=${encodeURIComponent(portee.corpus)}`);
+	if (portee.vue) parts.push(`vue=${encodeURIComponent(portee.vue)}`);
+	return parts.length ? `${chemin}?${parts.join('&')}` : chemin;
 }
 
 async function poster<T>(chemin: string, corps: object, portee: PorteeApi, f: typeof fetch): Promise<T> {

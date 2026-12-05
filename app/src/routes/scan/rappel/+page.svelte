@@ -9,6 +9,11 @@
 	const session = lireSession();
 	const ouverts = $derived(session.incidentsActifs.filter((i) => i.statut === 'ouvert'));
 	const dernier = $derived(ouverts.at(-1) ?? session.incidentsActifs.at(-1));
+	const verifie = $derived(
+		dernier !== undefined && session.incidentChoisi?.id === dernier.id
+			? session.resultatsVerification.length > 0 && session.resultatsVerification.every((v) => v.ok)
+			: false
+	);
 </script>
 
 <header class="vue-tete">
@@ -23,7 +28,7 @@
 {#if dernier}
 	<section class="bloc" aria-labelledby="priorite">
 		<h2 id="priorite">{session.faits.find((f) => f.id === dernier.fait)?.sujet ?? dernier.fait}</h2>
-		<p>{prochaineAction(dernier, cycleIncident(dernier, session.registre, session.verification(dernier.id).some((v) => v.ok) && session.verification(dernier.id).every((v) => v.ok)))}</p>
+		<p>{prochaineAction(dernier, cycleIncident(dernier, session.registre, verifie))}</p>
 		<a class="bouton" href={lien('/scan/rappel/incidents', page.url, { incident: dernier.id })}>Ouvrir l’incident</a>
 	</section>
 {:else}

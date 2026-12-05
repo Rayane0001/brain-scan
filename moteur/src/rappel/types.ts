@@ -66,7 +66,6 @@ export type PropositionCorrection = { objet: string; texte: string; mode: 'ia' |
 export type ActionRappel =
 	| { type: 'ouvrir'; resolution: Resolution; impact: Impact }
 	| { type: 'proposer'; id: string; proposition: PropositionCorrection }
-	| { type: 'desapprouver'; id: string }
 	| { type: 'approuver'; id: string; version: number; incident?: string }
 	| { type: 'desapprouver'; id: string; version: number }
 	| { type: 'approuverTout'; incident: string; version: number }

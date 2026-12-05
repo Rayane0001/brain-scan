@@ -18,7 +18,9 @@
 	const ouvert = $derived(actif && incident.statut === 'ouvert');
 	const aConfirmer = $derived(ouvert && session.aConfirmer(incident.fait));
 	const corrections = $derived(Object.values(incident.corrections));
-	const verification = $derived(session.verification(incident.id));
+	// Session verification is scoped to the selected fact: keep the panel aligned with this incident.
+	$effect(() => { if (session.selection !== incident.fait) session.selectionner(incident.fait); });
+	const verification = $derived(session.incidentChoisi?.id === incident.id ? session.resultatsVerification : []);
 	const cycle = $derived(cycleIncident(incident, session.registre, verification.length > 0 && verification.every((v) => v.ok)));
 	const corpus = $derived(page.url.searchParams.get('corpus') ?? page.data.cerveau ?? 'nordia');
 	const vue = $derived(page.url.searchParams.get('vue'));
@@ -61,7 +63,7 @@
 			<button disabled={!cycle.faites[6]} onclick={() => confirmation = 'clore'}>Clore le rappel</button>
 		{/if}
 		{#if actif}
-			<button class="discret" onclick={() => session.verifier(incident.id)}>Vérifier l’assistant</button>
+			<button class="discret" onclick={() => session.verifier()}>Vérifier l’assistant</button>
 			<button class="discret" onclick={() => confirmation = 'rouvrir'}>Rouvrir la décision</button>
 		{/if}
 	</div>
