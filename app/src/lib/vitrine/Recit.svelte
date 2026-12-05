@@ -127,8 +127,11 @@
 		align-self: start;
 		height: calc(100dvh - var(--nav));
 		margin-right: calc(-1 * var(--gouttiere));
+		/* The brain fades into the page on every side instead of sitting in a frame. */
+		mask-image: radial-gradient(closest-side, var(--fond) 60%, transparent);
 	}
-	.cerveau :global(.outils) {
+	/* Its controls and captions belong to the app; here the story beside it does the talking. */
+	.cerveau :global(:is(.outils, .legende, .consigne)) {
 		display: none;
 	}
 	.chapitre {
@@ -253,7 +256,15 @@
 			z-index: 10;
 			height: var(--cerveau);
 			margin-inline: calc(-1 * var(--gouttiere));
-			border-bottom: var(--trait);
+			mask-image: none;
+		}
+		/* The story slides under a fade to the page colour, not under a line; the brain stays opaque so no text shows through. */
+		.cerveau::after {
+			content: '';
+			position: absolute;
+			inset: 55% 0 0;
+			background: linear-gradient(transparent, var(--fond));
+			pointer-events: none;
 		}
 		.recit {
 			padding-top: var(--cerveau);
