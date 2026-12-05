@@ -1,5 +1,5 @@
 <script lang="ts">
-	import Cerveau from '@brainscan/cerveau/Cerveau.svelte';
+	import Cerveau from '@brainscan/cerveau/Cerveau3D.svelte';
 	import { donnees } from '@brainscan/moteur/donnees.ts';
 	import { page } from '$app/state';
 	import { iaServeur } from '#lib/assistant/client.ts';

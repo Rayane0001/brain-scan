@@ -1,58 +1,117 @@
 <script lang="ts">
 	import { donnees } from '@brainscan/moteur/donnees.ts';
-	import { etatsNoeuds } from '@brainscan/moteur/moteur.ts';
-	import type { PropsCerveau } from '@brainscan/moteur/types.ts';
-	import Cerveau from '../Cerveau.svelte';
+	import { etatsNoeuds, trancher } from '@brainscan/moteur/moteur.ts';
+	import type { Lien, PropsCerveau } from '@brainscan/moteur/types.ts';
+	import Cerveau from '../Cerveau3D.svelte';
 
-	// Test bench for the brain alone: no panel, no session, no app. Every prop is driven by hand.
-	// Point `Cerveau` at the 3D component to try it.
+	// Test bench for the brain alone: no panel, no session, no app. Each button stands in for
+	// something the app does, so every prop can be tried by hand. Point `Cerveau` at ../Cerveau.svelte to compare.
+	const sansApprobation = { pages: [], personnes: [] };
+	const premier = donnees.faits[0];
+	const etatsDepart = () => etatsNoeuds(donnees, donnees.faits, donnees.recus, sansApprobation);
+
 	let selection = $state<string | null>(null);
 	let chemin = $state<string[]>([]);
 	let onde = $state<PropsCerveau['onde']>(null);
-	let dernierLien = $state('');
+	let etats = $state(etatsDepart());
+	let liens = $state<Lien[]>(donnees.liens);
 
-	const etats = etatsNoeuds(donnees, donnees.faits, donnees.recus, { pages: [], personnes: [] });
-	const premier = donnees.faits[0];
+	// Decide the first fact with its first value, as the panel would: the repair wave starts from it.
+	function trancherPremier() {
+		const decide = trancher(premier, premier.enonces[0].valeur, 'labo', donnees.recus).fait;
+		selection = premier.id;
+		etats = etatsNoeuds(donnees, donnees.faits.map((f) => (f.id === premier.id ? decide : f)), donnees.recus, sansApprobation);
+		onde = 'reparation';
+	}
+	function reinitialiser() {
+		selection = null;
+		chemin = [];
+		onde = null;
+		etats = etatsDepart();
+		liens = donnees.liens;
+	}
+	const nom = (id: string | null) => donnees.noeuds.find((n) => n.id === id)?.libelle ?? 'aucune';
 </script>
 
 <main>
-	<header>
-		<h1>Labo · cerveau seul</h1>
-		<button onclick={() => (chemin = [...premier.enonces.map((e) => e.section), premier.id])}>Jouer un chemin</button>
-		<button onclick={() => (onde = 'scan')}>Onde : scan</button>
-		<button onclick={() => (onde = 'reparation')}>Onde : réparation</button>
-		<button
-			onclick={() => {
-				selection = null;
-				chemin = [];
-				onde = null;
-			}}>Tout effacer</button
-		>
-		<p>sélection : {selection ?? 'aucune'} · onde : {onde ?? 'aucune'} · {dernierLien}</p>
-	</header>
 	<Cerveau
 		noeuds={donnees.noeuds}
-		liens={donnees.liens}
+		{liens}
 		{etats}
 		{selection}
 		{chemin}
 		{onde}
-		onselect={(id) => (selection = id)}
-		onlien={(source, cible) => (dernierLien = `lien demandé : ${source} → ${cible}`)}
+		onselect={(id) => (selection = selection === id ? null : id)}
+		onlien={(source, cible) => (liens = [...liens, { source, cible, type: 'depend', valide: true }])}
 	/>
+	<section aria-label="Banc d'essai">
+		<h1>Banc d'essai <span>cerveau seul</span></h1>
+		<div class="actions">
+			<button onclick={() => (onde = onde === 'scan' ? null : 'scan')} aria-pressed={onde === 'scan'}>Scanner</button>
+			<button
+				onclick={() => (chemin = [...premier.enonces.map((e) => e.section), premier.id])}
+				title="Dans l'application, poser une question à l'assistant dessine ce chemin : les pages parcourues pour trouver la réponse."
+				>Simuler une question</button
+			>
+			<button onclick={trancherPremier} title="Trancher « {premier.sujet} » avec sa première valeur">Trancher un fait</button>
+			<button onclick={reinitialiser}>Réinitialiser</button>
+		</div>
+		<p>Sélection : {nom(selection)} · {liens.length - donnees.liens.length} lien(s) ajouté(s)</p>
+	</section>
 </main>
 
 <style>
 	main {
-		display: grid;
-		grid-template-rows: auto 1fr;
+		position: relative;
 		height: 100dvh;
 	}
-	header {
-		padding: 0.6rem 1rem;
+	section {
+		/* Bottom right: the brain owns the top (toolbar, scan count) and the bottom left (legend). */
+		position: absolute;
+		right: 0.8rem;
+		bottom: 0.6rem;
+		max-width: min(30rem, calc(100% - 1.6rem));
+		text-align: right;
+		pointer-events: none;
 	}
 	h1 {
-		margin: 0 0 0.4rem;
-		font-size: 1.1rem;
+		margin: 0 0 0.45rem;
+		font: 800 1.15rem/1 var(--police-titre);
+		color: var(--jaune);
+	}
+	h1 span {
+		color: var(--creme);
+		font-weight: 600;
+		opacity: 0.6;
+	}
+	.actions {
+		display: flex;
+		flex-wrap: wrap;
+		justify-content: flex-end;
+		gap: 0.3rem;
+	}
+	button {
+		min-height: 2rem;
+		padding: 0.3rem 0.65rem;
+		border: 1px solid var(--surface-2);
+		background: var(--surface);
+		color: var(--creme);
+		font: 600 0.72rem var(--police-texte);
+		cursor: pointer;
+		pointer-events: auto;
+	}
+	button:hover,
+	button[aria-pressed='true'] {
+		border-color: var(--jaune);
+	}
+	p {
+		margin: 0.45rem 0 0;
+		font-size: 0.72rem;
+		opacity: 0.7;
+	}
+	@media (max-width: 760px) {
+		section {
+			bottom: 2.6rem;
+		}
 	}
 </style>
