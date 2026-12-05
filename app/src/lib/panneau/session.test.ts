@@ -63,7 +63,7 @@ describe('repair', () => {
 
 		session.toutApprouver('F-plafond-repas');
 		expect(session.compteurs).toMatchObject({ desynchronises: 0 });
-		expect(session.envois.length).toBe(session.aReparer.personnes.length);
+		expect(session.envois).toHaveLength(session.aReparer.personnes.length);
 		expect(session.envois[0].texte).toContain('28 €');
 	});
 });
@@ -76,7 +76,7 @@ describe('nodes and links', () => {
 		expect(session.liens.every((l) => l.valide)).toBe(true);
 
 		session.supprimerLien(propose.source, propose.cible);
-		expect(session.liens.length).toBe(donnees.liens.length - 1);
+		expect(session.liens).toHaveLength(donnees.liens.length - 1);
 
 		const tire = session.liens.find((l) => l.type === 'enonce')!;
 		expect(() => session.supprimerLien(tire.source, tire.cible)).toThrow(/documents/);
@@ -90,7 +90,7 @@ describe('nodes and links', () => {
 
 		session.lier('E-rh', 'E-finance');
 		session.lier('E-finance', 'E-rh');
-		expect(session.liens.length).toBe(donnees.liens.length + 1);
+		expect(session.liens).toHaveLength(donnees.liens.length + 1);
 
 		session.remettreAZero();
 		expect(session.liens).toEqual(donnees.liens);

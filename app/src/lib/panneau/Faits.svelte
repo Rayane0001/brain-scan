@@ -19,7 +19,7 @@
 					etat,
 					// The label the brain shows for this fact, so the list and the brain read the same.
 					libelle: session.noeuds.find((n) => n.id === fait.id)?.libelle ?? fait.sujet,
-					resume: etat === 'conflit' ? `${valeurs} valeurs` : etat === 'desynchronise' ? 'à réparer' : 'accordé'
+					resume: { conflit: `${valeurs} valeurs`, desynchronise: 'à réparer', accorde: 'accordé' }[etat]
 				};
 			})
 			.sort((a, b) => RANG[a.etat] - RANG[b.etat])

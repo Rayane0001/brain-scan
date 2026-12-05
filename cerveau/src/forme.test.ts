@@ -10,7 +10,7 @@ it('places every node inside the brain, even ones far outside the data cube', ()
 
 it('fills the cloud with exactly the points asked for', () => {
 	const { positions, teintes } = nuage(500);
-	expect(positions.length).toBe(1500);
+	expect(positions).toHaveLength(1500);
 	expect(positions.every(Number.isFinite)).toBe(true);
 	expect(teintes.every((t) => t >= 0 && t <= 1)).toBe(true);
 });

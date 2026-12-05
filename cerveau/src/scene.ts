@@ -188,21 +188,21 @@ export function creerScene(toile: HTMLCanvasElement, opts: Options) {
 		opts.onlent();
 	}
 
-	function image() {
-		const t = maintenant();
-		temps.value = t;
-		// Judge the machine early: the intro costs as much as any later frame.
-		if (!mesure.fini && halo.enabled && t > 0.2) {
-			if (mesure.debut < 0) mesure.debut = t;
-			else if (++mesure.images === 12) {
-				mesure.fini = true;
-				if ((t - mesure.debut) / 12 > 1 / 30) opts.onlent();
-			}
+	// Judge the machine early: the intro costs as much as any later frame.
+	function mesurer(t: number) {
+		if (mesure.fini || !halo.enabled || t <= 0.2) return;
+		if (mesure.debut < 0) {
+			mesure.debut = t;
+			return;
 		}
-		uNuage.uApparition.value = Math.min(1, opts.reduit ? 1 : t / intro);
-		uNoeuds.uVisible.value = Math.min(1, opts.reduit ? 1 : Math.max(0, (t - intro * 0.65) / 0.8));
+		mesure.images++;
+		if (mesure.images < 12) return;
+		mesure.fini = true;
+		if ((t - mesure.debut) / 12 > 1 / 30) opts.onlent();
+	}
 
-		// Waves: the scan plane sweeps down, the repair sphere grows; nodes switch when they are reached.
+	// Waves: the scan plane sweeps down, the repair sphere grows; nodes switch when they are reached.
+	function ondes(t: number) {
 		uNuage.uScan.value = t < finScan ? 1 : 0;
 		uNuage.uScanY.value = SCAN.haut - (t - (finScan - (SCAN.haut - SCAN.bas) / SCAN.vitesse)) * SCAN.vitesse;
 		uNuage.uRepR.value = (t - repartir) * REPARATION;
@@ -211,35 +211,39 @@ export function creerScene(toile: HTMLCanvasElement, opts: Options) {
 			const e = etatA(bascules[i], t);
 			if (e !== affiches[i]) dessinerNoeud(i, e, avecFlash && e !== 'neutre' ? bascules[i].t : null);
 		}
-		if (finScan > 0 && t < finScan + 3) {
-			const n = ids.reduce((s, _, i) => s + (types[i] === 'fait' && affiches[i] === 'conflit' ? 1 : 0), 0);
-			if (n !== compte) opts.oncompte((compte = n));
-		} else if (compte !== null) opts.oncompte((compte = null));
-
-		// Search impulse: the comet runs along the arcs, flashing each node of the path as it passes.
-		if (influx) {
-			const parcouru = Math.min(influx.longueurs.at(-1)!, (t - influx.t0) * 190);
-			let k = influx.longueurs.findIndex((l) => l >= parcouru);
-			if (k < 0) k = influx.longueurs.length - 1;
-			trace!.geometry.setDrawRange(0, k + 1);
-			while (influx.prochain < influx.arrets.length && influx.longueurs[influx.arrets[influx.prochain]] <= parcouru) {
-				const i = ids.indexOf(cheminIds[influx.prochain++]);
-				if (i < 0) continue;
-				attribut('aFlash').setX(i, t);
-				attribut('aFlash').needsUpdate = true;
-			}
-			const pos = geoComete.getAttribute('position') as THREE.BufferAttribute;
-			for (let j = 0; j < COMETE; j++) {
-				const s = Math.max(0, parcouru - j * 2.2);
-				const m = Math.max(0, influx.longueurs.findIndex((l) => l >= s));
-				pos.setXYZ(j, influx.points[m].x, influx.points[m].y, influx.points[m].z);
-			}
-			pos.needsUpdate = true;
-			comete.visible = parcouru < influx.longueurs.at(-1)!;
-			if (!comete.visible) influx = null;
+		const n = finScan > 0 && t < finScan + 3 ? ids.filter((_, i) => types[i] === 'fait' && affiches[i] === 'conflit').length : null;
+		if (n !== compte) {
+			compte = n;
+			opts.oncompte(n);
 		}
+	}
 
-		// Camera: fly to the selection, otherwise drift slowly until someone takes over.
+	// Search impulse: the comet runs along the arcs, flashing each node of the path as it passes.
+	function avancerInflux(t: number) {
+		if (!influx) return;
+		const total = influx.longueurs.at(-1)!;
+		const parcouru = Math.min(total, (t - influx.t0) * 190);
+		const k = influx.longueurs.findIndex((l) => l >= parcouru);
+		trace!.geometry.setDrawRange(0, (k < 0 ? influx.longueurs.length - 1 : k) + 1);
+		while (influx.prochain < influx.arrets.length && influx.longueurs[influx.arrets[influx.prochain]] <= parcouru) {
+			const i = ids.indexOf(cheminIds[influx.prochain++]);
+			if (i < 0) continue;
+			attribut('aFlash').setX(i, t);
+			attribut('aFlash').needsUpdate = true;
+		}
+		const pos = geoComete.getAttribute('position') as THREE.BufferAttribute;
+		for (let j = 0; j < COMETE; j++) {
+			const s = Math.max(0, parcouru - j * 2.2);
+			const m = Math.max(0, influx.longueurs.findIndex((l) => l >= s));
+			pos.setXYZ(j, influx.points[m].x, influx.points[m].y, influx.points[m].z);
+		}
+		pos.needsUpdate = true;
+		comete.visible = parcouru < total;
+		if (!comete.visible) influx = null;
+	}
+
+	// Camera: fly to the selection, otherwise drift slowly until someone takes over.
+	function voler(t: number) {
 		if (vol) {
 			const k = Math.min(1, (t - vol.t0) / 1.1);
 			const e = k < 0.5 ? 4 * k ** 3 : 1 - (-2 * k + 2) ** 3 / 2;
@@ -249,10 +253,10 @@ export function creerScene(toile: HTMLCanvasElement, opts: Options) {
 		}
 		controles.autoRotate = !opts.reduit && !manipule && tenu === 0 && choisi < 0 && !vol;
 		controles.update();
+	}
 
-		composer.render(); // a disabled halo pass is skipped; OutputPass keeps colours identical in light mode
-
-		// Each node is a real button laid over its neuron: hover label, focus ring, keyboard and tests for free.
+	// Each node is a real button laid over its neuron: hover label, focus ring, keyboard and tests for free.
+	function placerBoutons() {
 		const [l, h] = [toile.clientWidth, toile.clientHeight];
 		for (let i = 0; i < boutons.length; i++) {
 			const b = boutons[i];
@@ -266,12 +270,29 @@ export function creerScene(toile: HTMLCanvasElement, opts: Options) {
 			else if (ecran.x < -0.15) b.classList.remove('gauche');
 		}
 	}
+
+	function image() {
+		const t = maintenant();
+		temps.value = t;
+		mesurer(t);
+		uNuage.uApparition.value = Math.min(1, opts.reduit ? 1 : t / intro);
+		uNoeuds.uVisible.value = Math.min(1, opts.reduit ? 1 : Math.max(0, (t - intro * 0.65) / 0.8));
+		ondes(t);
+		avancerInflux(t);
+		voler(t);
+		composer.render(); // a disabled halo pass is skipped; OutputPass keeps colours identical in light mode
+		placerBoutons();
+	}
 	renderer.setAnimationLoop(image);
 
 	return {
 		/** New graph: rebuild neurons and links. `boutons[i]` is the button of `noeuds[i]`. */
 		donnees(noeuds: Noeud[], tousLiens: Lien[], lesBoutons: HTMLElement[]) {
-			for (const o of [neurones, liens, proposes]) if (o) scene.remove(o), o.geometry.dispose();
+			for (const o of [neurones, liens, proposes]) {
+				if (!o) continue;
+				scene.remove(o);
+				o.geometry.dispose();
+			}
 			ids = noeuds.map((n) => n.id);
 			types = noeuds.map((n) => n.type);
 			positions = noeuds.map(placer);
@@ -336,7 +357,10 @@ export function creerScene(toile: HTMLCanvasElement, opts: Options) {
 			const avant = choisi;
 			choisiId = id;
 			choisi = id === null ? -1 : ids.indexOf(id);
-			for (const i of [avant, choisi]) if (i >= 0) attribut('aChoisi').setX(i, i === choisi ? 1 : 0), dessinerNoeud(i, affiches[i], null);
+			for (const i of [avant, choisi].filter((k) => k >= 0)) {
+				attribut('aChoisi').setX(i, i === choisi ? 1 : 0);
+				dessinerNoeud(i, affiches[i], null);
+			}
 			attribut('aChoisi').needsUpdate = true;
 			colorerLiens();
 			if (choisi >= 0) poserVol(new THREE.Vector3(...positions[choisi]), distanceCadre() * 0.55);
@@ -344,7 +368,11 @@ export function creerScene(toile: HTMLCanvasElement, opts: Options) {
 		},
 
 		chemin(chemin: string[]) {
-			if (trace) scene.remove(trace), trace.geometry.dispose(), (trace = null);
+			if (trace) {
+				scene.remove(trace);
+				trace.geometry.dispose();
+				trace = null;
+			}
 			influx = null;
 			comete.visible = false;
 			cheminIds = chemin.filter((id) => ids.includes(id));
@@ -390,7 +418,9 @@ export function creerScene(toile: HTMLCanvasElement, opts: Options) {
 			observateur.disconnect();
 			controles.dispose();
 			scene.traverse((o) => {
-				if (o instanceof THREE.Points || o instanceof THREE.Line) o.geometry.dispose(), (o.material as THREE.Material).dispose();
+				if (!(o instanceof THREE.Points || o instanceof THREE.Line)) return;
+				o.geometry.dispose();
+				(o.material as THREE.Material).dispose();
 			});
 			composer.dispose();
 			renderer.dispose();

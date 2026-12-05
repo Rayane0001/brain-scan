@@ -24,8 +24,7 @@
 
 	// A new selection is a new subject: back to the top, where the answer and the fact sheet start.
 	const enHaut = (element: HTMLElement) => {
-		void session.selection;
-		element.scrollTo({ top: 0 });
+		if (session.selection !== undefined) element.scrollTo({ top: 0 }); // reading the selection makes it a dependency
 	};
 </script>
 
