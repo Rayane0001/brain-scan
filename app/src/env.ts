@@ -12,5 +12,6 @@ export const variables = defineEnvVars({
 	RAPPEL_IA_CLE: optionnel('Optional key for the OpenAI-compatible provider'),
 	RAPPEL_IA_MODELE: optionnel('Model name for the OpenAI-compatible provider'),
 	RAPPEL_IA_TIMEOUT_MS: optionnel('Request timeout in ms for the OpenAI-compatible provider'),
+	RAPPEL_IA_SANS_REFLEXION: optionnel('Set to 1 to disable thinking on compatible chat templates'),
 	RAPPEL_IA_MAX_APPELS: optionnel('Max recipient drafting calls per server instance')
 });

@@ -1,7 +1,7 @@
 import { ErreurIA, type FournisseurIA } from './fournisseur.ts';
 
 /** Plain object so another config source (env, team settings) can build it. `cle` is optional: Ollama/vLLM need none. */
-export type ConfigOpenAI = { baseUrl: string; cle: string | null; modele: string; timeoutMs: number };
+export type ConfigOpenAI = { baseUrl: string; cle: string | null; modele: string; timeoutMs: number; sansReflexion?: boolean };
 export type ConfigIA = ConfigOpenAI & { maxAppels: number };
 
 const entier = (brut: string | undefined, nom: string, defaut: number) => {
@@ -25,7 +25,8 @@ export function configDepuisEnv(env: Record<string, string | undefined>): Config
 		cle: env.RAPPEL_IA_CLE?.trim() || null,
 		modele,
 		timeoutMs: entier(env.RAPPEL_IA_TIMEOUT_MS, 'RAPPEL_IA_TIMEOUT_MS', 8000),
-		maxAppels: maxAppelsDepuisEnv(env)
+		maxAppels: maxAppelsDepuisEnv(env),
+		...(env.RAPPEL_IA_SANS_REFLEXION === '1' ? { sansReflexion: true } : {})
 	};
 }
 
@@ -45,7 +46,9 @@ export function fournisseurOpenAI(config: ConfigOpenAI, f: typeof fetch = fetch)
 					body: JSON.stringify({
 						model: config.modele,
 						messages: [{ role: 'system', content: systeme }, { role: 'user', content: donnees }],
+						stream: false,
 						response_format: { type: 'json_object' },
+						...(config.sansReflexion ? { chat_template_kwargs: { enable_thinking: false } } : {}),
 						temperature: 0.2,
 						max_tokens: 300
 					}),

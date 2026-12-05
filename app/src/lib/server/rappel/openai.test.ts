@@ -32,11 +32,24 @@ describe('fournisseurOpenAI', () => {
 		expect(url).toBe('http://ia.test/v1/chat/completions');
 		expect((init!.headers as Record<string, string>).authorization).toBe('Bearer sk-test');
 		const corps = JSON.parse(init!.body as string);
-		expect(corps).toMatchObject({ model: 'm', response_format: { type: 'json_object' } });
+		expect(corps).toMatchObject({ model: 'm', stream: false, response_format: { type: 'json_object' } });
+		expect(corps).not.toHaveProperty('chat_template_kwargs');
 		expect(corps.max_tokens).toBeLessThanOrEqual(400);
 		expect(corps.temperature).toBeLessThanOrEqual(0.3);
 		expect(corps.messages).toEqual([{ role: 'system', content: 'S' }, { role: 'user', content: 'D' }]);
 	});
+	it('disables thinking only when explicitly requested', async () => {
+		const config = configDepuisEnv({
+			RAPPEL_IA_BASE_URL: 'http://ia.test/v1', RAPPEL_IA_MODELE: 'm', RAPPEL_IA_SANS_REFLEXION: '1'
+		})!;
+		const f = vi.fn<typeof fetch>(async () => reponse(200, choix('{}')));
+		expect(await fournisseurOpenAI(config, f).completer(requete)).toBe('{}');
+		expect(f).toHaveBeenCalledTimes(1);
+		expect(JSON.parse(f.mock.calls[0][1]!.body as string)).toMatchObject({
+			chat_template_kwargs: { enable_thinking: false }
+		});
+	});
+
 	it('sends no authorization header without a key', async () => {
 		const f = vi.fn<typeof fetch>(async () => reponse(200, choix('x')));
 		await fournisseurOpenAI({ ...config, cle: null }, f).completer(requete);
