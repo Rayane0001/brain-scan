@@ -110,12 +110,15 @@ describe('agir', () => {
 		await expect(agir(refuse as unknown as Anthropic, 'x', donnees)).rejects.toThrow(/refusé/);
 	});
 
-	it('exposes read-only Rappel tools that return data and never mutate', async () => {
-		const plein = incident(autreCorpus, decision('F-retention', '45'), recusAutre);
-		const rappel = resumePourAgent(
-			[plein],
-			recusAutre.map((r, i) => ({ ...r, destinataire: `D${i + 1}` }))
+	it('exposes read-only Rappel tools that return data and never mutate or leak names', async () => {
+		const plein = incident(
+			autreCorpus,
+			decision('F-retention', '45', {
+				exceptions: [{ destinataire: 'Alice Martin', valeur: '30', motif: 'Accord RH pour Alice Martin' }]
+			}),
+			recusAutre
 		);
+		const rappel = resumePourAgent([plein], recusAutre);
 		const etat = { ...autreCorpus, noeuds: autreCorpus.noeuds ?? [], liens: autreCorpus.liens ?? [] };
 		const copie = structuredClone(rappel);
 		const appels: [string, object][] = [
@@ -129,12 +132,12 @@ describe('agir', () => {
 			['resumer_incident', { incident: 'I-inconnu' }]
 		];
 		let resultats: string[] = [];
-		let noms: string[] = [];
+		let nomsOutils: string[] = [];
 		const capture = {
 			beta: {
 				messages: {
 					toolRunner: ({ tools }: { tools: Outil[] }) => {
-						noms = tools.map((t) => t.name);
+						nomsOutils = tools.map((t) => t.name);
 						return {
 							runUntilDone: async () => {
 								resultats = [];
@@ -156,7 +159,7 @@ describe('agir', () => {
 
 		const { texte } = await agir(capture, 'explique le rappel', etat, rappel);
 		expect(texte).toBe('Résumé.');
-		expect(noms).toEqual(
+		expect(nomsOutils).toEqual(
 			expect.arrayContaining([
 				'lister_incidents',
 				'resumer_incident',
@@ -174,6 +177,8 @@ describe('agir', () => {
 		expect(JSON.parse(resultats[5]).length).toBeGreaterThan(0);
 		expect(resultats[6]).toMatch(/erreur :.*Reçu inconnu/);
 		expect(resultats[7]).toMatch(/erreur :.*Incident inconnu/);
+		const fuite = resultats.join('\n');
+		for (const nom of ['Alice Martin', 'Bruno', 'Chloé', 'Dan', 'Accord RH']) expect(fuite).not.toContain(nom);
 		expect(rappel).toEqual(copie);
 		expect(autreCorpus.faits[0].verite).toBeNull();
 	});

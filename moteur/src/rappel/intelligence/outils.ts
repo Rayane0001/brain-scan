@@ -2,7 +2,7 @@ import { trancher } from '@brainscan/moteur/moteur.ts';
 import type { DonneesCerveau } from '@brainscan/moteur/types.ts';
 import { analyserImpact } from '../impact.ts';
 import { indexerRecus } from '../provenance.ts';
-import type { Correction, EtatCorrection, Incident, Resolution, RecuTrace } from '../types.ts';
+import type { Correction, EtatCorrection, Incident, NatureResolution, Resolution, RecuTrace } from '../types.ts';
 import { instantaneReponses, verifierApresResolution } from '../verification.ts';
 import { contexteRapport } from './preuves.ts';
 import { rapportDeterministe, validerRapport, type ActionPlan } from './rapport.ts';
@@ -10,44 +10,125 @@ import { rapportDeterministe, validerRapport, type ActionPlan } from './rapport.
 // Read-only tools for the Rappel copilot. They read a bounded snapshot the client sends, recompute everything
 // with the engine, and return plain data. None of them decides a value, approves, sends, closes or writes.
 
-/** A receipt as the copilot may see it: no question text, the recipient as a pseudonym. */
+/** Recipient tokens exposed to the model: `D1`, `D2`, … — never a real name. */
+export const PSEUDONYME_DESTINATAIRE = /^D[1-9]\d*$/;
+export const estPseudonymeDestinataire = (s: string) => PSEUDONYME_DESTINATAIRE.test(s);
+
+/** A receipt as the copilot may see it: no question text, recipient already a pseudonym. */
 export type RecuAgent = Omit<RecuTrace, 'question'>;
 export type CorrectionAgent = { etat: EtatCorrection; cible: 'page' | 'personne'; section?: string; destinataire?: string };
-/** An incident as the copilot may see it. The decider's name stays in the browser. */
+export type ExceptionAgent = { destinataire: string; valeur: string };
+/** Minimised resolution: no decider, no journal id, no exception motives. */
+export type ResolutionAgent = {
+	fait: string;
+	valeur: string;
+	decideLe: string;
+	nature: NatureResolution;
+	effetLe: string | null;
+	valeurPrecedente: string | null;
+	exceptions: ExceptionAgent[];
+	version: number;
+};
 export type IncidentAgent = {
 	id: string;
 	fait: string;
 	version: number;
 	statut: 'ouvert' | 'clos';
-	resolution: Omit<Resolution, 'par'>;
+	resolution: ResolutionAgent;
 	corrections: CorrectionAgent[];
 };
 export type EtatRappelAgent = { incidents: IncidentAgent[]; recus: RecuAgent[] };
 type Corpus = Pick<DonneesCerveau, 'faits' | 'sections'> & Partial<Pick<DonneesCerveau, 'liens' | 'noeuds'>>;
 
+/** Stable D1…Dn table: existing pseudonyms kept; raw strings get the next free index. Safe to re-run (no double-map). */
+function tablePseudonymes() {
+	const vus = new Map<string, string>();
+	let max = 0;
+	const retenir = (pseudo: string) => {
+		vus.set(pseudo, pseudo);
+		max = Math.max(max, Number(pseudo.slice(1)));
+	};
+	return {
+		alias(brut: string): string {
+			const cle = brut.trim();
+			if (!cle) throw new Error('Destinataire vide.');
+			const deja = vus.get(cle);
+			if (deja) return deja;
+			if (estPseudonymeDestinataire(cle)) {
+				retenir(cle);
+				return cle;
+			}
+			const id = `D${max + 1}`;
+			max += 1;
+			vus.set(cle, id);
+			return id;
+		}
+	};
+}
+
+/**
+ * Re-apply recipient pseudonyms on an agent snapshot (identity if already `Dn`).
+ * Strips leftover free text (`motif`, `decision`, `par`, `question`) if a caller left them.
+ */
+export function normaliserEtatRappelAgent(etat: EtatRappelAgent): EtatRappelAgent {
+	const { alias } = tablePseudonymes();
+	return {
+		incidents: etat.incidents.map((i) => ({
+			id: i.id,
+			fait: i.fait,
+			version: i.version,
+			statut: i.statut,
+			resolution: {
+				fait: i.resolution.fait,
+				valeur: i.resolution.valeur,
+				decideLe: i.resolution.decideLe,
+				nature: i.resolution.nature,
+				effetLe: i.resolution.effetLe,
+				valeurPrecedente: i.resolution.valeurPrecedente,
+				version: i.resolution.version,
+				exceptions: i.resolution.exceptions.map((e) => ({ destinataire: alias(e.destinataire), valeur: e.valeur }))
+			},
+			corrections: i.corrections.map((c) =>
+				c.cible === 'page'
+					? { etat: c.etat, cible: 'page' as const, section: c.section }
+					: { etat: c.etat, cible: 'personne' as const, destinataire: alias(c.destinataire ?? '') }
+			)
+		})),
+		recus: etat.recus.map((r) => ({ ...r, destinataire: alias(r.destinataire) }))
+	};
+}
+
 /**
  * The exact payload the browser should send as `rappel` on `/api/assistant/agent`.
- * Strips question text, the decider's name, and full correction drafts; keeps only what the tools recompute from.
+ * De-identifies every recipient (receipts, personne corrections, exceptions), drops question / decider /
+ * exception motives / decision ids / correction drafts. Call this once — do not pre-map recipients.
  */
 export function resumePourAgent(incidents: Iterable<Incident>, recus: readonly RecuTrace[]): EtatRappelAgent {
-	return {
-		incidents: [...incidents].map((i) => {
-			const { par: _par, ...resolution } = i.resolution;
-			return {
-				id: i.id,
-				fait: i.fait,
-				version: i.version,
-				statut: i.statut,
-				resolution,
-				corrections: Object.values(i.corrections).map((c): CorrectionAgent =>
-					c.cible.type === 'page'
-						? { etat: c.etat, cible: 'page', section: c.cible.section }
-						: { etat: c.etat, cible: 'personne', destinataire: c.cible.destinataire }
-				)
-			};
-		}),
+	const brut: EtatRappelAgent = {
+		incidents: [...incidents].map((i) => ({
+			id: i.id,
+			fait: i.fait,
+			version: i.version,
+			statut: i.statut,
+			resolution: {
+				fait: i.resolution.fait,
+				valeur: i.resolution.valeur,
+				decideLe: i.resolution.decideLe,
+				nature: i.resolution.nature,
+				effetLe: i.resolution.effetLe,
+				valeurPrecedente: i.resolution.valeurPrecedente,
+				version: i.resolution.version,
+				exceptions: i.resolution.exceptions.map((e) => ({ destinataire: e.destinataire, valeur: e.valeur }))
+			},
+			corrections: Object.values(i.corrections).map((c): CorrectionAgent =>
+				c.cible.type === 'page'
+					? { etat: c.etat, cible: 'page', section: c.cible.section }
+					: { etat: c.etat, cible: 'personne', destinataire: c.cible.destinataire }
+			)
+		})),
 		recus: recus.map(({ question: _q, ...r }) => r)
 	};
+	return normaliserEtatRappelAgent(brut);
 }
 
 function trouver(rappel: EtatRappelAgent, id: string): IncidentAgent {
@@ -60,7 +141,11 @@ function trouver(rappel: EtatRappelAgent, id: string): IncidentAgent {
 function reconstruire(donnees: Corpus, rappel: EtatRappelAgent, id: string): Incident {
 	const entree = trouver(rappel, id);
 	if (!donnees.faits.some((f) => f.id === entree.fait)) throw new Error(`Fait inconnu dans ce cerveau : ${entree.fait.slice(0, 80)}`);
-	const resolution: Resolution = { ...entree.resolution, par: 'humain' };
+	const resolution: Resolution = {
+		...entree.resolution,
+		par: 'humain',
+		exceptions: entree.resolution.exceptions.map((e) => ({ ...e, motif: '' }))
+	};
 	const recus = rappel.recus.filter((r) => r.fait === entree.fait).map((r): RecuTrace => ({ ...r, question: '' }));
 	const impact = analyserImpact(donnees, resolution, indexerRecus(recus), new Set());
 	const corrections: Record<string, Correction> = {};
