@@ -28,10 +28,13 @@ const etat = z.object({
 		.max(5_000)
 });
 
+/** Main corpora etat payloads are ~15–25 KiB; leave room for optional rappel (≤2000 recus) without unbounded buffering. */
+const TAILLE_MAX = 2 * 1024 * 1024;
+
 // A request in plain words → proposals a human applies one by one. The answer changes nothing by itself.
 // Optional `rappel`: bounded, de-identified incident snapshot for read-only Rappel tools (W2 wires the client).
 export const POST: RequestHandler = async (event) => {
-	const corps = await corpsJson(event.request);
+	const corps = await corpsJson(event.request, TAILLE_MAX);
 	const donnees = cerveau(corps.corpus ?? 'nordia');
 	if (!donnees) error(404, 'Cerveau inconnu.');
 	const { consigne } = corps;

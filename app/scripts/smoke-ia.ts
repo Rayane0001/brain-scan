@@ -5,7 +5,7 @@ import type { DonneesCerveau } from '@brainscan/moteur/types.ts';
 import { analyserImpact, contexteCorrection, indexerRecus, type Resolution } from '@brainscan/moteur/rappel/index.ts';
 import { creerLimiteur } from '../src/lib/server/rappel/limites.ts';
 import { creerClient, MODELE } from '../src/lib/server/ia.ts';
-import { fournisseurAnthropic } from '../src/lib/server/rappel/anthropic.ts';
+import { fournisseurAssistant } from '../src/lib/server/rappel/assistant.ts';
 import { configDepuisEnv, fournisseurOpenAI, maxAppelsDepuisEnv } from '../src/lib/server/rappel/openai.ts';
 import { rediger } from '../src/lib/server/rappel/rediger.ts';
 
@@ -18,7 +18,7 @@ if (compatible ? !config : !cle) {
 }
 const donnees: DonneesCerveau = JSON.parse(readFileSync(new URL('../../moteur/data/brain.json', import.meta.url), 'utf8'));
 const ia = {
-	fournisseur: config ? fournisseurOpenAI(config) : fournisseurAnthropic(() => creerClient(cle!)),
+	fournisseur: config ? fournisseurOpenAI(config) : fournisseurAssistant(() => creerClient(cle!)),
 	limiteur: creerLimiteur({ parClient: 10, fenetreMs: 60_000, maxAppels: Math.min(maxAppelsDepuisEnv(process.env), 10) }),
 	client: 'smoke'
 };
