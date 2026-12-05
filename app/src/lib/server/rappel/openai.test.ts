@@ -9,8 +9,12 @@ const choix = (content: unknown) => ({ choices: [{ message: { content } }] });
 describe('configDepuisEnv', () => {
 	it('is null until base URL and model are set', () => {
 		expect(configDepuisEnv({})).toBeNull();
-		expect(configDepuisEnv({ RAPPEL_IA_BASE_URL: 'http://x' })).toBeNull();
 	});
+	it.each([undefined, '   '])('refuses a configured base URL without a model (%s)', (modele) => {
+		expect(() => configDepuisEnv({ RAPPEL_IA_BASE_URL: 'http://x', RAPPEL_IA_MODELE: modele }))
+			.toThrow('RAPPEL_IA_MODELE est requis quand RAPPEL_IA_BASE_URL est défini.');
+	});
+
 	it('reads the plain config, key optional, defaults for limits', () => {
 		expect(configDepuisEnv({ RAPPEL_IA_BASE_URL: 'http://x/v1/', RAPPEL_IA_MODELE: 'm' }))
 			.toEqual({ baseUrl: 'http://x/v1', cle: null, modele: 'm', timeoutMs: 8000, maxAppels: 50 });

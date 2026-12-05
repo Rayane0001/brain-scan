@@ -18,7 +18,8 @@ export const maxAppelsDepuisEnv = (env: Record<string, string | undefined>) =>
 export function configDepuisEnv(env: Record<string, string | undefined>): ConfigIA | null {
 	const baseUrl = env.RAPPEL_IA_BASE_URL?.trim();
 	const modele = env.RAPPEL_IA_MODELE?.trim();
-	if (!baseUrl || !modele) return null;
+	if (!baseUrl) return null;
+	if (!modele) throw new Error('RAPPEL_IA_MODELE est requis quand RAPPEL_IA_BASE_URL est défini.');
 	return {
 		baseUrl: baseUrl.replace(/\/+$/, ''),
 		cle: env.RAPPEL_IA_CLE?.trim() || null,
