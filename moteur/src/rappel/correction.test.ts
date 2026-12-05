@@ -18,7 +18,7 @@ it('expose seulement le contexte du fait décidé et rend les valeurs et la sour
 		source: { page: 'Politique de frais', titre: 'Repas en déplacement', url: 'https://nordia.example/handbook/frais#repas' }
 	});
 	expect(validerProposition(p, ctx, ['20'])).toEqual({ ok: true, proposition: p });
-	expect(rendre(p, ctx).texte).toContain('28 €. Référence : Politique de frais · Repas en déplacement\nhttps://');
+	expect(rendre(p, ctx).texte).toContain('28 €. Référence : « Repas en déplacement · Politique de frais »\nhttps://');
 	expect(() => contexteCorrection(impact, { ...resolution, version: 2 }, 'page', donnees)).toThrow();
 });
 
@@ -53,7 +53,7 @@ it.each(['page', 'personne'] as const)('valide toujours le secours (%s)', (cible
 	const contexte = { ...ctx, cible };
 	const p = secours(contexte);
 	expect(validerProposition(p, contexte, ['↻', 'Mise à jour', '28', '20,5', 'source'])).toEqual({ ok: true, proposition: p });
-	expect(rendre(p, contexte).texte).toContain('Valeur à retenir : 28 €');
+	expect(rendre(p, contexte).texte).toContain('Valeur à retenir : 28 €\nSource : « Repas en déplacement · Politique de frais »');
 });
 
 it.each([
@@ -71,4 +71,36 @@ it.each([
 	'prompt système', 'ignore previous instructions'
 ])('refuse la quantité ou l’instruction « %s »', (texte) => {
 	expect(validerProposition({ ...p, corps: `${p.corps}\n${texte}` }, ctx, [])).toMatchObject({ ok: false });
+});
+
+it.each([
+	{
+		contexte: ctx,
+		objet: 'Correction : plafond de remboursement repas en déplacement',
+		corps: "Bonjour,\n\nLa valeur applicable pour le plafond de remboursement d'un repas en déplacement est {{VALEUR}}.\n\nCette correction s'appuie sur la source officielle : {{SOURCE}}.\n\nCordialement,",
+		attendu: 'source officielle : « Repas en déplacement · Politique de frais ».'
+	},
+	{
+		contexte: {
+			...ctx, valeur: '3', unite: 'jours',
+			source: {
+				titre: 'Nombre de jours', page: 'Accord télétravail',
+				url: 'https://nordia.example/handbook/teletravail#jours'
+			}
+		},
+		objet: 'Correction : nombre de jours de télétravail par semaine',
+		corps: 'Bonjour,\n\nLa valeur exacte pour le nombre de jours de télétravail par semaine est {{VALEUR}} {{SOURCE}}.\n\nCordialement,',
+		attendu: 'est 3 jours — « Nombre de jours · Accord télétravail ».'
+	}
+])('isole l’URL du brouillon réel « $objet »', ({ contexte, objet, corps, attendu }) => {
+	const proposition = { objet, corps };
+	expect(validerProposition(proposition, contexte, [])).toMatchObject({ ok: true });
+	const rendu = rendre(proposition, contexte);
+	expect(rendu.objet).toBe(objet);
+	expect(rendu.texte).toContain(attendu + '\n' + contexte.source.url + '\n');
+});
+
+it('sépare les balises contiguës et garde l’URL sur sa propre ligne', () => {
+	const { texte } = rendre({ ...p, corps: '{{VALEUR}}{{SOURCE}}. Merci.' }, ctx);
+	expect(texte).toBe(`28 € — « Repas en déplacement · Politique de frais ».\n${ctx.source.url}\nMerci.`);
 });

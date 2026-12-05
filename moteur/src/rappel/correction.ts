@@ -84,13 +84,22 @@ export function validerProposition(
 
 export function rendre(p: PropositionIA, ctx: ContexteCorrection): { objet: string; texte: string } {
 	const affichageValeur = [ctx.valeur, ctx.unite].filter(Boolean).join(' ');
-	const affichageSource = [`${ctx.source.page} · ${ctx.source.titre}`, ctx.source.url].filter(Boolean).join('\n');
+	const { titre, page, url } = ctx.source;
+	const affichageSource = `« ${titre} · ${page} »`;
 	const estSecours = p.objet === modeleSecours.objet && p.corps === modeleSecours.corps;
 	const corps = estSecours ? `Valeur à retenir : ${valeur}\nSource : ${source}` : p.corps;
-	return {
-		objet: estSecours ? `Mise à jour · ${ctx.sujet}` : p.objet,
-		texte: corps.replace(/\{\{(VALEUR|SOURCE)\}\}/g, (_, cle) => cle === 'VALEUR' ? affichageValeur : affichageSource)
-	};
+	const texte = corps
+		.replace(/\{\{VALEUR\}\}[^\S\r\n]*(?=\{\{SOURCE\}\})/g, () => `${valeur} — `)
+		.replace(/\{\{VALEUR\}\}|\{\{SOURCE\}\}(?:[^\S\r\n]*([.!?;:,…]+))?[^\S\r\n]*/g,
+			(balise, ponctuation: string | undefined, index: number, brouillon: string) => {
+				if (balise === valeur) return affichageValeur;
+				const espaceAvant = index > 0 && !/\s/.test(brouillon[index - 1]) ? ' ' : '';
+				const apres = brouillon[index + balise.length];
+				const suite = apres && !/[\r\n]/.test(apres);
+				const lien = url ? `\n${url}${suite ? '\n' : ''}` : suite ? ' ' : '';
+				return `${espaceAvant}${affichageSource}${ponctuation ?? ''}${lien}`;
+			});
+	return { objet: estSecours ? `Mise à jour · ${ctx.sujet}` : p.objet, texte };
 }
 
 export function secours(_ctx: ContexteCorrection): PropositionIA {
