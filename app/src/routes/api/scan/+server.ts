@@ -16,7 +16,8 @@ export const POST: RequestHandler = async (event) => {
 	if (typeof texte !== 'string' || !texte.trim() || texte.length > MAX) error(400, `Texte vide ou trop long (${MAX} caractères au plus).`);
 	const sections = coller(texte);
 	const lu = await extraire(sections, lecteurIA(ouvrir(event))).catch(enPanne);
-	const faits = abreger(lu.faits);
+	// The reader adds the English term to each subject, for English handbooks: noise on a pasted page.
+	const faits = abreger(lu.faits).map((f) => ({ ...f, sujet: f.sujet.replace(/ \([^)]*\)$/, '') }));
 	if (!faits.length) error(422, "Aucune règle trouvée dans ce texte : il faut des chiffres ou des consignes (un délai, un plafond, qui décide, où déposer).");
 	const vues = [{ id: 'tout', nom: 'Tout le cerveau', domaines: [...new Set(faits.map((f) => f.domaine))], publique: true }];
 	return json(assembler(sections, { vues, faits, noeuds: [], liens: [] }));
