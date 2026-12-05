@@ -28,7 +28,7 @@
 		{ etape: 3, legende: 'Un humain choisit la bonne valeur. Brain Scan sait qui a reçu l’ancienne.' },
 		{ etape: 5, legende: 'Les pages sont corrigées, les personnes prévenues, et l’IA répond avec sa source.' },
 		{ etape: 5, legende: 'Toute IA de l’entreprise passe par le cerveau, par une API ou par MCP.' },
-		{ etape: 5, legende: 'Combien de contradictions chez vous ? La démo est en ligne, sans compte.' }
+		{ etape: 5, legende: 'Combien de contradictions chez vous\u00a0? La démo est en ligne, sans compte.' }
 	];
 	let i = $state(0);
 
@@ -102,8 +102,8 @@
 					</p>
 				{:else if i === 5}
 					<h2>Une source de vérité pour toutes vos IA.</h2>
-					<pre><code>GET {page.url.origin}/api/v1/vues/frais/rechercher?q=…
-MCP {page.url.origin}/mcp/frais</code></pre>
+					<pre><code>GET /api/v1/vues/frais/rechercher?q=…
+MCP /mcp/frais</code></pre>
 				{:else}
 					<h2>Combien de contradictions chez vous&nbsp;?</h2>
 					<a class="bouton cta" href="/scan?demo">Lancer la démo</a>
@@ -138,6 +138,8 @@ MCP {page.url.origin}/mcp/frais</code></pre>
 <style>
 	.deck {
 		--g: clamp(1rem, 4vw, 3.5rem);
+		/* Sized on the screen like a real slide: on a 1080p projector the text grows instead of capping out. */
+		font-size: clamp(1rem, 2.4vmin, 2.25rem);
 		display: grid;
 		grid-template-rows: auto minmax(0, 1fr) auto;
 		height: 100dvh;
@@ -158,14 +160,14 @@ MCP {page.url.origin}/mcp/frais</code></pre>
 		border-image: var(--spectre) 1;
 	}
 	.marque {
-		font: 700 1.25rem/1 var(--police-titre);
+		font: 700 1.25em/1 var(--police-titre);
 		letter-spacing: -0.03em;
 		text-decoration: none;
 		color: var(--accord);
 	}
 	.compteur {
 		margin: 0;
-		font: 600 0.9rem var(--police-code);
+		font: 600 0.8em var(--police-code);
 		color: var(--discret);
 	}
 
@@ -193,18 +195,18 @@ MCP {page.url.origin}/mcp/frais</code></pre>
 	}
 	.diapo :global(:is(h1, h2)) {
 		margin: 0;
-		font: 700 clamp(2.2rem, 4.2vw, 5rem) / 1 var(--police-titre);
+		font: 700 min(2.6em, 4.2vw) / 1 var(--police-titre);
 		letter-spacing: -0.045em;
 		text-wrap: balance;
 	}
 	.diapo h1 {
 		max-width: 12ch;
-		font-size: clamp(2.6rem, 6vw, 6.5rem);
+		font-size: min(4em, 6vw);
 	}
 	.diapo p {
 		margin: 0;
 		max-width: 34ch;
-		font-size: clamp(1.1rem, 1.9vw, 1.6rem);
+		font-size: 1.15em;
 		line-height: 1.4;
 	}
 	.sous {
@@ -223,11 +225,11 @@ MCP {page.url.origin}/mcp/frais</code></pre>
 		gap: 1.25rem;
 		padding-block: 0.6rem;
 		border-bottom: 1px solid var(--surface-2);
-		font-size: clamp(1rem, 1.5vw, 1.25rem);
+		font-size: 1em;
 	}
 	.valeurs strong {
 		min-width: 4ch;
-		font: 700 clamp(2rem, 3.6vw, 3.5rem) / 1 var(--police-titre);
+		font: 700 2.2em / 1 var(--police-titre);
 		letter-spacing: -0.04em;
 		color: var(--conflit);
 	}
@@ -237,7 +239,7 @@ MCP {page.url.origin}/mcp/frais</code></pre>
 		max-width: 100%;
 		padding: 1rem 1.5rem;
 		overflow-x: auto;
-		font: 400 clamp(0.8rem, 1.2vw, 1.05rem) / 1.7 var(--police-code);
+		font: 400 0.85em / 1.7 var(--police-code);
 		color: var(--accord);
 		background: var(--surface);
 		border: 1px solid var(--surface-2);
@@ -246,7 +248,7 @@ MCP {page.url.origin}/mcp/frais</code></pre>
 	.cta {
 		min-height: 3.5rem;
 		padding-inline: 2rem;
-		font-size: 1.1rem;
+		font-size: 1em;
 	}
 	.url {
 		font-family: var(--police-code);
@@ -262,11 +264,17 @@ MCP {page.url.origin}/mcp/frais</code></pre>
 		display: none;
 	}
 
+	/* A node's label runs off a 4:3 projector's edge, and the slide already names the fact. Transparent, not
+	   removed: it is the node button's accessible name. Important beats the brain's own hover and selection rules. */
+	.cerveau :global(.etiquette) {
+		opacity: 0 !important;
+	}
+
 	/* The caption bar: the spoken line, legible from the back of a room. */
 	.legende {
 		margin: 0;
 		max-width: 60ch;
-		font-size: clamp(1rem, 1.6vw, 1.35rem);
+		font-size: 1.05em;
 		line-height: 1.35;
 	}
 	nav {
@@ -288,6 +296,12 @@ MCP {page.url.origin}/mcp/frais</code></pre>
 		.cerveau {
 			grid-area: 1 / 1;
 			mask-image: linear-gradient(var(--fond) 70%, transparent);
+		}
+		.diapo :global(h2) {
+			font-size: 2.2em;
+		}
+		.diapo h1 {
+			font-size: 2.6em;
 		}
 		.diapo {
 			grid-area: 2 / 1;
