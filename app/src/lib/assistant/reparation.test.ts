@@ -32,7 +32,7 @@ describe('the guard on a corrected passage', () => {
 			for (const verite of valeurs) {
 				for (const enonce of f.enonces.filter((e) => e.valeur !== verite)) {
 					const page = donnees.sections.find((s) => s.id === enonce.section)!;
-					expect(correctionValide(corrigerPassage(page, enonce, verite), enonce, verite)).toBe(true);
+					expect(correctionValide(corrigerPassage(page, enonce, verite), enonce, verite, page.texte)).toBe(true);
 				}
 			}
 		}
@@ -47,7 +47,18 @@ describe('the guard on a corrected passage', () => {
 	});
 
 	it('accepts a reworded text with the decided value only', () => {
-		expect(correctionValide('En 2026, un repas en déplacement est remboursé jusqu’à 28 €.', perime, '28')).toBe(true);
+		const original = `En 2026, ${perime.citation}.`;
+		expect(correctionValide('En 2026, un repas en déplacement est remboursé jusqu’à 28 €.', perime, '28', original)).toBe(true);
+	});
+
+	it('rejects a rewording that changes another number in the passage', () => {
+		const citation = '20 € par repas, 2 repas par jour.';
+		const enonce = { ...perime, citation };
+		expect(correctionValide('Le plafond est de 28 € par repas, 3 repas par jour.', enonce, '28')).toBe(false);
+		expect(correctionValide('La limite est de 2 repas par jour, chacun à 28 €.', enonce, '28')).toBe(true);
+		expect(correctionValide('La limite est de 2 repas à 28 € par jour.', perime, '28', `${perime.citation}. 2 repas, 2 jours.`)).toBe(false);
+		expect(correctionValide('28 € par repas, 2,5 repas par jour.', enonce, '28')).toBe(false);
+		expect(correctionValide('28 € par repas, trois repas par jour.', { ...enonce, citation: '20 € par repas, deux repas par jour.' }, '28')).toBe(false);
 	});
 
 	it('keeps the rest of the passage untouched', () => {

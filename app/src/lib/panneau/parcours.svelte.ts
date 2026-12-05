@@ -31,8 +31,11 @@ export function parcours(session: Session) {
 		},
 		{
 			temps: 'Réparer',
-			texte: "On approuve : les pages sont corrigées, les personnes qui avaient reçu l'ancienne valeur sont prévenues.",
-			action: () => session.toutApprouver(cible.id)
+			texte: "On approuve les corrections des pages, puis on simule l’envoi aux personnes concernées.",
+			action: () => {
+				session.toutApprouver(cible.id);
+				session.envoyerTout(cible.id);
+			}
 		},
 		{
 			temps: 'Réparer',

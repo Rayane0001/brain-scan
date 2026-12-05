@@ -24,8 +24,11 @@ export function lire(texte: string, d: DonneesCerveau): Instantane {
 	if (s?.cerveau !== empreinte(d)) throw new Error('Cette sauvegarde vient d’un autre cerveau.');
 	const listes = ['faits', 'recus', 'noeuds', 'liens', 'journal'].every((k) => Array.isArray(s[k]));
 	const suivi = ['transmis', 'signalements', 'sansReponse'].every((k) => Array.isArray(s.suivi?.[k])) && typeof s.suivi.usage === 'object';
-	if (!listes || !suivi || !Array.isArray(s.approuve?.pages) || !Array.isArray(s.approuve?.personnes) || typeof s.redigees !== 'object')
-		throw new Error('Sauvegarde incomplète.');
-	const { faits, recus, noeuds, liens, approuve, redigees, journal } = s;
-	return { faits, recus, noeuds, liens, approuve, redigees, journal, suivi: s.suivi };
+	const registre = typeof s.registre?.incidents === 'object' && s.registre.incidents !== null && Array.isArray(s.registre.journal);
+	if (!listes || !suivi || !registre) throw new Error('Sauvegarde incomplète.');
+	// Rappel incidents name facts of this brain only: one about an unknown fact means the save was mixed with another.
+	const ids = new Set(d.faits.map((f) => f.id));
+	if (Object.values(s.registre.incidents).some((i) => !ids.has((i as { fait?: string })?.fait ?? ''))) throw new Error('Cette sauvegarde vient d’un autre cerveau.');
+	const { faits, recus, noeuds, liens, registre: r, journal } = s;
+	return { faits, recus, noeuds, liens, registre: r, journal, suivi: s.suivi };
 }

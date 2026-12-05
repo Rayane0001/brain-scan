@@ -25,8 +25,8 @@ export const POST: RequestHandler = async (event) => {
 		nouvelle: verite,
 		unite: fait.unite
 	}).catch(enPanne);
-	if (!correctionValide(texte, enonce, verite)) {
-		error(422, "Texte de l'IA rejeté : il n'énonce pas la valeur décidée, ou contient encore l'ancienne.");
+	if (!correctionValide(texte, enonce, verite, section.texte)) {
+		error(422, "Texte de l'IA rejeté : la valeur décidée est absente, l’ancienne est présente ou un autre nombre a changé.");
 	}
 	return json({ texte });
 };

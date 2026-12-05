@@ -1,3 +1,4 @@
+import { jetonsNumeriques } from '@brainscan/moteur/rappel/correction.ts';
 import type { Enonce, Fait, Recu, Section } from '@brainscan/moteur/types.ts';
 
 // What a repair looks like in words. Pure text work on values the engine already decided:
@@ -25,14 +26,23 @@ export function couper(texte: string, valeur: string): [avant: string, trouve: s
 	return i < 0 ? [texte, '', ''] : [texte.slice(0, i), valeur, texte.slice(i + valeur.length)];
 }
 
-/** The mechanical fix: the same passage, with the stated value swapped for the decided one. */
-export function corrigerPassage(section: Section, enonce: Enonce, verite: string): string {
-	return section.texte.replace(enonce.citation, enonce.citation.replace(enonce.valeur, verite));
+function remplacerValeur(texte: string, enonce: Enonce, verite: string): string {
+	const [avant, trouve, apres] = couper(enonce.citation, enonce.valeur);
+	return texte.replace(enonce.citation, () => (trouve ? avant + verite + apres : enonce.citation));
 }
 
-/** A corrected passage, written by code or by a model, is accepted only if it states the decided value and no longer the old one. */
-export const correctionValide = (texte: string, enonce: Enonce, verite: string) =>
-	contient(texte, verite) && !contient(texte, enonce.valeur);
+/** The mechanical fix: the same passage, with the stated value swapped for the decided one. */
+export function corrigerPassage(section: Section, enonce: Enonce, verite: string): string {
+	return remplacerValeur(section.texte, enonce, verite);
+}
+
+export function correctionValide(texte: string, enonce: Enonce, verite: string, original = enonce.citation): boolean {
+	if (!contient(texte, verite) || contient(texte, enonce.valeur)) return false;
+	const attendu = remplacerValeur(original, enonce, verite);
+	const avant = jetonsNumeriques(attendu).sort();
+	const apres = jetonsNumeriques(texte).sort();
+	return avant.length === apres.length && avant.every((jeton, i) => jeton === apres[i]);
+}
 
 /** The note for the teams that own a fact's pages: choose between the values, or check the one that was flagged. A fixed template. */
 export function messageResponsable(fait: Fait, signalee: string | null, sources: Section[]): string {

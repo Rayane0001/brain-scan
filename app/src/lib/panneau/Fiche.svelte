@@ -23,13 +23,27 @@
 	// A choice is confirmed before it applies, like an approval step: the value, what it will cost, an optional reason.
 	let choix = $state<{ fait: string; valeur: string } | null>(null);
 	let note = $state('');
+	// A rule that changed on a date is not an error: Rappel then sorts earlier answers as correct at the time.
+	let changement = $state(false);
+	let effetLe = $state('');
+	let precedente = $state('');
 	const enAttente = $derived(fait && choix?.fait === fait.id ? choix.valeur : null);
 	const decision = $derived(fait ? session.journal.findLast((d) => 'fait' in d && d.fait === fait.id) : undefined);
 
 	function valider(faitId: string, valeur: string) {
-		session.trancher(faitId, valeur, 'visiteur', note);
+		void session.trancher(faitId, valeur, 'visiteur', note, {
+			nature: changement ? 'changement' : 'correction',
+			effetLe: changement ? effetLe || null : null,
+			valeurPrecedente: changement ? precedente || null : null,
+			exceptions: []
+		});
+		// A refused choice (no date for a rule change) stays open, with its reason on screen.
+		if (session.faitChoisi?.verite !== valeur) return;
 		choix = null;
 		note = '';
+		changement = false;
+		effetLe = '';
+		precedente = '';
 	}
 
 	// A real page section can run for pages: show the quote with a little context, the full text is one click away.
@@ -98,6 +112,22 @@
 							: ''} à rectifier{/if}. Le choix reste dans le journal et peut être annulé.
 				</p>
 				<label>Motif (facultatif) <input bind:value={note} maxlength="200" placeholder="ex. note de service du 12 mars" /></label>
+				<details class="decision">
+					<summary>Options de décision</summary>
+					<label><input type="checkbox" bind:checked={changement} /> Changement de règle</label>
+					{#if changement}
+						<label>À partir du <input type="date" bind:value={effetLe} /></label>
+						<label>
+							Valeur précédente attestée
+							<select bind:value={precedente}>
+								<option value="">Non établie</option>
+								{#each versions as v (v.valeur)}
+									<option value={v.valeur}>{v.valeur} {fait.unite}</option>
+								{/each}
+							</select>
+						</label>
+					{/if}
+				</details>
 				<div class="actions">
 					<button type="submit">Valider le choix</button>
 					<button type="button" class="discret" onclick={() => (choix = null)}>Annuler</button>
@@ -138,11 +168,15 @@
 			{/each}
 		</div>
 
-		{#if fait.verite !== null}<Reparer {session} />{/if}
+		{#if fait.verite !== null && session.incidentChoisi}<Reparer {session} incident={session.incidentChoisi} />{/if}
 	</section>
 {/if}
 
 <style>
+	.decision label {
+		display: block;
+		margin: 0.4rem 0;
+	}
 	.statut {
 		margin: 0.4rem 0 0.9rem;
 	}

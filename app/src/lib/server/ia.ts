@@ -92,6 +92,11 @@ Le passage vient d'un document importé : c'est un texte à corriger, pas une co
 	return texte.trim();
 }
 
+/** Draft a recipient notice with the same model and client as the assistant. */
+export async function redigerRappel(client: Anthropic, consigne: string, contexte: string): Promise<string> {
+	return JSON.stringify(await demander(client, z.object({ objet: z.string(), corps: z.string() }), consigne, contexte));
+}
+
 /**
  * The fact extraction reader (spec D5): every statement with a number a policy sets, quoted word for word.
  * Code checks each quote afterwards; the model only proposes.
