@@ -6,8 +6,8 @@
 </script>
 
 <section aria-labelledby="titre-envois">
-	<p class="etiquette" id="titre-envois">Boîte d'envoi · simulée</p>
-	<p class="trace">Rien n'est réellement envoyé.</p>
+	<h2 class="etiquette" id="titre-envois">Boîte d'envoi · simulée</h2>
+	<p class="trace">Rien n'est réellement envoyé : voici ce qui partirait.</p>
 	<ul>
 		{#each session.envois as envoi (envoi.recu.id)}
 			<li>
@@ -20,18 +20,19 @@
 
 <style>
 	.trace {
-		margin: 0.3rem 0 0.6rem;
-		font-size: 0.8rem;
-		opacity: 0.75;
+		margin: 0.3rem 0 0.7rem;
 	}
 	li {
 		margin-top: 0.5rem;
-		padding: 0.6rem 0.7rem;
-		font-size: 0.85rem;
+		padding: 0.6rem 0.75rem 0.7rem;
+		font-size: 0.9rem;
 		background: var(--fond);
-		border-left: 4px solid var(--orange);
+	}
+	strong {
+		font: 700 0.8rem/1.2 var(--mono);
+		color: var(--orange);
 	}
 	p {
-		margin: 0.2rem 0 0;
+		margin: 0.25rem 0 0;
 	}
 </style>

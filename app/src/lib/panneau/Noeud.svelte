@@ -2,7 +2,7 @@
 	import type { TypeLien, TypeNoeud } from '@brainscan/moteur/types.ts';
 	import type { Session } from './session.svelte.ts';
 
-	// Day-to-day upkeep of one node: rename it, check its links. Folded away while a fact is on screen.
+	// Day-to-day upkeep of one node: rename it, check its links, add one. Folded away while a fact is on screen.
 	let { session }: { session: Session } = $props();
 
 	const TYPES: Record<TypeNoeud, string> = {
@@ -20,15 +20,29 @@
 
 	const noeud = $derived(session.noeudChoisi);
 	const liens = $derived(noeud ? session.liens.filter((l) => l.source === noeud.id || l.cible === noeud.id) : []);
+	const autre = (lien: { source: string; cible: string }) => (lien.source === noeud?.id ? lien.cible : lien.source);
 	const libelle = (id: string) => session.noeuds.find((n) => n.id === id)?.libelle ?? id;
+	const libres = $derived(
+		noeud
+			? session.noeuds
+					.filter((n) => n.id !== noeud.id && !liens.some((l) => autre(l) === n.id))
+					.sort((a, b) => a.libelle.localeCompare(b.libelle, 'fr'))
+			: []
+	);
 </script>
 
 {#if noeud}
-	<section>
+	<section aria-labelledby="titre-noeud">
+		{#if !session.faitChoisi}
+			<div class="tete">
+				<h2>{noeud.libelle}</h2>
+				<button class="discret fermer" onclick={() => session.selectionner(null)}>Fermer</button>
+			</div>
+		{/if}
 		<details open={!session.faitChoisi}>
 			<summary>
-				<span class="etiquette">Gérer ce nœud</span>
-				{TYPES[noeud.type]} · {noeud.domaine} · {liens.length} lien{liens.length > 1 ? 's' : ''}
+				<span class="etiquette" id="titre-noeud">Gérer ce nœud</span>
+				<span class="trace">{TYPES[noeud.type]} · {noeud.domaine} · {liens.length} lien{liens.length > 1 ? 's' : ''}</span>
 			</summary>
 
 			{#key noeud.id}
@@ -39,72 +53,125 @@
 					}}
 				>
 					<label for="libelle">Libellé</label>
-					<div>
-						<input id="libelle" name="libelle" value={noeud.libelle} required />
+					<div class="champ">
+						<!-- `pattern` refuses a label made of spaces only, which `required` alone lets through. -->
+						<input id="libelle" name="libelle" value={noeud.libelle} required pattern=".*\S.*" maxlength="80" />
 						<button>Renommer</button>
 					</div>
 				</form>
 			{/key}
 
-			<ul>
-				{#each liens as lien (lien.source + lien.cible)}
-					{@const autre = lien.source === noeud.id ? lien.cible : lien.source}
-					<li>
-						<button class="discret" onclick={() => session.selectionner(autre)}>{libelle(autre)}</button>
-						<span>{RELATIONS[lien.type]}{lien.valide ? '' : ' · lien proposé, à valider'}</span>
-						{#if lien.type !== 'enonce'}
-							{#if !lien.valide}
-								<button onclick={() => session.validerLien(lien.source, lien.cible)}>Valider</button>
+			{#if liens.length}
+				<ul>
+					{#each liens as lien (lien.source + lien.cible)}
+						<li>
+							<div>
+								<button class="voisin" onclick={() => session.selectionner(autre(lien))}>{libelle(autre(lien))}</button>
+								<span class="trace">{RELATIONS[lien.type]}{lien.valide ? '' : ' · lien proposé, à valider'}</span>
+							</div>
+							{#if lien.type !== 'enonce'}
+								<div class="actions">
+									{#if !lien.valide}
+										<button onclick={() => session.validerLien(lien.source, lien.cible)}>Valider</button>
+									{/if}
+									<button class="discret" onclick={() => session.supprimerLien(lien.source, lien.cible)}>Supprimer</button>
+								</div>
 							{/if}
-							<button class="discret" onclick={() => session.supprimerLien(lien.source, lien.cible)}>Supprimer</button>
-						{/if}
-					</li>
-				{/each}
-			</ul>
+						</li>
+					{/each}
+				</ul>
+			{/if}
+
+			{#if libres.length}
+				<form
+					onsubmit={(e) => {
+						e.preventDefault();
+						session.lier(noeud.id, String(new FormData(e.currentTarget).get('cible')));
+					}}
+				>
+					<label for="cible">Lier à un autre nœud</label>
+					<div class="champ">
+						<select id="cible" name="cible">
+							{#each libres as n (n.id)}
+								<option value={n.id}>{n.libelle}</option>
+							{/each}
+						</select>
+						<button>Lier</button>
+					</div>
+				</form>
+			{/if}
 		</details>
 	</section>
 {/if}
 
 <style>
+	.tete {
+		margin-bottom: 0.5rem;
+	}
 	summary {
-		cursor: pointer;
-		font-size: 0.85rem;
-	}
-	summary .etiquette {
-		display: block;
-		margin-bottom: 0.2rem;
-	}
-	label {
-		display: block;
-		margin: 0.8rem 0 0.3rem;
-		font-size: 0.9rem;
-	}
-	form div {
 		display: flex;
+		flex-wrap: wrap;
+		align-items: baseline;
+		gap: 0.2rem 0.8rem;
+		padding: 0.3rem 0;
+		cursor: pointer;
 	}
-	input {
-		flex: 1;
-		min-width: 0;
+	/* A flex summary loses its marker: draw one that turns when the block opens. */
+	summary::before {
+		content: '';
+		align-self: center;
+		width: 0.4em;
+		height: 0.4em;
+		border: solid var(--jaune);
+		border-width: 0 2px 2px 0;
+		rotate: -45deg;
+		transition: rotate 0.15s;
+	}
+	details[open] > summary::before {
+		rotate: 45deg;
+	}
+	form {
+		margin-top: 0.9rem;
+	}
+	ul {
+		margin-top: 0.9rem;
 	}
 	li {
 		display: flex;
-		flex-wrap: wrap;
 		align-items: center;
-		gap: 0.4rem;
-		padding: 0.6rem 0;
+		justify-content: space-between;
+		gap: 0.6rem;
+		padding: 0.45rem 0;
 		border-top: 1px solid var(--surface-2);
 	}
-	li:first-child {
-		margin-top: 0.8rem;
-	}
-	li > button:first-child {
-		font-weight: 400;
-		font-family: inherit;
+	/* The neighbour reads as a link to it, with the kind of relation under its name. */
+	.voisin {
+		justify-content: flex-start;
+		min-height: 2rem;
+		padding: 0;
+		font: 600 0.95rem/1.3 system-ui, sans-serif;
 		text-align: left;
+		overflow-wrap: anywhere;
+		text-decoration: underline 1px;
+		text-underline-offset: 0.2em;
+		color: var(--jaune);
+		background: none;
 	}
-	span {
-		flex: 1;
-		font-size: 0.8rem;
-		opacity: 0.8;
+	li > div:first-child {
+		min-width: 0;
+	}
+	li .trace {
+		display: block;
+	}
+	.actions {
+		display: flex;
+		flex: none;
+		gap: 0.4rem;
+	}
+	@media (hover: hover) {
+		.voisin:hover {
+			color: var(--creme);
+			background: none;
+		}
 	}
 </style>

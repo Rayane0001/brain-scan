@@ -73,6 +73,13 @@ test('demo mode plays the whole journey from the keyboard', async ({ page }) => 
 		await page.keyboard.press('ArrowRight');
 		await expect(demo).toContainText(`${etape} / 6`);
 	}
+
+	// One step back replays the journey up to that step, then forward again.
+	await page.keyboard.press('ArrowLeft');
+	await expect(demo).toContainText('5 / 6');
+	await expect(page.getByTestId('reponse')).toBeHidden();
+	await page.keyboard.press('ArrowRight');
+	await expect(demo).toContainText('6 / 6');
 	await expect(page.getByTestId('compteurs')).toContainText('3 accordés');
 	await expect(page.getByTestId('reponse')).toContainText('28 €');
 	await expect(page.getByText("Boîte d'envoi")).toBeVisible();
@@ -94,6 +101,30 @@ test('a node can be renamed and a proposed link validated', async ({ page }) => 
 	await page.getByLabel('Libellé').fill('Notes de frais en ligne');
 	await page.getByRole('button', { name: 'Renommer' }).click();
 	await expect(page.getByRole('button', { name: /Notes de frais en ligne/ })).toBeVisible();
+
+	// A link drawn by hand from the panel.
+	const panneau = page.getByRole('complementary');
+	await page.getByLabel('Lier à un autre nœud').selectOption({ label: 'Équipe Finance' });
+	await page.getByRole('button', { name: 'Lier', exact: true }).click();
+	await expect(panneau.getByRole('button', { name: 'Équipe Finance' })).toBeVisible();
+});
+
+test('the list of facts leads through the journey without the brain, from the keyboard', async ({ page }) => {
+	await page.goto('/');
+	await page.waitForLoadState('networkidle');
+
+	const faits = page.getByRole('region', { name: 'Faits du cerveau' });
+	await expect(faits.getByRole('button').first()).toContainText('2 valeurs');
+	await faits.getByRole('button', { name: /Plafond repas en déplacement/ }).focus();
+	await page.keyboard.press('Enter');
+
+	// The sheet says how often an AI already gave each value, then lets a human decide.
+	await expect(page.getByText('Déjà donnée 3 fois par une IA')).toBeVisible();
+	await page.getByRole('button', { name: 'Trancher : 28 €' }).click();
+	await expect(page.getByRole('heading', { name: 'Réparer · 0 / 5' })).toBeVisible();
+
+	await page.getByRole('button', { name: 'Fermer' }).click();
+	await expect(faits.getByRole('button', { name: /Plafond repas en déplacement/ })).toContainText('à réparer');
 });
 
 test('the Connect an AI screen gives a call that works', async ({ page }) => {

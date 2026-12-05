@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { couper, jour } from '#lib/assistant/reparation.ts';
 	import { visible } from './visible.ts';
 	import type { Session } from './session.svelte.ts';
 
@@ -7,26 +8,35 @@
 
 	const fait = $derived(session.faitChoisi);
 	const personnes = $derived(session.aReparer.personnes);
+	const total = $derived(session.corrections.length + personnes.length);
+	const faites = $derived(
+		session.corrections.filter((c) => c.approuvee).length +
+			personnes.filter((r) => session.approuve.personnes.includes(r.id)).length
+	);
 </script>
 
-{#if fait && (session.corrections.length || personnes.length)}
+{#if fait && fait.verite !== null && total}
+	{@const verite = fait.verite}
 	<div class="reparer" {@attach visible('start')}>
-		<p class="etiquette">Réparer</p>
-		{#if session.etats[fait.id] === 'desynchronise'}
-			<button onclick={() => session.toutApprouver(fait.id)}>Tout approuver</button>
-		{:else}
-			<p>Tout est approuvé.</p>
-		{/if}
+		<div class="tete">
+			<h3 class="etiquette">Réparer · {faites} / {total}</h3>
+			{#if faites < total}
+				<button onclick={() => session.toutApprouver(fait.id)}>Tout approuver</button>
+			{:else}
+				<p class="ok">Tout est approuvé.</p>
+			{/if}
+		</div>
 		{#if session.panne}<p role="alert">IA en panne : {session.panne}</p>{/if}
 
 		{#if session.corrections.length}
 			<h3>Pages qui disent encore autre chose</h3>
 			<ul>
 				{#each session.corrections as c (c.cle)}
+					{@const [avant, valeur, apres] = couper(c.texte, verite)}
 					<li>
 						<a href={c.section.url} target="_blank" rel="noreferrer">{c.section.page} · {c.section.titre}</a>
-						<p><del>{c.enonce.citation}</del></p>
-						<blockquote>{c.texte}</blockquote>
+						<p class="avant"><del>{c.enonce.citation}</del></p>
+						<blockquote>{avant}<mark>{valeur}</mark>{apres}</blockquote>
 						<p class="trace">
 							{c.parIA ? `Rédigé par ${session.modele}` : 'Remplacement mécanique'} ·
 							{#if c.valide}
@@ -36,18 +46,22 @@
 							{/if}
 						</p>
 						{#if c.approuvee}
-							<em>Correction approuvée</em>
+							<p class="ok">Correction approuvée</p>
 						{:else}
-							<button onclick={() => session.approuverPage(fait.id, c.enonce.section)}>Approuver la correction</button>
-							{#if session.modele}
-								<button
-									class="discret"
-									disabled={session.attente}
-									onclick={() => session.reformuler(fait.id, c.enonce.section)}
-								>
-									Reformuler avec l'IA
+							<div class="actions">
+								<button class="discret" onclick={() => session.approuverPage(fait.id, c.enonce.section)}>
+									{c.valide ? 'Approuver la correction' : 'Marquer comme corrigée à la main'}
 								</button>
-							{/if}
+								{#if session.modele}
+									<button
+										class="discret"
+										disabled={session.attente}
+										onclick={() => session.reformuler(fait.id, c.enonce.section)}
+									>
+										Reformuler avec l'IA
+									</button>
+								{/if}
+							</div>
 						{/if}
 					</li>
 				{/each}
@@ -58,15 +72,16 @@
 			<h3>Personnes qui ont reçu une autre valeur</h3>
 			<ul>
 				{#each personnes as recu (recu.id)}
-					<li>
+					<li class="personne">
 						<p>
-							<strong>{recu.destinataire}</strong> · {recu.date} · {recu.via} :
-							<del>{recu.valeur_donnee} {fait.unite}</del>
+							<strong>{recu.destinataire}</strong>
+							a reçu <del>{recu.valeur_donnee} {fait.unite}</del>
+							<span class="trace">le {jour(recu.date)} · {recu.via}</span>
 						</p>
 						{#if session.approuve.personnes.includes(recu.id)}
-							<em>Prévenu · envoi simulé</em>
+							<p class="ok">Prévenu · envoi simulé</p>
 						{:else}
-							<button onclick={() => session.prevenir(recu.id)}>Prévenir</button>
+							<button class="discret" onclick={() => session.prevenir(recu.id)}>Prévenir</button>
 						{/if}
 					</li>
 				{/each}
@@ -77,46 +92,57 @@
 
 <style>
 	.reparer {
-		margin-top: 1rem;
-		padding-top: 1rem;
+		margin-top: 1.1rem;
+		padding-top: 0.9rem;
 		border-top: 4px solid var(--orange);
+		scroll-margin-top: 4.9rem;
+	}
+	.tete {
+		display: flex;
+		flex-wrap: wrap;
+		align-items: center;
+		justify-content: space-between;
+		gap: 0.5rem 1rem;
+		min-height: 2.75rem;
 	}
 	.etiquette {
-		margin-bottom: 0.6rem;
 		color: var(--orange);
 	}
-	h3 {
+	h3:not(.etiquette) {
 		margin-top: 1.1rem;
 	}
+	ul {
+		margin-top: 0.5rem;
+	}
 	li {
-		padding: 0.7rem 0;
+		display: grid;
+		gap: 0.45rem;
+		padding: 0.75rem 0;
 		border-top: 1px solid var(--surface-2);
 	}
 	li p {
-		margin: 0.3rem 0;
+		margin: 0;
 	}
-	blockquote {
-		margin: 0.3rem 0;
-		padding: 0.5rem 0.7rem;
-		font-size: 0.85rem;
-		background: var(--fond);
-		border-left: 4px solid var(--jaune);
+	li > a {
+		font-size: 0.9rem;
 	}
-	del {
-		opacity: 0.7;
-	}
-	.trace {
-		font-size: 0.8rem;
-		opacity: 0.85;
+	.avant {
+		font-size: 0.9rem;
+		color: var(--discret);
 	}
 	.trace strong {
 		color: var(--rouge);
 	}
-	em {
-		font-style: normal;
-		color: var(--jaune);
+	.actions {
+		display: flex;
+		flex-wrap: wrap;
+		gap: 0.4rem;
 	}
-	em::before {
-		content: '✔ ';
+	.personne {
+		grid-template-columns: 1fr auto;
+		align-items: center;
+	}
+	.personne .trace {
+		display: block;
 	}
 </style>

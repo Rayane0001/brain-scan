@@ -1,0 +1,210 @@
+/* The app's own controls, in one place. Everything is scoped to `.ui`, so the brain component
+   (another project) keeps its styles; `:where` keeps these rules easy to override in a component. */
+:root {
+	--mono: ui-monospace, 'Cascadia Mono', Consolas, 'Liberation Mono', monospace;
+	--discret: color-mix(in srgb, var(--creme) 72%, var(--fond));
+	scrollbar-color: var(--surface-2) transparent;
+	scrollbar-width: thin;
+	caret-color: var(--jaune);
+	-webkit-text-size-adjust: 100%;
+	-webkit-tap-highlight-color: transparent;
+}
+::selection {
+	color: var(--fond);
+	background: var(--jaune);
+}
+
+.ui {
+	line-height: 1.45;
+}
+.ui :where(h1, h2, h3) {
+	text-wrap: balance;
+	overflow-wrap: anywhere;
+}
+.ui :where(p, li, dd, blockquote) {
+	text-wrap: pretty;
+	overflow-wrap: anywhere;
+}
+.ui :where(ul) {
+	list-style: none;
+	margin: 0;
+	padding: 0;
+}
+.ui :where(a) {
+	color: var(--jaune);
+	text-decoration-thickness: 1px;
+	text-underline-offset: 0.2em;
+}
+
+.ui :where(button, a.bouton) {
+	display: inline-flex;
+	align-items: center;
+	justify-content: center;
+	gap: 0.45em;
+	min-height: 2.75rem;
+	padding: 0.5rem 0.85rem;
+	font: 700 0.85rem/1.2 var(--mono);
+	text-decoration: none;
+	color: var(--fond);
+	background: var(--jaune);
+	border: 0;
+	border-radius: 0;
+	cursor: pointer;
+	touch-action: manipulation;
+	user-select: none;
+	transition:
+		background-color 0.12s,
+		box-shadow 0.12s,
+		translate 0.08s;
+}
+.ui :where(button:active:not(:disabled), a.bouton:active) {
+	translate: 0 1px;
+}
+.ui :where(button:disabled) {
+	opacity: 0.5;
+	cursor: not-allowed;
+}
+.ui :where(button.discret, a.bouton.discret) {
+	color: var(--creme);
+	background: transparent;
+	box-shadow: inset 0 0 0 1px var(--surface-2);
+}
+.ui :where(button[aria-pressed='true']) {
+	color: var(--fond);
+	background: var(--jaune);
+	box-shadow: none;
+}
+/* A touch screen keeps the hover state after a tap: only real pointers get one. */
+@media (hover: hover) {
+	.ui :where(a:hover) {
+		color: var(--creme);
+	}
+	.ui :where(button:hover:not(:disabled), a.bouton:hover) {
+		color: var(--fond);
+		background: var(--creme);
+	}
+	.ui :where(button.discret:hover:not(:disabled), a.bouton.discret:hover) {
+		color: var(--creme);
+		background: transparent;
+		box-shadow: inset 0 0 0 1px var(--creme);
+	}
+	.ui :where(input:hover, select:hover) {
+		border-color: var(--discret);
+	}
+}
+
+.ui :where(input, select) {
+	min-height: 2.75rem;
+	min-width: 0;
+	padding: 0 0.7rem;
+	/* 16px at least: below that, iOS zooms the page when the field takes focus. */
+	font: inherit;
+	color: var(--creme);
+	background: var(--fond);
+	border: 1px solid var(--surface-2);
+	border-radius: 0;
+}
+.ui :where(label) {
+	display: block;
+	margin-bottom: 0.35rem;
+	font-size: 0.9rem;
+}
+/* A field and its button, joined. */
+.ui :where(.champ) {
+	display: flex;
+}
+.ui :where(.champ > input, .champ > select) {
+	flex: 1;
+}
+
+.ui :where(.etiquette) {
+	margin: 0;
+	font: 600 0.75rem/1.2 var(--mono);
+	letter-spacing: 0.1em;
+	text-transform: uppercase;
+	color: var(--jaune);
+}
+.ui :where(.trace) {
+	margin: 0;
+	font-size: 0.85rem;
+	color: var(--discret);
+}
+.ui :where(mark) {
+	padding: 0 0.15em;
+	color: var(--fond);
+	background: var(--jaune);
+}
+.ui :where(blockquote) {
+	margin: 0;
+	padding-inline-start: 0.7rem;
+	font-size: 0.9rem;
+	border-inline-start: 2px solid var(--surface-2);
+}
+.ui :where([role='alert']) {
+	margin: 0.6rem 0 0;
+	padding: 0.55rem 0.7rem;
+	background: color-mix(in srgb, var(--rouge) 14%, transparent);
+	box-shadow: inset 0 0 0 1px var(--rouge);
+}
+.ui :where(kbd) {
+	padding: 0.1rem 0.35rem;
+	font: 600 0.75rem/1.2 var(--mono);
+	box-shadow: inset 0 0 0 1px currentColor;
+	opacity: 0.75;
+}
+/* Done: a drawn tick, then the words. */
+.ui :where(.ok) {
+	margin: 0;
+	font-style: normal;
+	font-weight: 600;
+	color: var(--jaune);
+}
+.ui :where(.ok)::before {
+	content: '';
+	display: inline-block;
+	width: 0.32em;
+	height: 0.65em;
+	margin: 0 0.55em 0.08em 0.15em;
+	border: solid currentColor;
+	border-width: 0 2px 2px 0;
+	rotate: 45deg;
+}
+/* Back: a drawn chevron, then the words. */
+.ui :where(.retour)::before {
+	content: '';
+	width: 0.42em;
+	height: 0.42em;
+	border: solid currentColor;
+	border-width: 0 0 2px 2px;
+	rotate: 45deg;
+}
+
+/* Skip link: off screen until the keyboard reaches it. */
+.ui :where(a.saut) {
+	position: absolute;
+	inset: 0.5rem auto auto 0.5rem;
+	z-index: 2;
+}
+.ui :where(a.saut:not(:focus-visible)) {
+	clip-path: inset(50%);
+	width: 1px;
+	height: 1px;
+	min-height: 0;
+	padding: 0;
+	overflow: hidden;
+}
+
+/* Forced colours drop backgrounds: a control must keep an edge. */
+@media (forced-colors: active) {
+	.ui :where(button, a.bouton, article, .reponse) {
+		border: 1px solid ButtonText;
+	}
+}
+
+@media (prefers-reduced-motion: reduce) {
+	.ui *,
+	.ui *::before {
+		transition: none !important;
+		animation: none !important;
+	}
+}

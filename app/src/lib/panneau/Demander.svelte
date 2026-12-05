@@ -1,4 +1,5 @@
 <script lang="ts">
+	import Marque from './Marque.svelte';
 	import { visible } from './visible.ts';
 	import type { Session } from './session.svelte.ts';
 
@@ -15,25 +16,19 @@
 	}
 </script>
 
-<section aria-labelledby="titre-demander">
-	<p class="etiquette" id="titre-demander">Assistant</p>
+<section aria-label="Assistant">
 	<form
 		onsubmit={(e) => {
 			e.preventDefault();
 			poser(question);
 		}}
 	>
-		<label for="question">Votre question</label>
-		<div>
-			<input id="question" bind:value={question} autocomplete="off" maxlength="300" />
+		<label class="etiquette" for="question">Votre question à l'assistant</label>
+		<div class="champ">
+			<input id="question" bind:value={question} autocomplete="off" enterkeyhint="send" maxlength="300" />
 			<button disabled={session.attente}>Demander</button>
 		</div>
 	</form>
-	<ul class="exemples">
-		{#each exemples as exemple (exemple)}
-			<li><button type="button" class="discret" onclick={() => poser(exemple)}>{exemple}</button></li>
-		{/each}
-	</ul>
 	<p class="trace">
 		{#if session.modele}
 			Recherche d'abord, puis {session.modele} si elle ne trouve rien. La valeur ne vient jamais du modèle.
@@ -42,14 +37,24 @@
 		{/if}
 	</p>
 
+	{#if !session.echange && !session.attente && !session.selection}
+		<!-- Shown while nothing else is going on: ready-made questions, so trying the assistant takes one tap. -->
+		<ul class="exemples" aria-label="Questions préparées">
+			{#each exemples as exemple (exemple)}
+				<li><button type="button" class="discret" onclick={() => poser(exemple)}>{exemple}</button></li>
+			{/each}
+		</ul>
+	{/if}
+
 	<div aria-live="polite">
 		{#if session.attente}
-			<p class="attente">Le modèle cherche…</p>
+			<p class="reponse attente">Le modèle cherche…</p>
 		{:else if session.echange}
 			{@const { fait, reponse, par, recu, panne } = session.echange}
+			{@const refus = !!reponse && 'refus' in reponse}
 			{#key session.echange}
-				<div class="reponse" data-testid="reponse" {@attach visible('nearest')}>
-					<p class="question">{session.echange.question}</p>
+				<div class={['reponse', { refus, vide: !fait }]} data-testid="reponse" {@attach visible('nearest')}>
+					<p class="question">« {session.echange.question} »</p>
 					{#if panne}<p role="alert">IA en panne : {panne}</p>{/if}
 					{#if !fait || !reponse}
 						<p>
@@ -58,8 +63,8 @@
 								: 'Je ne sais pas : aucun fait du cerveau ne répond à cette question.'}
 						</p>
 					{:else if 'refus' in reponse}
-						<p class="refus">
-							<strong>Je ne réponds pas :</strong>
+						<p>
+							<strong><Marque etat="conflit" /> Je ne réponds pas :</strong>
 							{reponse.enonces.length} pages se contredisent sur ce point. Tranchez d'abord.
 						</p>
 					{:else}
@@ -68,9 +73,12 @@
 							Source :
 							<a href={reponse.source.url} target="_blank" rel="noreferrer">{reponse.source.page} · {reponse.source.titre}</a>
 						</p>
-						<p class="trace">Reçu {recu} enregistré</p>
 					{/if}
-					{#if fait}<p class="trace">{fait.sujet} · trouvé par {par === 'ia' ? 'le modèle' : 'la recherche'}</p>{/if}
+					{#if fait}
+						<p class="trace">
+							Trouvé par {par === 'ia' ? 'le modèle' : 'la recherche'}{recu ? ` · Reçu ${recu} enregistré` : ''}
+						</p>
+					{/if}
 				</div>
 			{/key}
 		{/if}
@@ -79,50 +87,57 @@
 
 <style>
 	label {
-		display: block;
-		margin: 0.5rem 0 0.3rem;
-		font-size: 0.9rem;
+		margin-bottom: 0.5rem;
 	}
-	form div {
-		display: flex;
-	}
-	input {
-		flex: 1;
-		min-width: 0;
+	.trace {
+		margin-top: 0.5rem;
 	}
 	.exemples {
 		display: flex;
 		flex-wrap: wrap;
 		gap: 0.4rem;
-		margin-top: 0.6rem;
+		margin-top: 0.7rem;
 	}
 	.exemples button {
-		font-weight: 400;
-		font-family: inherit;
+		min-height: 2.25rem;
+		padding-block: 0.35rem;
+		font: 400 0.85rem/1.3 system-ui, sans-serif;
 		text-align: left;
 	}
-	.trace {
-		margin: 0.5rem 0 0;
-		font-size: 0.8rem;
-		opacity: 0.75;
+	/* Fingers need the full target; a mouse can do with less. */
+	@media (pointer: coarse) {
+		.exemples button {
+			min-height: 2.75rem;
+		}
 	}
-	.attente,
 	.reponse {
-		margin: 0.9rem 0 0;
-		padding: 0.8rem 0.9rem;
+		margin: 0.8rem 0 0;
+		padding: 0.7rem 0.9rem 0.8rem;
 		background: var(--fond);
-		border-left: 4px solid var(--jaune);
+		border-top: 4px solid var(--jaune);
+		scroll-margin-top: 4.9rem;
 	}
-	.reponse:has(.refus) {
-		border-left-color: var(--rouge);
+	.reponse.refus {
+		border-top-color: var(--rouge);
+	}
+	.reponse.vide,
+	.reponse.attente {
+		border-top-color: var(--surface-2);
+	}
+	.attente {
+		animation: attente 1.2s ease-in-out infinite alternate;
+	}
+	@keyframes attente {
+		to {
+			border-top-color: var(--influx);
+		}
 	}
 	.reponse p {
-		margin: 0.3rem 0 0;
+		margin: 0.35rem 0 0;
 	}
 	.reponse .question {
 		margin: 0;
-		font-style: italic;
-		opacity: 0.8;
+		color: var(--discret);
 	}
 	.refus strong {
 		color: var(--rouge);

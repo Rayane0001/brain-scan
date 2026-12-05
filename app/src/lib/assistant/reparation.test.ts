@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { donnees } from '@brainscan/moteur/donnees.ts';
-import { contient, correctionValide, corrigerPassage, messageRappel } from './reparation.ts';
+import { contient, correctionValide, corrigerPassage, couper, messageRappel } from './reparation.ts';
 
 const fait = donnees.faits.find((f) => f.id === 'F-plafond-repas')!;
 const perime = fait.enonces.find((e) => e.valeur === '20')!;
@@ -10,6 +10,11 @@ describe('contient', () => {
 	it('finds a value only when it stands alone', () => {
 		expect(contient('plafond de 20 € par repas', '20')).toBe(true);
 		expect(contient('depuis 2026, 120 € par mois', '20')).toBe(false);
+	});
+
+	it('cuts a text around the standalone value, not around a longer number', () => {
+		expect(couper('En 2026 : 20 € par repas', '20')).toEqual(['En 2026 : ', '20', ' € par repas']);
+		expect(couper('rien ici', '20')).toEqual(['rien ici', '', '']);
 	});
 });
 

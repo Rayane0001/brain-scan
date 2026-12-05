@@ -41,15 +41,15 @@
 			const reponse = await fetch(chemin);
 			resultat = JSON.stringify(await reponse.json(), null, 2);
 		} catch {
-			erreur = "L'appel a échoué : le serveur est injoignable.";
+			erreur = "L'appel a échoué : le serveur est injoignable ou sa réponse est illisible.";
 		}
 	}
 </script>
 
 <svelte:head><title>Connecter une IA · Brain Scan</title></svelte:head>
 
-<main>
-	<a href="/">← Retour au cerveau</a>
+<main class="ui">
+	<a class="bouton discret retour" href="/">Retour au cerveau</a>
 	<h1>Connecter une IA</h1>
 	<p class="chapo">
 		Toute IA branchée ici reçoit la valeur avec sa source. Si les pages se contredisent, elle reçoit un refus.
@@ -68,13 +68,17 @@
 	</ul>
 
 	<h2>2. Copier l'appel</h2>
-	<pre>{extrait}</pre>
+	<!-- svelte-ignore a11y_no_noninteractive_tabindex (a block that scrolls sideways must be reachable from the keyboard) -->
+	<pre tabindex="0" aria-label="Appel à copier">{extrait}</pre>
 	<div class="actions">
 		<button onclick={copier}>{copie ? 'Copié' : 'Copier'}</button>
 		<button class="discret" onclick={essayer}>Essayer ici</button>
 	</div>
 	{#if erreur}<p role="alert">{erreur}</p>{/if}
-	{#if resultat}<pre aria-label="Réponse">{resultat}</pre>{/if}
+	{#if resultat}
+		<!-- svelte-ignore a11y_no_noninteractive_tabindex (a block that scrolls sideways must be reachable from the keyboard) -->
+		<pre tabindex="0" aria-label="Réponse">{resultat}</pre>
+	{/if}
 
 	<h2>Les deux adresses de cette vue</h2>
 	<dl>
@@ -83,34 +87,31 @@
 		<dt><code>GET {racine}/faits/&lt;identifiant&gt;</code></dt>
 		<dd>Un fait précis, par son identifiant.</dd>
 	</dl>
-	<p class="note">
+	<p class="trace">
 		Lecture seule, sans compte. Un appel extérieur ne laisse pas encore de reçu : seul l'assistant intégré en garde un.
 	</p>
 </main>
 
 <style>
 	main {
-		--mono: ui-monospace, 'Cascadia Mono', Consolas, 'Liberation Mono', monospace;
 		max-width: 46rem;
 		margin: 0 auto;
 		padding: 1.2rem 1rem 3rem;
-		line-height: 1.5;
-	}
-	a {
-		color: var(--jaune);
 	}
 	h1 {
-		margin: 1rem 0 0.3rem;
+		margin: 1.2rem 0 0.4rem;
 		font-size: clamp(2rem, 6vw, 3.2rem);
 		line-height: 1.05;
+		letter-spacing: -0.02em;
 		color: var(--jaune);
 	}
 	.chapo {
+		max-width: 38rem;
 		margin: 0;
 		font-size: 1.15rem;
 	}
 	h2 {
-		margin: 2rem 0 0.6rem;
+		margin: 2.2rem 0 0.7rem;
 		font: 700 0.8rem/1.2 var(--mono);
 		letter-spacing: 0.12em;
 		text-transform: uppercase;
@@ -120,29 +121,15 @@
 		display: grid;
 		grid-template-columns: repeat(auto-fit, minmax(14rem, 1fr));
 		gap: 0.6rem;
-		margin: 0;
-		padding: 0;
-		list-style: none;
-	}
-	button {
-		min-height: 2.75rem;
-		padding: 0.5rem 0.9rem;
-		font: 700 0.85rem/1.2 var(--mono);
-		color: var(--fond);
-		background: var(--jaune);
-		border: 0;
-		cursor: pointer;
-	}
-	button.discret,
-	.vues button {
-		color: var(--creme);
-		background: var(--surface);
-		box-shadow: inset 0 0 0 1px var(--surface-2);
 	}
 	.vues button {
+		display: block;
 		width: 100%;
 		padding: 0.8rem 0.9rem;
+		font: inherit;
 		text-align: left;
+		color: var(--creme);
+		background: var(--surface);
 		border-top: 4px solid var(--surface-2);
 	}
 	.vues button[aria-pressed='true'] {
@@ -152,15 +139,13 @@
 	.vues strong,
 	.vues span {
 		display: block;
-		font-family: system-ui, sans-serif;
 	}
 	.vues strong {
 		font-size: 1.05rem;
 	}
 	.vues span {
 		margin-top: 0.2rem;
-		font-weight: 400;
-		opacity: 0.8;
+		color: var(--discret);
 	}
 	pre {
 		margin: 0;
@@ -168,16 +153,12 @@
 		overflow-x: auto;
 		font: 0.85rem/1.5 var(--mono);
 		background: var(--surface);
-		border-left: 4px solid var(--jaune);
+		box-shadow: inset 0 0 0 1px var(--surface-2);
 	}
 	.actions {
 		display: flex;
 		gap: 0.5rem;
 		margin: 0.6rem 0;
-	}
-	[role='alert'] {
-		padding-left: 0.6rem;
-		border-left: 4px solid var(--rouge);
 	}
 	code {
 		font: 0.85rem var(--mono);
@@ -185,11 +166,9 @@
 	}
 	dd {
 		margin: 0.2rem 0 0.8rem;
-		opacity: 0.85;
+		color: var(--discret);
 	}
-	.note {
+	.trace {
 		margin-top: 1.5rem;
-		font-size: 0.9rem;
-		opacity: 0.75;
 	}
 </style>

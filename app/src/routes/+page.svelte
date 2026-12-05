@@ -20,12 +20,17 @@
 <svelte:head><title>Brain Scan</title></svelte:head>
 
 <main>
-	<header>
+	<header class="ui">
+		<!-- The brain holds one tab stop per node: the keyboard can jump straight to the list. -->
+		<a class="bouton saut" href="#panneau">Aller au panneau</a>
 		<div>
 			<h1>Brain Scan</h1>
 			<p>Où votre entreprise se contredit, et ce qu'il faut réparer.</p>
 		</div>
-		<button aria-pressed={demo} onclick={() => (demo = !demo)}>Mode démo</button>
+		<nav aria-label="Brain Scan">
+			<a class="bouton discret" href="/connecter">Connecter une IA</a>
+			<button class="discret" aria-pressed={demo} onclick={() => (demo = !demo)}>Mode démo</button>
+		</nav>
 	</header>
 	<div class="cerveau">
 		<Cerveau
@@ -46,15 +51,17 @@
 <style>
 	main {
 		display: grid;
-		grid-template: auto 1fr / 1fr minmax(20rem, 30rem);
+		grid-template: auto minmax(0, 1fr) / minmax(0, 1fr) minmax(20rem, 30rem);
 		height: 100dvh;
 	}
 	header {
+		position: relative;
 		grid-column: 1 / -1;
 		display: flex;
+		flex-wrap: wrap;
 		align-items: center;
 		justify-content: space-between;
-		gap: 1rem;
+		gap: 0.4rem 1rem;
 		padding: 0.6rem 1rem;
 		border-bottom: 1px solid var(--surface-2);
 	}
@@ -62,34 +69,38 @@
 		margin: 0;
 		font-size: 1.5rem;
 		line-height: 1.1;
+		letter-spacing: -0.02em;
 		color: var(--jaune);
 	}
 	header p {
-		margin: 0;
+		margin: 0.1rem 0 0;
 		font-size: 0.9rem;
 	}
-	header button {
-		min-height: 2.75rem;
-		padding: 0.5rem 0.9rem;
-		font: 700 0.85rem/1.2 ui-monospace, 'Cascadia Mono', Consolas, monospace;
-		color: var(--creme);
-		background: transparent;
-		border: 0;
-		box-shadow: inset 0 0 0 1px var(--surface-2);
-		cursor: pointer;
-	}
-	header button[aria-pressed='true'] {
-		color: var(--fond);
-		background: var(--jaune);
+	nav {
+		display: flex;
+		gap: 0.5rem;
 	}
 	.cerveau {
 		position: relative;
 		min-height: 0;
 	}
+	/* Small screen: the brain stays on top, the panel scrolls under it, like a sheet. */
 	@media (max-width: 760px) {
 		main {
-			grid-template: auto 55vh auto / 1fr;
-			height: auto;
+			grid-template: auto 40dvh minmax(0, 1fr) / minmax(0, 1fr);
+		}
+		header {
+			padding: 0.45rem 0.75rem;
+		}
+		h1 {
+			font-size: 1.25rem;
+		}
+		header p {
+			display: none;
+		}
+		nav :global(:is(a, button)) {
+			padding-inline: 0.6rem;
+			font-size: 0.78rem;
 		}
 	}
 </style>

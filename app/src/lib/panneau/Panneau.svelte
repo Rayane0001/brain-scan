@@ -1,59 +1,85 @@
 <script lang="ts">
+	import { expoOut } from 'svelte/easing';
+	import { prefersReducedMotion } from 'svelte/motion';
+	import { fly } from 'svelte/transition';
 	import Demander from './Demander.svelte';
 	import Envois from './Envois.svelte';
+	import Faits from './Faits.svelte';
 	import Fiche from './Fiche.svelte';
+	import Marque from './Marque.svelte';
 	import Noeud from './Noeud.svelte';
 	import type { Session } from './session.svelte.ts';
 
 	let { session }: { session: Session } = $props();
-	const c = $derived(session.compteurs);
-	const s = (n: number) => (n > 1 ? 's' : '');
+
+	const compteurs = $derived(
+		(
+			[
+				['accorde', session.compteurs.accordes, session.compteurs.accordes > 1 ? 'accordés' : 'accordé'],
+				['conflit', session.compteurs.enConflit, 'en conflit'],
+				['desynchronise', session.compteurs.desynchronises, 'à réparer']
+			] as const
+		).map(([etat, n, nom]) => ({ etat, n, nom }))
+	);
+
+	// A new selection is a new subject: back to the top, where the answer and the fact sheet start.
+	const enHaut = (element: HTMLElement) => {
+		void session.selection;
+		element.scrollTo({ top: 0 });
+	};
 </script>
 
-<aside>
+<aside class="ui" id="panneau" tabindex="-1" {@attach enHaut}>
 	<p class="compteurs" data-testid="compteurs">
-		<span class="accorde"><b>{c.accordes}</b> accordé{s(c.accordes)}</span>
-		<span class="conflit"><b>{c.enConflit}</b> en conflit</span>
-		<span class="reparer"><b>{c.desynchronises}</b> à réparer</span>
+		{#each compteurs as { etat, n, nom } (etat)}
+			<span class={etat}>
+				<!-- The one moving part of the panel: a count that changes steps in, so the eye catches it. -->
+				{#key n}
+					<b in:fly={{ y: 14, duration: prefersReducedMotion.current ? 0 : 320, easing: expoOut }}>{n}</b>
+				{/key}
+				{nom}
+				<Marque {etat} />
+			</span>
+		{/each}
 	</p>
 
 	<Demander {session} />
 
-	{#if session.faitChoisi}
-		<Fiche {session} />
-	{:else if !session.noeudChoisi}
-		<p class="vide">Choisissez un neurone pour voir ce que disent les pages.</p>
-	{/if}
-
+	{#if session.faitChoisi}<Fiche {session} />{/if}
 	{#if session.noeudChoisi}<Noeud {session} />{/if}
+	{#if !session.faitChoisi}<Faits {session} />{/if}
 	{#if session.envois.length}<Envois {session} />{/if}
 
 	<footer>
-		{#if session.donnees.fictif}<span>Entreprise et données fictives</span>{/if}
-		<a href="/connecter">Connecter une IA</a>
+		{#if session.donnees.fictif}<span class="trace">Entreprise et données fictives.</span>{/if}
 		<button class="discret" onclick={() => session.remettreAZero()}>Remettre à zéro</button>
 	</footer>
 </aside>
 
 <style>
 	aside {
-		--mono: ui-monospace, 'Cascadia Mono', Consolas, 'Liberation Mono', monospace;
+		min-height: 0;
+		overflow-y: auto;
+		overscroll-behavior: contain;
 		background: var(--surface);
 		border-left: 1px solid var(--surface-2);
-		overflow-y: auto;
-		line-height: 1.45;
 	}
 	.compteurs {
+		position: sticky;
+		top: 0;
+		z-index: 1;
 		display: grid;
 		grid-template-columns: repeat(3, 1fr);
 		margin: 0;
-		font: 600 0.72rem/1.2 var(--mono);
+		font: 600 0.75rem/1.2 var(--mono);
 		letter-spacing: 0.06em;
 		text-transform: uppercase;
+		background: var(--surface);
 		border-bottom: 1px solid var(--surface-2);
 	}
 	.compteurs span {
-		padding: 0.8rem 0.9rem;
+		padding: 0.7rem 0.9rem 0.75rem;
+		overflow: hidden;
 		border-top: 4px solid currentColor;
 	}
 	.compteurs b {
@@ -62,116 +88,64 @@
 		line-height: 1;
 		letter-spacing: 0;
 	}
-	/* The mark after each label is a shape, so a state never reads by colour alone. */
-	.compteurs span::after {
-		margin-left: 0.4em;
-	}
 	.accorde {
 		color: var(--jaune);
-	}
-	.accorde::after {
-		content: '●';
 	}
 	.conflit {
 		color: var(--rouge);
 	}
-	.conflit::after {
-		content: '▲';
-	}
-	.reparer {
+	.desynchronise {
 		color: var(--orange);
 	}
-	.reparer::after {
-		content: '◆';
-	}
-	.vide,
 	footer,
 	aside :global(section) {
 		margin: 0;
-		padding: 1rem 1.1rem;
+		padding: 1rem 1.1rem 1.1rem;
 		border-bottom: 1px solid var(--surface-2);
-	}
-	.vide {
-		opacity: 0.75;
+		/* A block scrolled into view stops under the counters, not behind them. */
+		scroll-margin-top: 4.9rem;
 	}
 	footer {
 		display: flex;
 		flex-wrap: wrap;
 		align-items: center;
+		justify-content: space-between;
 		gap: 0.6rem 1rem;
-		font-size: 0.85rem;
 		border-bottom: 0;
 	}
-	footer span {
-		flex: 1 1 100%;
-		opacity: 0.75;
-	}
-
-	aside :global(h2),
-	aside :global(h3) {
-		margin: 0.15rem 0 0.7rem;
-		font-size: 1.15rem;
+	aside :global(:is(h2, h3):not(.etiquette)) {
+		margin: 0;
+		font-size: 1.2rem;
 		line-height: 1.25;
 	}
-	aside :global(h3) {
+	aside :global(h3:not(.etiquette)) {
 		font-size: 1rem;
 	}
-	aside :global(.etiquette) {
-		margin: 0;
-		font: 600 0.7rem/1.2 var(--mono);
-		letter-spacing: 0.12em;
-		text-transform: uppercase;
-		color: var(--jaune);
+	/* The title of what is open, and the way to close it. */
+	aside :global(.tete) {
+		display: flex;
+		align-items: flex-start;
+		justify-content: space-between;
+		gap: 0.8rem;
 	}
-	aside :global(a) {
-		color: var(--jaune);
-		text-underline-offset: 0.2em;
+	aside :global(.fermer) {
+		flex: none;
+		min-height: 2rem;
+		padding: 0.2rem 0.6rem;
+		font-size: 0.75rem;
 	}
-	aside :global(ul) {
-		list-style: none;
-		margin: 0;
-		padding: 0;
+	@media (pointer: coarse) {
+		aside :global(.fermer) {
+			min-height: 2.75rem;
+		}
 	}
-	aside :global(button) {
-		min-height: 2.75rem;
-		padding: 0.5rem 0.85rem;
-		font: 700 0.85rem/1.2 var(--mono);
-		color: var(--fond);
-		background: var(--jaune);
-		border: 0;
-		cursor: pointer;
-	}
-	aside :global(button:hover) {
-		background: var(--creme);
-	}
-	aside :global(button:disabled) {
-		opacity: 0.5;
-		cursor: wait;
-	}
-	aside :global(button.discret) {
-		color: var(--creme);
-		background: transparent;
-		box-shadow: inset 0 0 0 1px var(--surface-2);
-	}
-	aside :global(button.discret:hover) {
-		box-shadow: inset 0 0 0 1px var(--creme);
-	}
-	aside :global(input) {
-		min-height: 2.75rem;
-		padding: 0 0.7rem;
-		font: inherit;
-		color: var(--creme);
-		background: var(--fond);
-		border: 1px solid var(--surface-2);
-	}
-	aside :global(mark) {
-		padding: 0 0.15em;
-		color: var(--fond);
-		background: var(--jaune);
-	}
-	aside :global([role='alert']) {
-		margin: 0.6rem 0 0;
-		padding-left: 0.6rem;
-		border-left: 4px solid var(--rouge);
+	@media (max-width: 760px) {
+		aside {
+			border-left: 0;
+			border-top: 1px solid var(--surface-2);
+		}
+		.compteurs b {
+			font-size: 1.9rem;
+		}
 	}
 </style>
