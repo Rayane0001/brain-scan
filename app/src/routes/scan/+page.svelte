@@ -1,22 +1,19 @@
 <script lang="ts">
 	import Cerveau from '@brainscan/cerveau/Cerveau3D.svelte';
-	import { corpus } from '@brainscan/moteur/donnees.ts';
 	import { DES_DOCUMENTS, type ActionMenu, type CibleMenu } from '@brainscan/moteur/types.ts';
 	import { replaceState } from '$app/navigation';
 	import { page } from '$app/state';
-	import { iaServeur } from '#lib/assistant/client.ts';
 	import Logo from '#lib/Logo.svelte';
 	import Accroche from '#lib/panneau/Accroche.svelte';
 	import Demo from '#lib/panneau/Demo.svelte';
 	import Panneau from '#lib/panneau/Panneau.svelte';
-	import { creerSession } from '#lib/panneau/session.svelte.ts';
+	import { lireSession } from '#lib/panneau/contexte.ts';
 	import type { PageProps } from './$types';
 
 	let { data }: PageProps = $props();
 
-	// The only wiring in the app: the brain and the panel share one session and nothing else.
-	// svelte-ignore state_referenced_locally (whether a model is connected does not change during a visit)
-	const session = creerSession(corpus[data.cerveau], data.ia ? iaServeur(data.ia, data.cerveau) : undefined);
+	// The only wiring in the app: the brain and the panel share one session and nothing else. The /scan layout creates it.
+	const session = lireSession();
 
 	// What the brain's right-click menu adds: the session's own actions on that node or link.
 	function actions(cible: CibleMenu): ActionMenu[] {

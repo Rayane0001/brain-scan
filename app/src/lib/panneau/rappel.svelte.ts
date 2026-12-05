@@ -1,6 +1,6 @@
 import { clePage } from '@brainscan/moteur/moteur.ts';
 import {
-	analyserImpact, appliquer, contexteCorrection, indexerRecus, instantaneReponses, peutRediger, rendre, secours,
+	analyserImpact, appliquer, contexteCorrection, indexerRecus, instantaneReponses, peutRediger, progression, rendre, secours,
 	verifierApresResolution
 } from '@brainscan/moteur/rappel/index.ts';
 import type {
@@ -221,6 +221,17 @@ export function creerRappel(ctx: ContexteRappel) {
 
 	const actions = {
 		get registre() { return registre; },
+		/** Every incident of the session, every version, oldest first. Read-only. */
+		get incidents() { return Object.values(registre.incidents); },
+		/** The incidents that count now: one per fact still decided with the value it was opened for. */
+		get incidentsActifs() { return [...incidents.values()]; },
+		incident(id: string): Incident | null { return Object.hasOwn(registre.incidents, id) ? registre.incidents[id] : null; },
+		/** How many corrections of an incident are in each state. */
+		progression(id: string) {
+			const i = Object.hasOwn(registre.incidents, id) ? registre.incidents[id] : null;
+			if (!i) throw new Error(`Incident inconnu : ${id}`);
+			return progression(i);
+		},
 		get panne() { return panne; },
 		get raisons() { return raisons; },
 		get redactions() { return redactions; },
