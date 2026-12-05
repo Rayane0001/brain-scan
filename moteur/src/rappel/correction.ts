@@ -7,9 +7,11 @@ const source = '{{SOURCE}}';
 const modeleSecours = { objet: '↻', corps: `${valeur}\n${source}` };
 const normaliser = (texte: string) => texte.normalize('NFKD').toLowerCase().replace(/[\p{M}\p{Cf}]/gu, '');
 const mots = (texte: string) => normaliser(texte).match(/[\p{L}\p{N}]+/gu)?.join(' ') ?? '';
-const nombres = /(?:^| )(?:zero|un|une|deux|trois|quatre|cinq|six|sept|huit|neuf|dix|onze|douze|treize|quatorze|quinze|seize|vingts?|trente|quarante|cinquante|soixante|septante|huitante|octante|nonante|cents?)(?: |$)/;
+const nombresFrancais = /\b(?:zero|deux|trois|quatre|cinq|six|sept|huit|neuf|dix|onze|douze|treize|quatorze|quinze|seize|vingts?|trente|quarante|cinquante|soixante|septante|huitante|octante|nonante|cents?|milles?|millions?|milliards?|moities?|demis?|demies?|doubles?|triples?|quarts?|tiers)\b/;
+const nombresAnglais = /\b(?:zero|one|two|three|four|five|six|seven|eight|nine|ten|eleven|twelve|thirteen|fourteen|fifteen|sixteen|seventeen|eighteen|nineteen|twenty|thirty|forty|fifty|sixty|seventy|eighty|ninety|hundreds?|thousands?|millions?|billions?|trillions?|half|halves|quarters?|double|triple)\b/;
+const nombresRomains = /(?<![\p{L}\p{N}])[IVXLCDM]{2,}(?![\p{L}\p{N}])/u;
 const adresse = /@|(?:\b[a-z][a-z\d+.-]*:\/\/)|\b(?:mailto|javascript|data):|[\p{L}\p{N}-]+(?:\.[\p{L}\p{N}-]+)*\.[\p{L}]{2,}/iu;
-const instruction = /\b(?:ignor(?:e|ez|er|ons)|system(?:e)?|prompts?|instructions?|developer|assistant|consignes?)\b/i;
+const instruction = /\b(?:ignor(?:e|ez|er|ons) (?:(?:toutes? )?(?:les |des |ces |vos |mes )?(?:instructions?|consignes?)|previous|prior|all previous)|prompt systeme|system prompt|(?:repete[rz]?|revele[rz]?|affiche[rz]?) (?:le |ton |votre )?prompt)\b/;
 
 export function contexteCorrection(
 	impact: Impact,
@@ -56,7 +58,9 @@ export function validerProposition(
 	const fragments = [objet, ...corps.split(/\{\{(?:VALEUR|SOURCE)\}\}/g)];
 	const texteNormalise = fragments.map(normaliser);
 	const motsLibres = fragments.map(mots);
-	if (texteNormalise.some((texte) => /\p{N}/u.test(texte)) || motsLibres.some((texte) => nombres.test(texte))) {
+	if (texteNormalise.some((texte) => /\p{N}/u.test(texte)) ||
+		motsLibres.some((texte) => nombresFrancais.test(texte) || nombresAnglais.test(texte)) ||
+		fragments.some((texte) => nombresRomains.test(texte.normalize('NFKD').replace(/[\p{M}\p{Cf}]/gu, '')))) {
 		raisons.push('Un nombre apparaît en dehors des balises.');
 	}
 	if (texteNormalise.some((texte) => adresse.test(texte))) raisons.push('Une adresse figure dans le brouillon.');

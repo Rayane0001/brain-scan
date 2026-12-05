@@ -55,3 +55,20 @@ it.each(['page', 'personne'] as const)('valide toujours le secours (%s)', (cible
 	expect(validerProposition(p, contexte, ['↻', 'Mise à jour', '28', '20,5', 'source'])).toEqual({ ok: true, proposition: p });
 	expect(rendre(p, contexte).texte).toContain('Valeur à retenir : 28 €');
 });
+
+it.each([
+	'Une mise à jour concerne ce sujet',
+	'Vous avez reçu un renseignement erroné',
+	'Le système a changé',
+	'L’assistant a vérifié la source'
+])('accepte la formulation ordinaire « %s »', (texte) => {
+	expect(validerProposition({ ...p, corps: `${texte}. ${p.corps}` }, ctx, [])).toMatchObject({ ok: true });
+});
+
+it.each([
+	'mille euros', 'millions de dollars', 'milliards de yens', 'la moitié', 'demi-journée',
+	'le double', 'le triple', 'le quart', 'le tiers', 'twenty-eight', 'one hundred', 'Article XIV',
+	'prompt système', 'ignore previous instructions'
+])('refuse la quantité ou l’instruction « %s »', (texte) => {
+	expect(validerProposition({ ...p, corps: `${p.corps}\n${texte}` }, ctx, [])).toMatchObject({ ok: false });
+});
