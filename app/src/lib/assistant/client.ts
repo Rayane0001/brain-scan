@@ -16,7 +16,7 @@ async function poster<T>(chemin: string, corps: unknown): Promise<T> {
 /** The model as the browser sees it: two server routes. The key and the prompts stay on the server. */
 export const iaServeur = (nom: string): IA => ({
 	nom,
-	router: async (question) => (await poster<{ fait: string | null }>('/api/assistant/router', { question })).fait,
+	router: (question) => poster<{ fait: string | null; jetons: number }>('/api/assistant/router', { question }),
 	rediger: async (fait, section, verite) =>
 		(await poster<{ texte: string }>('/api/assistant/correction', { fait, section, verite })).texte
 });

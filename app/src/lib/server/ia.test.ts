@@ -14,18 +14,18 @@ const faux = (reponse: object | Error) =>
 		messages: {
 			parse: async () => {
 				if (reponse instanceof Error) throw reponse;
-				return { stop_reason: 'end_turn', ...reponse };
+				return { stop_reason: 'end_turn', usage: { input_tokens: 40, output_tokens: 2 }, ...reponse };
 			}
 		}
 	}) as unknown as Anthropic;
 
 describe('router', () => {
-	it('returns the fact the model points to', async () => {
-		expect(await router(faux({ parsed_output: { fait: 'F-b' } }), 'combien de jours chez moi ?', faits)).toBe('F-b');
+	it('returns the fact the model points to, and what the call cost', async () => {
+		expect(await router(faux({ parsed_output: { fait: 'F-b' } }), 'combien de jours chez moi ?', faits)).toEqual({ fait: 'F-b', jetons: 42 });
 	});
 
 	it('returns null when the model finds no matching fact', async () => {
-		expect(await router(faux({ parsed_output: { fait: 'aucun' } }), 'quelle heure est-il ?', faits)).toBeNull();
+		expect(await router(faux({ parsed_output: { fait: 'aucun' } }), 'quelle heure est-il ?', faits)).toEqual({ fait: null, jetons: 42 });
 	});
 
 	it('refuses an identifier that is not in the brain', async () => {

@@ -2,6 +2,7 @@
 	import { enConflit } from '@brainscan/moteur/moteur.ts';
 	import Marque from './Marque.svelte';
 	import Reparer from './Reparer.svelte';
+	import Responsable from './Responsable.svelte';
 	import type { Session } from './session.svelte.ts';
 
 	// Decide: what each page says about one fact, one column per value, then the repair.
@@ -56,6 +57,8 @@
 			{/if}
 		</p>
 
+		<Responsable {session} {fait} />
+
 		<div class={['versions', { deux: versions.length === 2 }]}>
 			{#each versions as version (version.valeur)}
 				{@const ecartee = fait.verite !== null && version.valeur !== fait.verite}
@@ -78,7 +81,11 @@
 						{@const [avant, cite, apres] = citer(s.texte, enonce.citation)}
 						<figure>
 							<blockquote>{avant}<mark>{cite}</mark>{apres}</blockquote>
-							<figcaption><a href={s.url} target="_blank" rel="noreferrer">{s.page} · {s.titre}</a></figcaption>
+							<figcaption>
+								<a href={s.url} target="_blank" rel="noreferrer">{s.page} · {s.titre}</a>
+								<!-- Whose page it is: the owner's page is the one to trust when two disagree. -->
+								<small>{session.equipe(s.id) ?? 'sans responsable connu'}</small>
+							</figcaption>
 						</figure>
 					{/each}
 				</article>
@@ -182,6 +189,10 @@
 		margin-top: 0.3rem;
 		padding-inline-start: 0.7rem;
 		font-size: 0.85rem;
+	}
+	figcaption small {
+		display: block;
+		color: var(--discret);
 	}
 	.ecartee mark {
 		background: var(--discret);

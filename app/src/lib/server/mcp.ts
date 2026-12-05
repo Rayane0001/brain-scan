@@ -1,6 +1,7 @@
 import type { DonneesCerveau, Fait, Reponse, Vue } from '@brainscan/moteur/types.ts';
 import { repondre } from '@brainscan/moteur/moteur.ts';
 import { rechercher } from '@brainscan/moteur/recherche.ts';
+import { enumerer, responsables } from '#lib/responsables.ts';
 
 // MCP server over Streamable HTTP, stateless, JSON responses only. Two tools, read-only, on one view of the brain.
 // Modern clients (2026-07-28) send their version with every request; older ones open with `initialize`.
@@ -48,7 +49,10 @@ function enTexte(fait: Fait, reponse: Reponse, donnees: DonneesCerveau, origine:
 		const s = donnees.sections.find((x) => x.id === e.section)!;
 		return `- ${s.page} · ${s.titre} dit ${e.valeur} ${fait.unite} (« ${e.citation} », ${origine}${s.url})`;
 	});
-	return `${fait.sujet} : pas de réponse, les pages se contredisent. Un humain doit choisir la bonne valeur dans Brain Scan.\n${pages.join('\n')}`;
+	// Who to send the person to: an agent that cannot answer can at least say who can.
+	const equipes = responsables(fait, donnees);
+	const qui = equipes.length ? ` À choisir par : ${enumerer(equipes)}.` : '';
+	return `${fait.sujet} : pas de réponse, les pages se contredisent. Un humain doit choisir la bonne valeur dans Brain Scan.${qui}\n${pages.join('\n')}`;
 }
 
 function appeler(id: Message['id'], params: Record<string, unknown>, donnees: DonneesCerveau, vue: Vue, origine: string): ReponseMcp {
@@ -68,7 +72,7 @@ function appeler(id: Message['id'], params: Record<string, unknown>, donnees: Do
 		return erreur(200, id, -32602, `Outil inconnu : ${String(params.name)}`);
 	}
 	const reponse = repondre(fait, donnees.sections);
-	return outil(id, enTexte(fait, reponse, donnees, origine), { fait: fait.id, reponse });
+	return outil(id, enTexte(fait, reponse, donnees, origine), { fait: fait.id, reponse, responsables: responsables(fait, donnees) });
 }
 
 /** One JSON-RPC message in, one HTTP answer out. `entete` is the MCP-Protocol-Version header, `methode` the Mcp-Method one. */

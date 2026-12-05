@@ -1,8 +1,6 @@
 <script lang="ts">
-	// Latin subset only, like the brain's own tokens (which bring Barlow 600/800 and JetBrains Mono 400/600):
-	// a subset small enough to be inlined as a data: URL would be refused by the site's font-src policy.
-	import '@fontsource/barlow/latin-400.css';
-	import '@fontsource/barlow/latin-700.css';
+	// The brain's tokens bring Tektur and JetBrains Mono 400/600; the panel's buttons and figures use 700.
+	// Latin subset only: a subset small enough to be inlined as a data: URL would be refused by the font-src policy.
 	import '@fontsource/jetbrains-mono/latin-700.css';
 	import '@brainscan/cerveau/tokens.css';
 	import '#lib/ui.css';

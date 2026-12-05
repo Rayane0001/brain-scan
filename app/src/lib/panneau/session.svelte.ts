@@ -1,7 +1,8 @@
 import { clePage, etat, etatsNoeuds, reparation, repondre, trancher } from '@brainscan/moteur/moteur.ts';
 import { rechercher } from '@brainscan/moteur/recherche.ts';
 import type { Approbations, DonneesCerveau, Fait, Reponse } from '@brainscan/moteur/types.ts';
-import { correctionValide, corrigerPassage, messageRappel } from '#lib/assistant/reparation.ts';
+import { correctionValide, corrigerPassage, messageRappel, messageResponsable } from '#lib/assistant/reparation.ts';
+import { equipe, responsables } from '#lib/responsables.ts';
 
 /** One question asked to the assistant. `fait: null` = nothing in the brain matches. */
 export type Echange = {
@@ -9,13 +10,15 @@ export type Echange = {
 	fait: Fait | null;
 	reponse: Reponse | null;
 	par: 'recherche' | 'ia';
+	/** Tokens the model used to find the fact; 0 when the search found it alone. */
+	jetons: number;
 	recu: string | null;
 	panne: string | null;
 };
 /** What the session asks a model. Left out, everything still works, without free-form routing or rewording. */
 export type IA = {
 	nom: string;
-	router(question: string): Promise<string | null>;
+	router(question: string): Promise<{ fait: string | null; jetons: number }>;
 	rediger(fait: string, section: string, verite: string): Promise<string>;
 };
 export type Onde = 'scan' | 'reparation' | null;
@@ -23,10 +26,24 @@ export type Onde = 'scan' | 'reparation' | null;
 export type Instantane = Pick<DonneesCerveau, 'faits' | 'recus' | 'noeuds' | 'liens'> & {
 	approuve: Approbations;
 	redigees: Record<string, string>;
+	suivi: Suivi;
+};
+/** What the visit leaves to follow up, beside the engine's own states. */
+export type Suivi = {
+	/** Facts handed to the teams that own their pages. */
+	transmis: string[];
+	/** Answers someone flagged as wrong: each waits for a human to confirm the value or have the page fixed. */
+	signalements: { fait: string; question: string; valeur: string; date: string }[];
+	/** Questions nothing in the brain answers: gaps in the documentation. */
+	sansReponse: { question: string; fois: number }[];
+	/** How the answers were found: counted, so the frugal path is shown and not claimed. */
+	usage: { questions: number; parModele: number; jetons: number };
 };
 export type Session = ReturnType<typeof creerSession>;
 
 const copie = <T>(v: T): T => JSON.parse(JSON.stringify(v));
+const aujourdhui = () => new Date().toISOString().slice(0, 10);
+const vierge = (): Suivi => ({ transmis: [], signalements: [], sansReponse: [], usage: { questions: 0, parModele: 0, jetons: 0 } });
 const message = (e: unknown) => (e instanceof Error ? e.message : String(e));
 
 /**
@@ -41,6 +58,7 @@ export function creerSession(donnees: DonneesCerveau, ia?: IA) {
 	let liens = $state.raw(copie(donnees.liens));
 	let approuve = $state.raw<Approbations>({ pages: [], personnes: [] });
 	let redigees = $state.raw<Record<string, string>>({});
+	let suivi = $state.raw(vierge());
 	let selection = $state<string | null>(null);
 	let chemin = $state.raw<string[]>([]);
 	let onde = $state<Onde>(null);
@@ -94,12 +112,21 @@ export function creerSession(donnees: DonneesCerveau, ia?: IA) {
 
 	/** Back to a state kept earlier. What was on screen belonged to the state being left: it goes. */
 	const reprendre = (garde: Instantane) => {
-		({ faits, recus, noeuds, liens, approuve, redigees } = garde);
+		({ faits, recus, noeuds, liens, approuve, redigees, suivi } = garde);
 		selection = null;
 		chemin = [];
 		onde = null;
 		echange = null;
 		panne = null;
+	};
+
+	/** A human acted on this fact: what was waiting for one (a flag, a note to its owners) is settled. */
+	const classer = (faitId: string) => {
+		suivi = {
+			...suivi,
+			transmis: suivi.transmis.filter((id) => id !== faitId),
+			signalements: suivi.signalements.filter((s) => s.fait !== faitId)
+		};
 	};
 
 	const faitChoisi = $derived(
@@ -164,7 +191,27 @@ export function creerSession(donnees: DonneesCerveau, ia?: IA) {
 			return faitChoisi !== null && annulable(faitChoisi);
 		},
 		get instantane(): Instantane {
-			return { faits, recus, noeuds, liens, approuve, redigees };
+			return { faits, recus, noeuds, liens, approuve, redigees, suivi };
+		},
+		get suivi() {
+			return suivi;
+		},
+		/** The team that owns a page, or null: read from the brain's links, which the visitor can change. */
+		equipe: (sectionId: string) => equipe(sectionId, { noeuds, liens }),
+		/** The teams that can decide on a fact: those owning a page that states it. */
+		responsables: (fait: Fait) => responsables(fait, { noeuds, liens }),
+		signale: (faitId: string) => suivi.signalements.some((s) => s.fait === faitId),
+		/** The simulated notes to the teams that must decide or check, one per fact handed over. */
+		get transmissions() {
+			return suivi.transmis.map((id) => {
+				const fait = leFait(id);
+				const signalee = suivi.signalements.find((s) => s.fait === id)?.valeur ?? null;
+				return {
+					fait,
+					equipes: responsables(fait, { noeuds, liens }),
+					texte: messageResponsable(fait, signalee, fait.enonces.map((e) => section(e.section)))
+				};
+			});
 		},
 		/** For each page still stating another value: what it should say, and whether that text passed the check. */
 		get corrections() {
@@ -206,8 +253,39 @@ export function creerSession(donnees: DonneesCerveau, ia?: IA) {
 			faits = faits.map((f) => (f.id === faitId ? decide : f));
 			selection = faitId;
 			onde = 'reparation';
+			classer(faitId);
 			// An earlier refusal on this fact is no longer true.
 			if (echange?.fait?.id === faitId) echange = null;
+		},
+		/** Hand a fact to the teams that own its pages. Simulated: the note shows in the outbox, nothing is sent. */
+		transmettre(faitId: string) {
+			if (!responsables(leFait(faitId), { noeuds, liens }).length) throw new Error(`Fait ${faitId} : aucune équipe responsable connue`);
+			if (!suivi.transmis.includes(faitId)) suivi = { ...suivi, transmis: [...suivi.transmis, faitId] };
+		},
+		/** Someone says the answer just given is wrong. The assistant keeps the documents' value, marked as flagged, until a human checks. */
+		signaler() {
+			const { fait, reponse, question } = echange ?? {};
+			if (!fait || !question || !reponse || !('valeur' in reponse)) throw new Error('Rien à signaler : aucune valeur donnée');
+			if (suivi.signalements.some((s) => s.fait === fait.id)) return;
+			suivi = {
+				...suivi,
+				signalements: [...suivi.signalements, { fait: fait.id, question, valeur: reponse.valeur, date: aujourdhui() }]
+			};
+		},
+		/** A human checked a flagged answer and the value holds: the flag goes, and the check is kept as a decision. */
+		confirmer(faitId: string, par = 'visiteur') {
+			const fait = leFait(faitId);
+			const reponse = repondre(fait, donnees.sections);
+			if ('refus' in reponse) throw new Error(`Fait ${faitId} : en conflit, il faut d'abord choisir une valeur`);
+			if (fait.verite === null) {
+				const confirme = trancher(fait, reponse.valeur, par, recus).fait;
+				faits = faits.map((f) => (f.id === faitId ? confirme : f));
+			}
+			classer(faitId);
+		},
+		/** A question with no answer has been dealt with (a page was written, or it was not a real question). */
+		oublierQuestion(question: string) {
+			suivi = { ...suivi, sansReponse: suivi.sansReponse.filter((q) => q.question !== question) };
 		},
 		/** Back to what the documents say: the fact is in conflict again, and the assistant refuses again. */
 		annulerChoix(faitId: string) {
@@ -254,10 +332,11 @@ export function creerSession(donnees: DonneesCerveau, ia?: IA) {
 			let id: string | null = trouve.faits[0] ?? null;
 			let par: Echange['par'] = 'recherche';
 			let enPanne: string | null = null;
+			let jetons = 0;
 			if (!id && ia) {
 				attente = true;
 				try {
-					id = await ia.router(question);
+					({ fait: id, jetons } = await ia.router(question));
 					par = 'ia';
 				} catch (e) {
 					enPanne = message(e);
@@ -280,14 +359,26 @@ export function creerSession(donnees: DonneesCerveau, ia?: IA) {
 						valeur_donnee: reponse.valeur,
 						section: reponse.source.id,
 						destinataire,
-						date: new Date().toISOString().slice(0, 10),
+						date: aujourdhui(),
 						via
 					}
 				];
 			}
 			chemin = fait ? [...fait.enonces.map((e) => e.section), fait.id] : [];
 			if (fait) selection = fait.id;
-			echange = { question, fait, reponse, par, recu, panne: enPanne };
+			// A miss, not an outage: the question itself is what the documentation lacks.
+			const deja = suivi.sansReponse.find((q) => q.question.toLowerCase() === question.toLowerCase());
+			const manque = fait || enPanne ? [] : [{ question: deja?.question ?? question, fois: (deja?.fois ?? 0) + 1 }];
+			suivi = {
+				...suivi,
+				sansReponse: manque.length ? [...suivi.sansReponse.filter((q) => q !== deja), ...manque] : suivi.sansReponse,
+				usage: {
+					questions: suivi.usage.questions + 1,
+					parModele: suivi.usage.parModele + (par === 'ia' ? 1 : 0),
+					jetons: suivi.usage.jetons + jetons
+				}
+			};
+			echange = { question, fait, reponse, par, jetons, recu, panne: enPanne };
 		},
 
 		renommer(id: string, libelle: string) {
@@ -317,7 +408,8 @@ export function creerSession(donnees: DonneesCerveau, ia?: IA) {
 				noeuds: copie(donnees.noeuds),
 				liens: copie(donnees.liens),
 				approuve: { pages: [], personnes: [] },
-				redigees: {}
+				redigees: {},
+				suivi: vierge()
 			});
 		}
 	};

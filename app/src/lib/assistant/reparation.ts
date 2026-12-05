@@ -25,6 +25,16 @@ export function corrigerPassage(section: Section, enonce: Enonce, verite: string
 export const correctionValide = (texte: string, enonce: Enonce, verite: string) =>
 	contient(texte, verite) && !contient(texte, enonce.valeur);
 
+/** The note for the teams that own a fact's pages: choose between the values, or check the one that was flagged. A fixed template. */
+export function messageResponsable(fait: Fait, signalee: string | null, sources: Section[]): string {
+	const pages = fait.enonces
+		.map((e) => `${sources.find((s) => s.id === e.section)?.page ?? e.section} : ${e.valeur} ${fait.unite}`)
+		.join(' ; ');
+	return signalee === null
+		? `« ${fait.sujet} » : vos pages ne disent pas la même chose (${pages}). Tant que personne n'a choisi, l'assistant et les IA branchées refusent de répondre sur ce point. Merci de choisir la valeur en vigueur.`
+		: `« ${fait.sujet} » : la réponse « ${signalee} ${fait.unite} » a été signalée comme fausse par une personne qui l'a reçue (${pages}). Merci de la confirmer, ou de corriger la page.`;
+}
+
 /** An ISO day as people here write it. Built from the text: a Date object would shift the day in some time zones. */
 export const jour = (iso: string) => iso.split('-').reverse().join('/');
 

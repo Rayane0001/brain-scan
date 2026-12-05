@@ -3,7 +3,7 @@ import { donnees } from '@brainscan/moteur/donnees.ts';
 import { memoire } from './memoire.ts';
 import { creerSession } from './session.svelte.ts';
 
-const CLE = 'brainscan:session:1';
+const CLE = 'brainscan:session:2';
 const garde = new Map<string, string>();
 vi.stubGlobal('sessionStorage', {
 	getItem: (cle: string) => garde.get(cle) ?? null,

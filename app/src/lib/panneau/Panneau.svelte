@@ -10,6 +10,7 @@
 	import Guide from './Guide.svelte';
 	import Marque from './Marque.svelte';
 	import Noeud from './Noeud.svelte';
+	import Suivi from './Suivi.svelte';
 	import type { Session } from './session.svelte.ts';
 
 	let { session, accueil = false }: { session: Session; accueil?: boolean } = $props();
@@ -23,6 +24,8 @@
 			] as const
 		).map(([etat, n, nom]) => ({ etat, n, nom }))
 	);
+
+	const usage = $derived(session.suivi.usage);
 
 	// Wiping everything takes two clicks: the first one only arms the button.
 	let arme = $state(false);
@@ -85,7 +88,8 @@
 	{#if session.faitChoisi}<Fiche {session} />{/if}
 	{#if session.noeudChoisi}<Noeud {session} />{/if}
 	{#if !session.faitChoisi}<Faits {session} />{/if}
-	{#if session.envois.length || session.reports.length}<Envois {session} />{/if}
+	{#if session.suivi.signalements.length || session.suivi.sansReponse.length}<Suivi {session} />{/if}
+	{#if session.envois.length || session.reports.length || session.transmissions.length}<Envois {session} />{/if}
 
 	<footer>
 		<p class="trace">
@@ -97,6 +101,12 @@
 				Aucun modèle d'IA branché : l'assistant trouve par mots-clés.
 			{/if}
 		</p>
+		{#if usage.questions}
+			<p class="trace" data-testid="usage">
+				Cette visite : {usage.questions} question{usage.questions > 1 ? 's' : ''}, dont {usage.questions - usage.parModele}
+				sans appeler de modèle · {usage.jetons} token{usage.jetons > 1 ? 's' : ''} dépensé{usage.jetons > 1 ? 's' : ''}.
+			</p>
+		{/if}
 		<button class="discret" onclick={remettre} onblur={() => (arme = false)}>
 			{arme ? 'Confirmer : tout effacer' : 'Remettre à zéro'}
 		</button>

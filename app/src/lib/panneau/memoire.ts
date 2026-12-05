@@ -1,7 +1,8 @@
 import type { DonneesCerveau } from '@brainscan/moteur/types.ts';
 import type { Instantane, Session } from './session.svelte.ts';
 
-const CLE = 'brainscan:session:1';
+// The number changes with the shape of what is kept: an entry of an older shape is ignored.
+const CLE = 'brainscan:session:2';
 
 /** Short fingerprint of the published brain: what was decided on another brain is not replayed on this one. */
 function empreinte(donnees: DonneesCerveau) {

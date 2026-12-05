@@ -15,16 +15,21 @@
 	// The text last copied: its button says so.
 	let copie = $state<string | null>(null);
 	let outils = $state.raw<{ name: string; description: string }[] | null>(null);
+	// What an agent reads back when it asks the example question through MCP.
+	let recu = $state<string | null>(null);
 
 	const vue = $derived(vues.find((v) => v.id === choisie) ?? vues[0]);
 	const racine = $derived(`${page.url.origin}/api/v1/vues/${vue.id}`);
 	const chemin = $derived(`/api/v1/vues/${vue.id}/rechercher?q=${encodeURIComponent(vue.faits[0]?.sujet ?? '')}`);
 	const extrait = $derived(`curl "${page.url.origin}${chemin}"`);
 	const mcp = $derived(`${page.url.origin}/mcp/${vue.id}`);
+	// The two usual ways to declare a remote MCP server; syntax read in the Claude Code documentation (see CREDITS.md).
+	const commande = $derived(`claude mcp add --transport http brain-scan ${mcp}`);
+	const config = $derived(JSON.stringify({ mcpServers: { 'brain-scan': { type: 'http', url: mcp } } }, null, 2));
 
 	function choisir(id: string) {
 		choisie = id;
-		resultat = erreur = copie = outils = null;
+		resultat = erreur = copie = outils = recu = null;
 	}
 
 	async function copier(texte: string) {
@@ -56,17 +61,35 @@
 		}
 	}
 
+	async function appelMcp<T>(method: string, params?: object): Promise<T> {
+		const reponse = await fetch(`/mcp/${vue.id}`, {
+			method: 'POST',
+			headers: { 'content-type': 'application/json', accept: 'application/json, text/event-stream' },
+			body: JSON.stringify({ jsonrpc: '2.0', id: 1, method, params })
+		});
+		if (!reponse.ok) throw new Error(String(reponse.status));
+		return ((await reponse.json()) as { result: T }).result;
+	}
+
 	// What an agent does first when it connects: ask the door which tools it offers.
 	async function lister() {
 		erreur = null;
 		try {
-			const reponse = await fetch(`/mcp/${vue.id}`, {
-				method: 'POST',
-				headers: { 'content-type': 'application/json', accept: 'application/json, text/event-stream' },
-				body: JSON.stringify({ jsonrpc: '2.0', id: 1, method: 'tools/list' })
+			outils = (await appelMcp<{ tools: typeof outils }>('tools/list')).tools;
+		} catch (e) {
+			erreur = echec(e);
+		}
+	}
+
+	// Then what it does all day: call a tool. The text shown is word for word what the agent receives.
+	async function interroger() {
+		erreur = null;
+		try {
+			const { content } = await appelMcp<{ content: { text: string }[] }>('tools/call', {
+				name: 'rechercher',
+				arguments: { question: `${vue.faits[0]?.sujet ?? ''} ?` }
 			});
-			if (!reponse.ok) throw new Error(String(reponse.status));
-			outils = ((await reponse.json()) as { result: { tools: typeof outils } }).result.tools;
+			recu = content[0].text;
 		} catch (e) {
 			erreur = echec(e);
 		}
@@ -114,6 +137,7 @@
 	<div class="actions">
 		<button class="discret" onclick={() => copier(mcp)}>{copie === mcp ? 'Copiée' : "Copier l'adresse"}</button>
 		<button class="discret" onclick={lister}>Lister ses outils</button>
+		<button class="discret" onclick={interroger}>Interroger comme un agent</button>
 	</div>
 	{#if outils}
 		<dl aria-label="Outils MCP">
@@ -123,12 +147,29 @@
 			{/each}
 		</dl>
 	{/if}
+	{#if recu}
+		<!-- svelte-ignore a11y_no_noninteractive_tabindex (a block that scrolls sideways must be reachable from the keyboard) -->
+		<pre class="recu" tabindex="0" aria-label="Ce que l'agent reçoit">{recu}</pre>
+	{/if}
+
+	<h3>Dans Claude Code, une commande</h3>
+	<!-- svelte-ignore a11y_no_noninteractive_tabindex (a block that scrolls sideways must be reachable from the keyboard) -->
+	<pre tabindex="0" aria-label="Commande Claude Code">{commande}</pre>
+	<div class="actions">
+		<button class="discret" onclick={() => copier(commande)}>{copie === commande ? 'Copiée' : 'Copier la commande'}</button>
+	</div>
+	<h3>Dans un fichier <code>.mcp.json</code></h3>
+	<!-- svelte-ignore a11y_no_noninteractive_tabindex (a block that scrolls sideways must be reachable from the keyboard) -->
+	<pre tabindex="0" aria-label="Configuration MCP">{config}</pre>
+	<div class="actions">
+		<button class="discret" onclick={() => copier(config)}>{copie === config ? 'Copiée' : 'Copier la configuration'}</button>
+	</div>
 	<p class="trace">Transport « Streamable HTTP », révision 2026-07-28 du protocole et clients 2025.</p>
 
 	<h2>Les trois adresses de cette partie du cerveau</h2>
 	<dl>
 		<dt><code>GET {racine}/rechercher?q=…</code></dt>
-		<dd>Une question en clair. Rend le fait trouvé, sa valeur et sa source, ou le refus.</dd>
+		<dd>Une question en clair. Rend le fait trouvé, sa valeur et sa source, ou le refus avec l'équipe qui doit choisir.</dd>
 		<dt><code>GET {racine}/faits/&lt;identifiant&gt;</code></dt>
 		<dd>Un fait précis, par son identifiant.</dd>
 		<dt><code>MCP {page.url.origin}/mcp/{vue.id}</code></dt>
@@ -205,8 +246,18 @@
 	}
 	.actions {
 		display: flex;
+		flex-wrap: wrap;
 		gap: 0.5rem;
 		margin: 0.6rem 0;
+	}
+	h3 {
+		margin: 1.4rem 0 0.5rem;
+		font: 600 1rem/1.3 var(--mono);
+	}
+	/* Prose an agent reads: it wraps instead of scrolling sideways. */
+	.recu {
+		white-space: pre-wrap;
+		border-top: 4px solid var(--rouge);
 	}
 	code {
 		font: 0.85rem var(--mono);

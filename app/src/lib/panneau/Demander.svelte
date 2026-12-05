@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { enumerer } from '#lib/responsables.ts';
 	import Marque from './Marque.svelte';
 	import { visible } from './visible.ts';
 	import type { Session } from './session.svelte.ts';
@@ -46,7 +47,8 @@
 		{#if session.attente}
 			<p class="reponse attente">Le modèle cherche…</p>
 		{:else if session.echange}
-			{@const { fait, reponse, par, recu, panne } = session.echange}
+			{@const { fait, reponse, par, jetons, recu, panne } = session.echange}
+			{@const equipes = fait ? session.responsables(fait) : []}
 			{@const refus = !!reponse && 'refus' in reponse}
 			{#key session.echange}
 				<div class={['reponse', { refus, vide: !fait }]} data-testid="reponse" {@attach visible('nearest')}>
@@ -58,6 +60,7 @@
 								? 'Je ne peux pas répondre à cette question pour le moment.'
 								: 'Je ne sais pas : aucun fait du cerveau ne répond à cette question.'}
 						</p>
+						{#if !panne}<p class="trace">Question notée : elle manque à la documentation.</p>{/if}
 						{#if !panne && session.faits.length}
 							<!-- A miss is not a dead end: what the brain does know, one tap away. -->
 							<p>Ce que le cerveau sait :</p>
@@ -72,17 +75,28 @@
 							<strong><Marque etat="conflit" /> Je ne réponds pas :</strong>
 							{reponse.enonces.length} pages se contredisent sur ce point. Choisissez d'abord la bonne valeur.
 						</p>
+						{#if equipes.length}<p>À choisir par : {enumerer(equipes)}.</p>{/if}
 					{:else}
 						<p class="valeur"><strong>{reponse.valeur} {reponse.unite}</strong></p>
 						<p>
 							Source :
 							<a href={reponse.source.url} target="_blank" rel="noreferrer">{reponse.source.page} · {reponse.source.titre}</a>
 						</p>
+						{#if session.signale(fait.id)}
+							<p class="signalee">Réponse signalée, à vérifier{equipes.length ? ` par : ${enumerer(equipes)}` : ''}.</p>
+						{/if}
 					{/if}
 					{#if fait}
 						<p class="trace">
-							Trouvé par {par === 'ia' ? 'le modèle' : 'la recherche'}{recu ? ` · Reçu ${recu} gardé : si cette valeur change, la personne sera prévenue.` : ''}
+							{par === 'ia'
+								? `Fait trouvé par le modèle · ${jetons} tokens`
+								: 'Fait trouvé par la recherche, sans modèle · 0 token'}{recu
+								? ` · Reçu ${recu} gardé : si cette valeur change, la personne sera prévenue.`
+								: ''}
 						</p>
+						{#if reponse && 'valeur' in reponse && !session.signale(fait.id)}
+							<button class="lien" onclick={() => session.signaler()}>Signaler cette réponse</button>
+						{/if}
 					{/if}
 				</div>
 			{/key}
@@ -151,6 +165,9 @@
 	}
 	.refus strong {
 		color: var(--rouge);
+	}
+	.signalee {
+		color: var(--orange);
 	}
 	.valeur strong {
 		font: 700 2rem/1.1 var(--mono);

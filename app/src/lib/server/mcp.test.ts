@@ -47,7 +47,8 @@ describe('MCP', () => {
 		const texte = (r.content as { text: string }[])[0].text;
 		expect(texte).toContain('pas de réponse');
 		expect(texte).toContain('https://brainscan.test/nordia/politique-de-frais#repas-en-deplacement');
-		expect(r.structuredContent).toMatchObject({ fait: 'F-plafond-repas', reponse: { refus: 'conflit' } });
+		expect(texte).toContain('À choisir par : Équipe Finance.');
+		expect(r.structuredContent).toMatchObject({ fait: 'F-plafond-repas', reponse: { refus: 'conflit' }, responsables: ['Équipe Finance'] });
 	});
 
 	it('gives an agreed value with its source, and reports bad input inside the result', () => {

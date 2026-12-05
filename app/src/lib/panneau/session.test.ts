@@ -17,7 +17,7 @@ const ia = (router: IA['router']): IA & { appels: string[] } => {
 
 describe('the assistant', () => {
 	it('does not call the model when the search finds the fact', async () => {
-		const modele = ia(async () => 'F-teletravail');
+		const modele = ia(async () => ({ fait: 'F-teletravail', jetons: 120 }));
 		const session = creerSession(donnees, modele);
 		await session.demander('Quel est le plafond pour un repas ?');
 		expect(modele.appels).toEqual([]);
@@ -25,7 +25,7 @@ describe('the assistant', () => {
 	});
 
 	it('asks the model when the search finds nothing, and still reads the value from the engine', async () => {
-		const session = creerSession(donnees, ia(async () => 'F-rotation-mdp'));
+		const session = creerSession(donnees, ia(async () => ({ fait: 'F-rotation-mdp', jetons: 120 })));
 		await session.demander('Tous les combien dois-je modifier mes identifiants ?');
 		expect(session.echange).toMatchObject({ par: 'ia', reponse: { valeur: '90', unite: 'jours' } });
 		expect(session.recus.at(-1)).toMatchObject({ id: session.echange?.recu, valeur_donnee: '90' });
@@ -53,7 +53,7 @@ describe('the assistant', () => {
 
 describe('repair', () => {
 	it('proposes a checked fix per page and a note per person once approved', async () => {
-		const session = creerSession(donnees, ia(async () => null));
+		const session = creerSession(donnees, ia(async () => ({ fait: null, jetons: 120 })));
 		session.trancher('F-plafond-repas', '28');
 		expect(session.corrections.map((c) => c.valide)).toEqual([true, true]);
 		expect(session.envois).toEqual([]);
@@ -91,7 +91,7 @@ describe('a choice', () => {
 	});
 
 	it('taken back, drops the rewording a model wrote for it', async () => {
-		const session = creerSession(donnees, ia(async () => null));
+		const session = creerSession(donnees, ia(async () => ({ fait: null, jetons: 120 })));
 		session.trancher('F-plafond-repas', '28');
 		await session.reformuler('F-plafond-repas', 'S-frais-faq');
 		session.annulerChoix('F-plafond-repas');
@@ -155,5 +155,86 @@ describe('nodes and links', () => {
 		session.remettreAZero();
 		expect(session.liens).toEqual(donnees.liens);
 		expect(session.noeuds).toEqual(donnees.noeuds);
+	});
+});
+
+describe('what the visit leaves to follow up', () => {
+	it('names the teams owning the pages of a fact, and hands the fact over to them once', () => {
+		const session = creerSession(donnees);
+		const fait = session.faits.find((f) => f.id === 'F-longueur-mdp')!;
+		expect(session.responsables(fait)).toEqual(['Équipe Sécurité', 'Équipe Informatique']);
+		expect(session.equipe('S-frais-faq')).toBeNull();
+
+		session.transmettre(fait.id);
+		session.transmettre(fait.id);
+		expect(session.transmissions).toHaveLength(1);
+		expect(session.transmissions[0].texte).toMatch(/12 caractères.*14 caractères/);
+
+		// Choosing the value settles it: nobody is still asked to choose.
+		session.trancher(fait.id, '12');
+		expect(session.transmissions).toEqual([]);
+	});
+
+	it('does not count an ownership link a human removed', () => {
+		const session = creerSession(donnees);
+		session.supprimerLien('S-rh-accord', 'E-rh');
+		const fait = session.faits.find((f) => f.id === 'F-teletravail')!;
+		expect(session.responsables(fait)).toEqual([]);
+		expect(() => session.transmettre(fait.id)).toThrow(/responsable/);
+	});
+
+	it('keeps a flagged answer to check until a human confirms the value', async () => {
+		const session = creerSession(donnees);
+		expect(() => session.signaler()).toThrow();
+		await session.demander('Délai de dépôt d\'une note de frais ?');
+		session.signaler();
+		session.signaler();
+		expect(session.suivi.signalements).toMatchObject([{ fait: 'F-delai-notes', valeur: '30' }]);
+		expect(session.signale('F-delai-notes')).toBe(true);
+
+		session.confirmer('F-delai-notes');
+		expect(session.signale('F-delai-notes')).toBe(false);
+		expect(session.faits.find((f) => f.id === 'F-delai-notes')).toMatchObject({ verite: '30', tranche_par: 'visiteur' });
+		expect(session.compteurs).toEqual(creerSession(donnees).compteurs);
+	});
+
+	it('cannot flag a refusal, nor confirm a fact in conflict', async () => {
+		const session = creerSession(donnees);
+		await session.demander('Plafond repas en déplacement ?');
+		expect(() => session.signaler()).toThrow();
+		expect(() => session.confirmer('F-plafond-repas')).toThrow(/conflit/);
+	});
+
+	it('lists the questions nothing answers, once each, and not the outages', async () => {
+		const session = creerSession(donnees);
+		await session.demander('Quelle heure est-il ?');
+		await session.demander('quelle heure est-il ?');
+		expect(session.suivi.sansReponse).toEqual([{ question: 'Quelle heure est-il ?', fois: 2 }]);
+		session.oublierQuestion('Quelle heure est-il ?');
+		expect(session.suivi.sansReponse).toEqual([]);
+
+		const enPanne = creerSession(
+			donnees,
+			ia(async () => {
+				throw new Error('Le modèle est injoignable.');
+			})
+		);
+		await enPanne.demander('Quelle heure est-il ?');
+		expect(enPanne.suivi.sansReponse).toEqual([]);
+	});
+
+	it('counts how each answer was found, and the tokens only when a model was called', async () => {
+		const session = creerSession(donnees, ia(async () => ({ fait: 'F-rotation-mdp', jetons: 120 })));
+		await session.demander('Plafond repas en déplacement ?');
+		expect(session.echange).toMatchObject({ par: 'recherche', jetons: 0 });
+		await session.demander('Tous les combien dois-je modifier mes identifiants ?');
+		expect(session.echange).toMatchObject({ par: 'ia', jetons: 120 });
+		expect(session.suivi.usage).toEqual({ questions: 2, parModele: 1, jetons: 120 });
+
+		const garde = JSON.parse(JSON.stringify(session.instantane));
+		session.remettreAZero();
+		expect(session.suivi.usage.questions).toBe(0);
+		session.reprendre(garde);
+		expect(session.suivi.usage.jetons).toBe(120);
 	});
 });

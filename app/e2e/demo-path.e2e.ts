@@ -136,7 +136,7 @@ test('demo mode plays the whole journey from the keyboard', async ({ page }) => 
 
 test('the tour never costs the visitor their work, and an unreadable memory does not break the page', async ({ page }) => {
 	// What a crashed tab or another version may leave behind.
-	await page.addInitScript(() => sessionStorage.getItem('brainscan:session:1') ?? sessionStorage.setItem('brainscan:session:1', '{oops'));
+	await page.addInitScript(() => sessionStorage.getItem('brainscan:session:2') ?? sessionStorage.setItem('brainscan:session:1', '{oops'));
 	await page.goto('/scan');
 	await page.waitForLoadState('networkidle');
 	const compteurs = page.getByTestId('compteurs');

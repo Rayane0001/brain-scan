@@ -3,6 +3,7 @@ import { API_TOKEN } from '$app/env/private';
 import { donnees } from '@brainscan/moteur/donnees.ts';
 import { repondre } from '@brainscan/moteur/moteur.ts';
 import { rechercher } from '@brainscan/moteur/recherche.ts';
+import { responsables } from '#lib/responsables.ts';
 import { laQuestion, ouvrirVue } from '#lib/server/vues.ts';
 import type { RequestHandler } from './$types';
 
@@ -18,6 +19,8 @@ export const GET: RequestHandler = ({ params, url, request }) => {
 		question,
 		fait: fait?.id ?? null,
 		reponse: fait ? repondre(fait, donnees.sections) : null,
+		// The teams owning the pages of this fact: who to turn to when the answer is a refusal.
+		responsables: fait ? responsables(fait, donnees) : [],
 		chemin
 	});
 };

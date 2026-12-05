@@ -30,6 +30,11 @@
 			<span>Ici, une IA a déjà répondu {reponses} fois sur un fait que les pages contredisent.</span>
 		{/if}
 	</p>
+	<!-- The problem is measured, not assumed: the figure is quoted from the paper's abstract. -->
+	<p class="trace preuve">
+		Même Wikipédia en anglais : au moins 3,3 % de ses faits en contredisent un autre
+		(<a href="https://arxiv.org/abs/2509.23233" target="_blank" rel="noreferrer">étude CLAIRE, EMNLP 2025</a>).
+	</p>
 	<div class="actions">
 		<button onclick={onvisite}>Lancer la démo</button>
 		<button class="discret" onclick={onfermer}>Explorer moi-même</button>
@@ -49,6 +54,9 @@
 	span {
 		color: var(--creme);
 	}
+	.preuve {
+		margin: -0.45rem 0 0.85rem;
+	}
 	.actions {
 		display: flex;
 		flex-wrap: wrap;
@@ -58,6 +66,10 @@
 		p {
 			margin: 0.3rem 0 0.6rem;
 			font-size: 0.95rem;
+		}
+		.preuve {
+			margin-top: -0.3rem;
+			font-size: 0.8rem;
 		}
 		button {
 			padding-inline: 0.6rem;

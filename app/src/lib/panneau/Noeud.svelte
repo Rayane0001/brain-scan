@@ -149,7 +149,7 @@
 		justify-content: flex-start;
 		min-height: 2rem;
 		padding: 0;
-		font: 600 0.95rem/1.3 system-ui, sans-serif;
+		font: 600 0.95rem/1.3 var(--mono);
 		text-align: left;
 		overflow-wrap: anywhere;
 		text-decoration: underline 1px;

@@ -1,10 +1,8 @@
 /* The app's own controls, in one place. Everything is scoped to `.ui`, so the brain component
    (another project) keeps its styles; `:where` keeps these rules easy to override in a component. */
 :root {
-	/* The event's two typefaces (see CREDITS.md). The system fonts show until they load, and if they never do. */
-	--texte: 'Barlow', system-ui, sans-serif;
-	--mono: 'JetBrains Mono', ui-monospace, 'Cascadia Mono', Consolas, 'Liberation Mono', monospace;
-	font-family: var(--texte);
+	/* The charter's two typefaces come from the brain's tokens: Tektur for titles, JetBrains Mono for everything else. */
+	--mono: var(--police-texte);
 	--discret: color-mix(in srgb, var(--creme) 72%, var(--fond));
 	scrollbar-color: var(--surface-2) transparent;
 	scrollbar-width: thin;
@@ -18,13 +16,11 @@
 }
 
 .ui {
-	/* Barlow runs small: one notch up keeps long passages comfortable. */
-	font-size: 1.0625rem;
 	line-height: 1.45;
 }
 .ui :where(h1, h2, h3) {
+	font-family: var(--police-titre);
 	font-weight: 700;
-	letter-spacing: -0.01em;
 	text-wrap: balance;
 	overflow-wrap: anywhere;
 }
@@ -160,6 +156,23 @@
 	font: 600 0.75rem/1.2 var(--mono);
 	box-shadow: inset 0 0 0 1px currentColor;
 	opacity: 0.75;
+}
+/* An action that is not the next step: it reads as a link, and keeps a finger-sized target. */
+.ui :where(button.lien) {
+	justify-content: flex-start;
+	padding: 0.3rem 0;
+	font: inherit;
+	font-size: 0.9rem;
+	text-decoration: underline 1px;
+	text-underline-offset: 0.2em;
+	color: var(--jaune);
+	background: none;
+}
+@media (hover: hover) {
+	.ui :where(button.lien:hover:not(:disabled)) {
+		color: var(--creme);
+		background: none;
+	}
 }
 /* Done: a drawn tick, then the words. */
 .ui :where(.ok) {
