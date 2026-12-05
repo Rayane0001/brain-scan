@@ -126,3 +126,25 @@ it('laisse les reçus incertains en revue sans les transformer en propositions a
 	expect(revue.etat).toBe('revue_manuelle');
 	expect(appliquer(reg, soumettre(revue.id), t)).toHaveProperty('refus');
 });
+
+it('regroupe les réponses erronées d’un destinataire dans une seule correction', () => {
+	const [premier, suivant] = incident.impact.recus.filter((r) => r.classement === 'errone').map((r) => r.recu);
+	const index = indexerRecus([premier, { ...suivant, destinataire: premier.destinataire }]);
+	const impact = analyserImpact(donnees, resolution, index, new Set());
+	const reg = accepter(vide, { type: 'ouvrir', resolution, impact });
+	const [i] = Object.values(reg.incidents);
+	const personnes = Object.values(i.corrections).filter((c) => c.cible.type === 'personne');
+	expect(personnes.map((c) => c.cible)).toEqual([
+		{ type: 'personne', destinataire: premier.destinataire, recus: [premier.id, suivant.id] }
+	]);
+});
+
+it('envoie une page dont la section a disparu en revue manuelle', () => {
+	const donneesIncompletes = { ...donnees, sections: donnees.sections.filter((s) => s.id !== 'S-frais-faq') };
+	const impact = analyserImpact(donneesIncompletes, resolution, index, new Set());
+	const reg = accepter(vide, { type: 'ouvrir', resolution, impact });
+	const [i] = Object.values(reg.incidents);
+	const page = Object.values(i.corrections).find((c) => c.cible.type === 'page' && c.cible.section === 'S-frais-faq')!;
+	expect(page.etat).toBe('revue_manuelle');
+	expect(appliquer(reg, soumettre(page.id), t)).toHaveProperty('refus');
+});

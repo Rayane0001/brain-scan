@@ -36,8 +36,9 @@ export function validerRecu(r: unknown, donnees: Corpus): { ok: true; recu: Recu
 export function creerRecu(entree: EntreeRecu, existants: readonly RecuTrace[], sections: Section[]): RecuTrace | null {
 	const { fait, reponse, question, destinataire, via, date, origine } = entree;
 	if ('refus' in reponse) return null;
-	const section = sections.find((s) => s.id === reponse.source.id);
-	if (!section || !fait.enonces.some((e) => e.section === section.id && e.valeur === reponse.valeur && verifier(e, section))) {
+	const section = reponse.source;
+	if (!sections.some((s) => s.id === section.id) ||
+		!fait.enonces.some((e) => e.section === section.id && e.valeur === reponse.valeur && verifier(e, section))) {
 		throw new Error('La source du reçu ne justifie pas la réponse.');
 	}
 	const ids = new Set(existants.map((r) => r.id));

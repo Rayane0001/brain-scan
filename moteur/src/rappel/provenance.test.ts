@@ -26,6 +26,11 @@ describe('provenance des reçus', () => {
 		expect(validerRecu(recu, donnees)).toEqual({ ok: true, recu });
 	});
 
+	it('conserve le commit de la réponse si le catalogue a reçu une nouvelle version', () => {
+		const catalogue = donnees.sections.map((s) => s.id === recu.section ? { ...s, commit: 'version-suivante' } : s);
+		expect(creerRecu(entree, [], catalogue)?.commit).toBe(recu.commit);
+	});
+
 	it('refuse une référence absente ou une réponse sans énoncé correspondant', () => {
 		expect(() => creerRecu(entree, [], [])).toThrow(/source/);
 		expect(() => creerRecu({ ...entree, fait: { ...fait, enonces: [] } }, [], donnees.sections)).toThrow(/source/);
