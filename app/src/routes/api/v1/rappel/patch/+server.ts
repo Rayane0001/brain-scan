@@ -11,7 +11,7 @@ import type { RequestHandler } from './$types';
 const TAILLE_MAX = 8 * 1024;
 const CLES = ['fait', 'valeur', 'nature', 'effetLe', 'valeurPrecedente', 'version', 'section', 'sortieInjectee'] as const;
 const sansCache = { headers: { 'cache-control': 'no-store' } };
-const cache = creerCache<ResultatCorrectif>({ max: 200, dureeMs: 30 * 60_000 });
+const cache = creerCache<ResultatCorrectif & { fournisseur: { nom: string; modele: string } | null }>({ max: 200, dureeMs: 30 * 60_000 });
 
 // Proposes a targeted edit of one page that states another value than the decision. Nothing is written
 // anywhere: the result is a validated proposal and a diff for a human to approve or export.
@@ -37,6 +37,8 @@ export const POST: RequestHandler = async (event) => {
 	if (enCache) return json({ ...enCache, cache: true }, sansCache);
 
 	const resultat = await proposerCorrectif(section, resolution, fait, { ia: choisi, injection, delaiMs: choisi?.delaiMs ?? 10_000 });
-	if (cle && resultat.mode === 'ia') cache.ecrire(cle, resultat);
-	return json({ ...resultat, cache: false }, sansCache);
+	// Provider and model name only: never headers, keys or URLs with credentials.
+	const sortie = { ...resultat, fournisseur: choisi && { nom: choisi.nom, modele: choisi.modele } };
+	if (cle && resultat.mode === 'ia') cache.ecrire(cle, sortie);
+	return json({ ...sortie, cache: false }, sansCache);
 };
