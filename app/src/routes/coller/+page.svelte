@@ -43,9 +43,9 @@ Les notes de frais sont remboursées sous 45 jours. Le plafond d'un repas est de
 		<Logo />
 		<h1><a href="/">Brain Scan</a></h1>
 		{#if donnees}
-			<button class="discret" onclick={() => (donnees = null)}>Coller d'autres documents</button>
+			<button class="discret" onclick={() => (donnees = null)}>Recommencer</button>
 		{/if}
-		<a class="bouton discret" href="/scan?corpus=vca">Retour à la démo</a>
+		<a class="bouton discret" href="/scan?corpus=vca">La démo</a>
 	</header>
 	{#if donnees}
 		{#key donnees}<Resultat {donnees} />{/key}
@@ -88,12 +88,14 @@ Les notes de frais sont remboursées sous 45 jours. Le plafond d'un repas est de
 		font-size: 1.6rem;
 		line-height: 1;
 		letter-spacing: -0.02em;
+		white-space: nowrap;
 	}
 	h1 a {
 		color: var(--accord);
 		text-decoration: none;
 	}
 	form {
+		box-sizing: border-box;
 		width: min(46rem, 100%);
 		margin: 0 auto;
 		padding: 1.2rem 1rem 3rem;
@@ -107,6 +109,7 @@ Les notes de frais sont remboursées sous 45 jours. Le plafond d'un repas est de
 	}
 	textarea {
 		display: block;
+		box-sizing: border-box;
 		width: 100%;
 		margin: 1rem 0 0.5rem;
 		padding: 0.8rem;
@@ -125,6 +128,17 @@ Les notes de frais sont remboursées sous 45 jours. Le plafond d'un repas est de
 	@media (max-width: 760px) {
 		main.scanne {
 			grid-template: auto 40dvh minmax(0, 1fr) / minmax(0, 1fr);
+		}
+		h1 {
+			font-size: 1.2rem;
+		}
+		header {
+			gap: 0.4rem;
+			padding: 0.45rem 0.75rem;
+		}
+		header > :global(:is(a, button)) {
+			padding-inline: 0.6rem;
+			font-size: 0.72rem;
 		}
 	}
 </style>
