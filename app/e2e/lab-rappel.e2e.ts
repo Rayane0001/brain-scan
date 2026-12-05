@@ -35,12 +35,13 @@ test('le lab Rappel génère, analyse, passe ses régressions et rejette une sor
 	await page.getByRole('tab', { name: /^Incident simulé/ }).click();
 	await expect(page.getByTestId('progression')).toContainText('À rédiger');
 
-	await page.getByRole('link', { name: 'Confiance et audit' }).click();
+	// Full navigations: on mobile the advanced links live behind the menu drawer.
+	await page.goto('/scan/rappel/avance/confiance');
 	await expect(page.getByRole('heading', { name: 'Confiance et audit' })).toBeVisible();
 	await page.getByRole('button', { name: 'Lancer les régressions' }).click();
 	await expect(page.getByTestId('regressions-bilan')).toHaveText(/^(\d+)\/\1 réussies$/);
 
-	await page.getByRole('link', { name: 'Intelligence artificielle' }).click();
+	await page.goto('/scan/rappel/avance/ia');
 	await expect(page.getByRole('heading', { name: 'Bac à sable IA' })).toBeVisible();
 	await page.getByRole('button', { name: 'Préréglage : « 280 »' }).click();
 	await page.getByRole('button', { name: 'Valider la sortie injectée' }).click();
