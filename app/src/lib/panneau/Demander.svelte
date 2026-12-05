@@ -70,7 +70,7 @@
 					{:else if 'refus' in reponse}
 						<p>
 							<strong><Marque etat="conflit" /> Je ne réponds pas :</strong>
-							{reponse.enonces.length} pages se contredisent sur ce point. Tranchez d'abord.
+							{reponse.enonces.length} pages se contredisent sur ce point. Choisissez d'abord la bonne valeur.
 						</p>
 					{:else}
 						<p class="valeur"><strong>{reponse.valeur} {reponse.unite}</strong></p>

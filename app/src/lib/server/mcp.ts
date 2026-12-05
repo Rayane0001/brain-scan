@@ -1,92 +1,126 @@
-import type { Vue } from '@brainscan/moteur/types.ts';
-import { chercher, lireFait, voisins } from './vues.ts';
+import type { DonneesCerveau, Fait, Reponse, Vue } from '@brainscan/moteur/types.ts';
+import { repondre } from '@brainscan/moteur/moteur.ts';
+import { rechercher } from '@brainscan/moteur/recherche.ts';
 
-// The MCP door of a view (Model Context Protocol, Streamable HTTP): the same readings as the REST
-// addresses, as tools an agent discovers by itself. Written from the specification, revision 2025-11-25:
-// one JSON answer per request, no session, no stream. The 2026-07-28 revision (no handshake) is not covered.
+// MCP server over Streamable HTTP, stateless, JSON responses only. Two tools, read-only, on one view of the brain.
+// Modern clients (2026-07-28) send their version with every request; older ones open with `initialize`.
+// Spec: https://modelcontextprotocol.io/specification/2026-07-28/basic/transports/streamable-http
 
-export const VERSIONS = ['2025-11-25', '2025-06-18', '2025-03-26'];
-
-const texte = (description: string) => ({ type: 'string', description });
-const entree = (nom: string, description: string) => ({
-	type: 'object',
-	properties: { [nom]: texte(description) },
-	required: [nom]
-});
+const MODERNE = '2026-07-28';
+const ANCIENNES = ['2025-11-25', '2025-06-18', '2025-03-26'];
+const VERSION = 'io.modelcontextprotocol/protocolVersion';
+const SERVEUR = { name: 'brain-scan', title: 'Brain Scan', version: '1.0.0' };
+const CONSIGNES =
+	"Brain Scan donne la valeur en vigueur d'un fait de l'entreprise avec sa source, ou refuse quand les pages se contredisent. Ne devine jamais une valeur refusée : dis qu'un humain doit choisir la bonne valeur.";
 
 const OUTILS = [
 	{
 		name: 'rechercher',
-		title: 'Rechercher dans le cerveau',
+		title: 'Chercher un fait',
 		description:
-			"Trouve le fait de l'entreprise qui répond à une question. Rend sa valeur et sa source, ou un refus si les pages de l'entreprise se contredisent.",
-		inputSchema: entree('question', 'La question, en clair'),
-		lire: chercher,
-		absent: null
+			"Pose une question sur l'entreprise (règle, montant, délai). Renvoie la valeur avec sa source, ou un refus si les pages se contredisent.",
+		inputSchema: { type: 'object', properties: { question: { type: 'string', maxLength: 300 } }, required: ['question'] }
 	},
 	{
 		name: 'lire_fait',
 		title: 'Lire un fait',
-		description: 'Rend la valeur et la source d’un fait connu par son identifiant, ou un refus si ses pages se contredisent.',
-		inputSchema: entree('fait', 'Identifiant du fait, tel que rendu par rechercher'),
-		lire: lireFait,
-		absent: 'Fait inconnu dans cette vue'
-	},
-	{
-		name: 'voisins',
-		title: 'Voisins d’un nœud',
-		description: 'Liste les nœuds liés à un nœud du cerveau (pages, équipes, outils, processus), avec la relation.',
-		inputSchema: entree('noeud', 'Identifiant du nœud'),
-		lire: voisins,
-		absent: 'Nœud inconnu dans cette vue'
+		description: "Lit un fait par son identifiant (par exemple F-plafond-repas) : valeur et source, ou refus s'il est en conflit.",
+		inputSchema: { type: 'object', properties: { fait: { type: 'string' } }, required: ['fait'] }
 	}
 ];
 
-const resultat = (id: unknown, result: object) => ({ jsonrpc: '2.0', id, result });
-export const erreur = (id: unknown, code: number, message: string) => ({ jsonrpc: '2.0', id, error: { code, message } });
-/** What went wrong inside a tool goes back as a result: the model reads it and can try again. */
-const contenu = (dit: unknown, isError = false) => ({
-	content: [{ type: 'text', text: typeof dit === 'string' ? dit : JSON.stringify(dit) }],
-	isError
-});
+type Message = { jsonrpc?: unknown; id?: string | number | null; method?: unknown; params?: Record<string, unknown> };
+export type ReponseMcp = { statut: number; corps: unknown };
 
-function appeler(vue: Vue, params: unknown) {
-	const { name, arguments: fournis } = (params ?? {}) as { name?: unknown; arguments?: Record<string, unknown> };
-	const outil = OUTILS.find((o) => o.name === name);
-	if (!outil) return null;
-	const [nom] = outil.inputSchema.required;
-	const valeur = fournis?.[nom];
-	if (typeof valeur !== 'string' || !valeur.trim() || valeur.length > 300) {
-		return contenu(`Argument « ${nom} » manquant, vide ou trop long (300 caractères au plus).`, true);
+const erreur = (statut: number, id: Message['id'], code: number, message: string, data?: unknown): ReponseMcp => ({
+	statut,
+	corps: { jsonrpc: '2.0', id: id ?? null, error: { code, message, ...(data === undefined ? {} : { data }) } }
+});
+const resultat = (id: Message['id'], result: unknown): ReponseMcp => ({ statut: 200, corps: { jsonrpc: '2.0', id, result } });
+const outil = (id: Message['id'], texte: string, structure: unknown, isError = false) =>
+	resultat(id, { resultType: 'complete', content: [{ type: 'text', text: texte }], structuredContent: structure, isError });
+
+function enTexte(fait: Fait, reponse: Reponse, donnees: DonneesCerveau, origine: string): string {
+	if (!('refus' in reponse)) {
+		return `${fait.sujet} : ${reponse.valeur} ${reponse.unite}. Source : ${reponse.source.page} · ${reponse.source.titre} (${origine}${reponse.source.url}).`;
 	}
-	const lu = outil.lire(vue, valeur.trim());
-	return lu ? contenu(lu) : contenu(`${outil.absent} : ${valeur}`, true);
+	const pages = reponse.enonces.map((e) => {
+		const s = donnees.sections.find((x) => x.id === e.section)!;
+		return `- ${s.page} · ${s.titre} dit ${e.valeur} ${fait.unite} (« ${e.citation} », ${origine}${s.url})`;
+	});
+	return `${fait.sujet} : pas de réponse, les pages se contredisent. Un humain doit choisir la bonne valeur dans Brain Scan.\n${pages.join('\n')}`;
 }
 
-/** One JSON-RPC message in, one answer out. Null: a notification or a client response, nothing to answer. */
-export function traiter(message: unknown, vue: Vue): object | null {
-	if (!message || typeof message !== 'object' || Array.isArray(message)) return erreur(null, -32600, 'Requête JSON-RPC invalide');
-	const { jsonrpc, id, method, params } = message as { jsonrpc?: unknown; id?: unknown; method?: unknown; params?: unknown };
-	if (jsonrpc !== '2.0') return erreur(id ?? null, -32600, 'Requête JSON-RPC invalide');
-	if (id === undefined || id === null || typeof method !== 'string') return null;
+function appeler(id: Message['id'], params: Record<string, unknown>, donnees: DonneesCerveau, vue: Vue, origine: string): ReponseMcp {
+	const args = (params.arguments ?? {}) as Record<string, unknown>;
+	const dansVue = (f: Fait) => vue.domaines.includes(donnees.noeuds.find((n) => n.id === f.id)?.domaine ?? '');
+	let fait: Fait | undefined;
+	if (params.name === 'rechercher') {
+		const question = typeof args.question === 'string' ? args.question.trim() : '';
+		if (!question || question.length > 300) return outil(id, 'Question vide ou trop longue (300 caractères au plus).', null, true);
+		const trouve = rechercher(question, donnees, vue).faits[0];
+		fait = donnees.faits.find((f) => f.id === trouve);
+		if (!fait) return outil(id, "Aucun fait de l'entreprise ne répond à cette question.", { fait: null }, false);
+	} else if (params.name === 'lire_fait') {
+		fait = donnees.faits.find((f) => f.id === args.fait && dansVue(f));
+		if (!fait) return outil(id, `Fait inconnu dans cette vue : ${String(args.fait)}`, null, true);
+	} else {
+		return erreur(200, id, -32602, `Outil inconnu : ${String(params.name)}`);
+	}
+	const reponse = repondre(fait, donnees.sections);
+	return outil(id, enTexte(fait, reponse, donnees, origine), { fait: fait.id, reponse });
+}
+
+/** One JSON-RPC message in, one HTTP answer out. `entete` is the MCP-Protocol-Version header, `methode` the Mcp-Method one. */
+export function traiterMcp(
+	message: Message,
+	entete: string | null,
+	methode: string | null,
+	donnees: DonneesCerveau,
+	vue: Vue,
+	origine: string
+): ReponseMcp {
+	const { id, method } = message;
+	const params = message.params ?? {};
+	if (message.jsonrpc !== '2.0' || typeof method !== 'string') return erreur(400, id, -32600, 'Requête JSON-RPC invalide.');
+	if (id === undefined) return { statut: 202, corps: null }; // a notification: nothing to answer
 
 	if (method === 'initialize') {
-		const demandee = (params as { protocolVersion?: unknown } | undefined)?.protocolVersion;
+		const demandee = String(params.protocolVersion ?? '');
 		return resultat(id, {
-			protocolVersion: VERSIONS.find((v) => v === demandee) ?? VERSIONS[0],
+			protocolVersion: ANCIENNES.includes(demandee) ? demandee : ANCIENNES[0],
 			capabilities: { tools: {} },
-			serverInfo: { name: 'brain-scan', title: `Brain Scan · ${vue.nom}`, version: '0.0.1' },
-			instructions:
-				"Chaque valeur vient des documents de l'entreprise, avec sa source. Sur un refus, ne donnez aucune valeur : dites que les pages se contredisent."
+			serverInfo: SERVEUR,
+			instructions: CONSIGNES
 		});
 	}
-	if (method === 'ping') return resultat(id, {});
-	if (method === 'tools/list') {
-		return resultat(id, { tools: OUTILS.map(({ name, title, description, inputSchema }) => ({ name, title, description, inputSchema })) });
+
+	const version = (params._meta as Record<string, unknown> | undefined)?.[VERSION];
+	if (version !== undefined) {
+		if (version !== entete || (methode !== null && methode !== method)) {
+			return erreur(400, id, -32020, 'Les en-têtes MCP ne correspondent pas au corps de la requête.');
+		}
+		if (version !== MODERNE) return erreur(400, id, -32022, 'Unsupported protocol version', { supported: [MODERNE, ...ANCIENNES], requested: version });
 	}
-	if (method === 'tools/call') {
-		const rendu = appeler(vue, params);
-		return rendu ? resultat(id, rendu) : erreur(id, -32602, `Outil inconnu : ${String((params as { name?: unknown })?.name)}`);
+
+	switch (method) {
+		case 'server/discover':
+			return resultat(id, {
+				resultType: 'complete',
+				supportedVersions: [MODERNE, ...ANCIENNES],
+				capabilities: { tools: {} },
+				_meta: { 'io.modelcontextprotocol/serverInfo': SERVEUR },
+				instructions: CONSIGNES,
+				ttlMs: 3_600_000,
+				cacheScope: 'public'
+			});
+		case 'ping':
+			return resultat(id, {});
+		case 'tools/list':
+			return resultat(id, { resultType: 'complete', tools: OUTILS, ttlMs: 3_600_000, cacheScope: 'public' });
+		case 'tools/call':
+			return appeler(id, params, donnees, vue, origine);
+		default:
+			return erreur(404, id, -32601, `Méthode inconnue : ${method}`);
 	}
-	return erreur(id, -32601, `Méthode inconnue : ${method}`);
 }

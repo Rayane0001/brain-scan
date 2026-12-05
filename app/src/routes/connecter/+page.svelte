@@ -20,7 +20,7 @@
 	const racine = $derived(`${page.url.origin}/api/v1/vues/${vue.id}`);
 	const chemin = $derived(`/api/v1/vues/${vue.id}/rechercher?q=${encodeURIComponent(vue.faits[0]?.sujet ?? '')}`);
 	const extrait = $derived(`curl "${page.url.origin}${chemin}"`);
-	const mcp = $derived(`${racine}/mcp`);
+	const mcp = $derived(`${page.url.origin}/mcp/${vue.id}`);
 
 	function choisir(id: string) {
 		choisie = id;
@@ -60,7 +60,7 @@
 	async function lister() {
 		erreur = null;
 		try {
-			const reponse = await fetch(`/api/v1/vues/${vue.id}/mcp`, {
+			const reponse = await fetch(`/mcp/${vue.id}`, {
 				method: 'POST',
 				headers: { 'content-type': 'application/json', accept: 'application/json, text/event-stream' },
 				body: JSON.stringify({ jsonrpc: '2.0', id: 1, method: 'tools/list' })
@@ -76,7 +76,7 @@
 <svelte:head><title>Connecter une IA · Brain Scan</title></svelte:head>
 
 <main class="ui">
-	<a class="bouton discret retour" href="/">Retour au cerveau</a>
+	<a class="bouton discret retour" href="/scan">Retour au cerveau</a>
 	<h1>Connecter une IA</h1>
 	<p class="chapo">
 		Toute IA branchée ici reçoit la valeur avec sa source. Si les pages se contredisent, elle reçoit un refus.
@@ -123,17 +123,20 @@
 			{/each}
 		</dl>
 	{/if}
-	<p class="trace">Transport « Streamable HTTP », révision 2025-11-25 du protocole.</p>
+	<p class="trace">Transport « Streamable HTTP », révision 2026-07-28 du protocole et clients 2025.</p>
 
-	<h2>Les deux adresses de cette partie du cerveau</h2>
+	<h2>Les trois adresses de cette partie du cerveau</h2>
 	<dl>
 		<dt><code>GET {racine}/rechercher?q=…</code></dt>
 		<dd>Une question en clair. Rend le fait trouvé, sa valeur et sa source, ou le refus.</dd>
 		<dt><code>GET {racine}/faits/&lt;identifiant&gt;</code></dt>
 		<dd>Un fait précis, par son identifiant.</dd>
+		<dt><code>MCP {page.url.origin}/mcp/{vue.id}</code></dt>
+		<dd>Pour un agent compatible MCP : il reçoit les outils <code>rechercher</code> et <code>lire_fait</code>, avec les mêmes refus.</dd>
 	</dl>
 	<p class="trace">
-		Lecture seule, sans compte. Un appel extérieur ne laisse pas encore de reçu : seul l'assistant intégré en garde un.
+		Lecture seule. Les vues de démonstration sont publiques ; une vue privée demande le jeton d'accès
+		(<code>Authorization: Bearer …</code>). Un appel extérieur ne laisse pas encore de reçu : seul l'assistant intégré en garde un.
 	</p>
 </main>
 

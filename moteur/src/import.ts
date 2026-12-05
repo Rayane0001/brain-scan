@@ -1,0 +1,66 @@
+import type { Section } from './types';
+
+// Markdown wiki → sections. Pure: the command in scripts/importer.ts does the files and the hashing.
+
+const slug = (texte: string) =>
+	texte
+		.toLowerCase()
+		.normalize('NFD')
+		.replace(/[̀-ͯ]/g, '')
+		.replace(/[^a-z0-9]+/g, '-')
+		.replace(/^-|-$/g, '');
+
+/**
+ * One section per heading (levels 1 to 4), headings inside code blocks ignored.
+ * The url points at the section's lines (`#L12-L20`, as GitHub and GitLab show them),
+ * so every quote can be checked on its page in one click.
+ */
+export function decouper(fichier: string, markdown: string, base: string, commit: string): Section[] {
+	const lignes = markdown.split('\n');
+	const page =
+		lignes
+			.find((l) => /^# /.test(l))
+			?.slice(2)
+			.trim() || fichier.replace(/\.md$/, '');
+	const titres: { titre: string; debut: number }[] = [{ titre: page, debut: 0 }];
+	let code = false;
+	lignes.forEach((l, i) => {
+		if (/^(```|~~~)/.test(l)) code = !code;
+		const t = !code && /^#{1,4} +(.+)/.exec(l);
+		if (t && i > 0) titres.push({ titre: t[1].trim(), debut: i });
+		else if (t) titres[0].titre = t[1].trim();
+	});
+
+	const vus = new Map<string, number>();
+	return titres.flatMap(({ titre, debut }, k) => {
+		const fin = (titres[k + 1]?.debut ?? lignes.length) - 1;
+		const texte = lignes
+			.slice(debut + (/^#/.test(lignes[debut]) ? 1 : 0), fin + 1)
+			.join('\n')
+			.trim();
+		if (!texte) return [];
+		const racine = `S-${slug(fichier.replace(/\.md$/, ''))}-${slug(titre)}`;
+		const n = (vus.get(racine) ?? 0) + 1;
+		vus.set(racine, n);
+		return [
+			{
+				id: n > 1 ? `${racine}-${n}` : racine,
+				page,
+				titre,
+				url: `${base}/${fichier}#L${debut + 1}-L${fin + 1}`,
+				commit,
+				texte
+			}
+		];
+	});
+}
+
+/** Which sections the fact extraction must (re)read, given each section's content hash before and now. */
+export function changements(avant: Record<string, string>, apres: Record<string, string>) {
+	const ids = Object.keys(apres);
+	return {
+		aLire: ids.filter((id) => avant[id] !== apres[id]),
+		inchangees: ids.filter((id) => avant[id] === apres[id]),
+		supprimees: Object.keys(avant).filter((id) => !(id in apres))
+	};
+}

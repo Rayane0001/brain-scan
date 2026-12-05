@@ -1,60 +1,22 @@
 <script lang="ts">
 	import { onMount } from 'svelte';
-	import { enConflit } from '@brainscan/moteur/moteur.ts';
 	import { TEMPS } from './guide.ts';
+	import { parcours } from './parcours.svelte.ts';
 	import type { Session } from './session.svelte.ts';
 
-	// The guided tour ("mode démo" in the specification): the whole journey from the arrow keys, a caption per step. Made for a pitch without sound.
+	// Demo mode: the whole journey from the arrow keys, a caption per step. Made for a pitch without sound.
 	// It plays on the published brain and hands back, when it ends, the brain as the visitor had it.
 	let { session, onquitter }: { session: Session; onquitter: () => void } = $props();
 
 	// svelte-ignore state_referenced_locally (the script is written once, from the data as published)
-	const cible = session.donnees.faits.find(enConflit);
-	if (!cible) throw new Error('Visite guidée : aucun fait en conflit dans les données');
-	const question = `${cible.sujet} ?`;
-	const valeur = cible.enonces[0].valeur;
-
-	const etapes = [
-		{
-			temps: 'Voir',
-			texte: "Toute la documentation d'une entreprise : chaque point est une information, chaque trait un lien.",
-			action: () => session.remettreAZero()
-		},
-		{
-			temps: 'Voir',
-			texte: 'Le scan allume en rouge les faits que deux pages énoncent avec deux valeurs différentes.',
-			action: () => session.scanner()
-		},
-		{
-			temps: 'Trancher',
-			texte: "On pose la question à l'assistant. Il refuse de répondre : les pages se contredisent.",
-			action: () => session.demander(question)
-		},
-		{
-			temps: 'Trancher',
-			texte: `Un humain choisit la valeur en vigueur : ${valeur} ${cible.unite}. Tout ce qui porte encore l'ancienne apparaît.`,
-			action: () => session.trancher(cible.id, valeur)
-		},
-		{
-			temps: 'Réparer',
-			texte: "On approuve : les pages sont corrigées, les personnes qui avaient reçu l'ancienne valeur sont prévenues.",
-			action: () => session.toutApprouver(cible.id)
-		},
-		{
-			temps: 'Réparer',
-			texte: "La même question : l'assistant répond maintenant, avec sa source.",
-			action: () => session.demander(question)
-		}
-	];
-
-	let i = $state(0);
+	const journee = parcours(session);
+	const { etapes } = journee;
+	const i = $derived(journee.i);
 	const dernier = $derived(i === etapes.length - 1);
 
-	// Every step builds on the ones before, and the first one resets: any step is reached by replaying from the start.
-	async function aller(n: number) {
-		for (let k = n > i ? i + 1 : 0; k <= n; k++) await etapes[k].action();
-		i = n;
-	}
+	// The last step asked for: the visitor's brain comes back only once it has finished playing.
+	let fin = Promise.resolve();
+	const aller = (n: number) => (fin = journee.aller(n));
 	const suivant = () => aller(dernier ? 0 : i + 1);
 	const precedent = () => i > 0 && aller(i - 1);
 
@@ -75,13 +37,13 @@
 	onMount(() => {
 		const avant = session.instantane;
 		aller(0);
-		return () => session.reprendre(avant);
+		return () => void fin.then(() => session.reprendre(avant));
 	});
 </script>
 
 <svelte:window onkeydown={touche} />
 
-<div class="encart ui" role="region" aria-label="Visite guidée">
+<div class="encart ui" role="region" aria-label="Mode démo">
 	<p class="temps">
 		{#each TEMPS as temps (temps)}
 			<span aria-current={temps === etapes[i].temps ? 'step' : undefined}>{temps}</span>

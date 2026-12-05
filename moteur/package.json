@@ -8,9 +8,11 @@
 	},
 	"scripts": {
 		"check": "tsc --noEmit",
-		"test": "tsc --noEmit && vitest run"
+		"test": "tsc --noEmit && vitest run",
+		"importer": "node scripts/importer.ts"
 	},
 	"devDependencies": {
+		"@types/node": "^26.6.11",
 		"typescript": "^6.0.3",
 		"vitest": "^5.1.0"
 	}

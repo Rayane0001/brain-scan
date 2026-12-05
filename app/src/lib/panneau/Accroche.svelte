@@ -25,13 +25,13 @@
 >
 	<h2>Quand les documents se contredisent, l'IA répète la mauvaise version.</h2>
 	<p>
-		Brain Scan montre où, bloque l'assistant sur ces points et fait trancher un humain.
+		Brain Scan montre où, bloque l'assistant sur ces points et fait choisir la bonne valeur par un humain.
 		{#if reponses}
 			<span>Ici, une IA a déjà répondu {reponses} fois sur un fait que les pages contredisent.</span>
 		{/if}
 	</p>
 	<div class="actions">
-		<button onclick={onvisite}>Lancer la visite</button>
+		<button onclick={onvisite}>Lancer la démo</button>
 		<button class="discret" onclick={onfermer}>Explorer moi-même</button>
 	</div>
 </div>

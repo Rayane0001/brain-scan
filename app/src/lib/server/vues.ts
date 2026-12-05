@@ -1,63 +1,35 @@
 import { error } from '@sveltejs/kit';
-import { donnees } from '@brainscan/moteur/donnees.ts';
-import { repondre } from '@brainscan/moteur/moteur.ts';
-import { rechercher } from '@brainscan/moteur/recherche.ts';
-import type { Fait, Vue } from '@brainscan/moteur/types.ts';
+import type { Vue } from '@brainscan/moteur/types.ts';
 
-// What an outside AI may read of the published brain, through a view. One place for the REST
-// addresses and the MCP door: both say the same thing. Read-only, and no receipt yet: that needs shared storage.
+// Who may read a view: anyone for a public one, only the holder of the API token for the others.
 
-export function ouvrirVue(id: string): Vue {
-	const vue = donnees.vues.find((v) => v.id === id);
+/** Same result whatever the position of the first different character: the token cannot be guessed by timing. */
+function egaux(a: string, b: string) {
+	let diff = a.length ^ b.length;
+	for (let i = 0; i < Math.max(a.length, b.length); i++) diff |= (a.codePointAt(i) ?? 0) ^ (b.codePointAt(i) ?? 0);
+	return diff === 0;
+}
+
+/** The view asked for, or the HTTP error that refuses it. `autorisation` is the request's Authorization header. */
+export function ouvrirVue(vues: Vue[], id: string, autorisation: string | null, jeton: string | undefined): Vue {
+	const vue = vues.find((v) => v.id === id);
 	if (!vue) error(404, `Vue inconnue : ${id}`);
+	if (vue.publique) return vue;
+	if (!jeton) error(503, "Cette vue est privée et aucun jeton d'accès n'est configuré sur ce serveur.");
+	if (!autorisation || !egaux(autorisation, `Bearer ${jeton}`)) error(401, 'Jeton manquant ou invalide.');
 	return vue;
 }
 
-const dansVue = (vue: Vue, id: string) => vue.domaines.includes(donnees.noeuds.find((n) => n.id === id)?.domaine ?? '');
-
-const page = (id: string) => {
-	const s = donnees.sections.find((x) => x.id === id);
-	if (!s) throw new Error(`Section inconnue : ${id}`);
-	return { page: s.page, titre: s.titre, url: s.url };
-};
-
-/** The value with its source. On a conflict: the pages that disagree, never their values, so that no AI picks one. */
-function dire(fait: Fait) {
-	const reponse = repondre(fait, donnees.sections);
-	if ('refus' in reponse) {
-		return {
-			refus: reponse.refus,
-			consigne: 'Les pages se contredisent sur ce fait. Ne donnez aucune valeur : un humain doit trancher.',
-			pages: reponse.enonces.map((e) => page(e.section))
-		};
-	}
-	return { valeur: reponse.valeur, unite: reponse.unite, source: page(reponse.source.id) };
+/** A question from the query string: present, and short enough to stay a question. */
+export function laQuestion(url: URL): string {
+	const question = url.searchParams.get('q')?.trim();
+	if (!question || question.length > 300) error(400, 'Paramètre q vide ou trop long (300 caractères au plus).');
+	return question;
 }
 
-export function chercher(vue: Vue, question: string) {
-	const { faits, chemin } = rechercher(question, donnees, vue);
-	const fait = donnees.faits.find((f) => f.id === faits[0]);
-	return { fait: fait?.id ?? null, sujet: fait?.sujet ?? null, reponse: fait ? dire(fait) : null, chemin };
-}
-
-/** One fact of the view, or null when the view does not hold it. */
-export function lireFait(vue: Vue, id: string) {
-	const fait = donnees.faits.find((f) => f.id === id);
-	return fait && dansVue(vue, id) ? { fait: fait.id, sujet: fait.sujet, reponse: dire(fait) } : null;
-}
-
-/** The nodes linked to one node, inside the view: how an agent walks the brain. Null when the view does not hold the node. */
-export function voisins(vue: Vue, id: string) {
-	const noeud = donnees.noeuds.find((n) => n.id === id);
-	if (!noeud || !dansVue(vue, id)) return null;
-	const decrire = (n: typeof noeud) => ({ id: n.id, type: n.type, libelle: n.libelle });
-	return {
-		noeud: decrire(noeud),
-		voisins: donnees.liens
-			.filter((l) => l.source === id || l.cible === id)
-			.flatMap((l) => {
-				const autre = donnees.noeuds.find((n) => n.id === (l.source === id ? l.cible : l.source));
-				return autre && dansVue(vue, autre.id) ? [{ ...decrire(autre), relation: l.type, valide: l.valide }] : [];
-			})
-	};
+/** A JSON object body, or a 400: a malformed body is the caller's mistake, not a server failure. */
+export async function corpsJson(requete: Request): Promise<Record<string, unknown>> {
+	const corps: unknown = await requete.json().catch(() => null);
+	if (!corps || typeof corps !== 'object' || Array.isArray(corps)) error(400, 'Le corps de la requête doit être un objet JSON.');
+	return corps as Record<string, unknown>;
 }

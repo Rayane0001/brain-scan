@@ -36,7 +36,7 @@
 
 		<p class="statut">
 			{#if conflit}
-				<strong class="conflit"><Marque etat="conflit" /> À trancher</strong>
+				<strong class="conflit"><Marque etat="conflit" /> Valeur à choisir</strong>
 				{fait.enonces.length} pages, {versions.length} valeurs différentes.
 			{:else if fait.verite !== null}
 				{#if etat === 'desynchronise'}
@@ -44,7 +44,7 @@
 				{:else}
 					<strong class="accorde"><Marque etat="accorde" /> Accordé</strong>
 				{/if}
-				Valeur en vigueur : <b>{fait.verite} {fait.unite}</b>, tranchée par {fait.tranche_par === 'visiteur'
+				Valeur en vigueur : <b>{fait.verite} {fait.unite}</b>, choisie par {fait.tranche_par === 'visiteur'
 					? 'vous'
 					: fait.tranche_par}.
 				{#if session.choixAnnulable}
@@ -70,7 +70,7 @@
 					<!-- Before the passages: the choice stays on screen without scrolling, the evidence sits right under it. -->
 					{#if conflit}
 						<button onclick={() => session.trancher(fait.id, version.valeur)}>
-							Trancher : {version.valeur} {fait.unite}
+							Choisir {version.valeur} {fait.unite}
 						</button>
 					{/if}
 					{#each version.enonces as enonce (enonce.section)}

@@ -54,8 +54,8 @@ export type Recu = {
 	via: string;
 };
 
-/** A part of the brain that can be exposed to an external AI. */
-export type Vue = { id: string; nom: string; domaines: string[] };
+/** A part of the brain that can be exposed to an external AI. A view that is not public needs the API token. */
+export type Vue = { id: string; nom: string; domaines: string[]; publique: boolean };
 
 /** Shape of `static/data/brain.json`. */
 export type DonneesCerveau = {

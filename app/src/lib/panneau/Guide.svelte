@@ -39,8 +39,8 @@
 			{guide.action.libelle}
 		</button>
 	{:else if guide.temps === TEMPS.length}
-		<!-- The journey is over: the next step is the visitor's own documents. -->
-		<a class="bouton" href="/entreprise">Et dans vos documents ?</a>
+		<!-- The journey is over: a brain without contradiction is one an AI can be plugged into. -->
+		<a class="bouton" href="/connecter">Connecter votre IA</a>
 	{/if}
 </section>
 

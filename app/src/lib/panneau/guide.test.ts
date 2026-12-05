@@ -1,5 +1,6 @@
 import { expect, it } from 'vitest';
 import { donnees } from '@brainscan/moteur/donnees.ts';
+import { enConflit } from '@brainscan/moteur/moteur.ts';
 import { guider } from './guide.ts';
 import { creerSession, type Session } from './session.svelte.ts';
 
@@ -32,13 +33,13 @@ it('leads a newcomer through see, decide, repair, then to the next contradiction
 
 it('says so when nothing is left to do', () => {
 	const session = creerSession(donnees);
-	session.trancher('F-plafond-repas', '28');
-	session.toutApprouver('F-plafond-repas');
-	session.trancher('F-teletravail', '3');
-	session.selectionner(null);
-	expect(guide(session)).toMatchObject({ temps: 2, action: { faire: 'ouvrir' } });
-
-	session.toutApprouver('F-teletravail');
+	// Every contradiction of the data, whatever their number: decided, left half-way, then repaired.
+	for (const fait of donnees.faits.filter(enConflit)) {
+		session.trancher(fait.id, fait.enonces[0].valeur);
+		session.selectionner(null);
+		expect(guide(session)).toMatchObject({ temps: 2, action: { faire: 'ouvrir' } });
+		session.toutApprouver(fait.id);
+	}
 	expect(guide(session)).toMatchObject({ temps: 3, action: null });
 	expect(guide(session).texte).toContain(`${session.approuve.pages.length} corrections de pages approuvées`);
 	expect(guide(session).texte).toContain(`${session.approuve.personnes.length} personnes prévenues`);

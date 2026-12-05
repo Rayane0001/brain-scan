@@ -20,7 +20,8 @@ it('brings back, in a new session, what the first one decided', () => {
 
 	const apres = creerSession(donnees);
 	memoire(apres, () => false)();
-	expect(apres.compteurs).toMatchObject({ enConflit: 1, desynchronises: 1 });
+	expect(apres.compteurs.desynchronises).toBe(1);
+	expect(apres.compteurs).toEqual(avant.compteurs);
 });
 
 it('starts from the published brain when the entry cannot be read', () => {

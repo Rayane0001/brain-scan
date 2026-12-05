@@ -5,7 +5,7 @@ import type { Echange } from './session.svelte.ts';
 // What to do next, in one sentence and at most one button: someone who has never seen the product
 // can follow the whole journey from this alone.
 
-export const TEMPS = ['Voir', 'Trancher', 'Réparer'] as const;
+export const TEMPS = ['Voir', 'Choisir', 'Réparer'] as const;
 
 export type Guide = {
 	/** Index in TEMPS of the step in progress; TEMPS.length when nothing is left to do. */
@@ -37,7 +37,7 @@ export function guider({ faits, recus, approuve, choisi, echange }: Etat): Guide
 			personnes.filter((r) => !approuve.personnes.includes(r.id)).length;
 		return {
 			temps: 2,
-			texte: `Tranché. Il reste ${reste} correction${reste > 1 ? 's' : ''} à approuver ci-dessous : les pages qui disent encore l'ancienne valeur, les personnes qui l'ont reçue.`,
+			texte: `Valeur choisie. Il reste ${reste} correction${reste > 1 ? 's' : ''} à approuver ci-dessous : les pages qui disent encore l'ancienne valeur, les personnes qui l'ont reçue.`,
 			action: null
 		};
 	}
@@ -54,7 +54,7 @@ export function guider({ faits, recus, approuve, choisi, echange }: Etat): Guide
 	if (aReparer) {
 		return {
 			temps: 2,
-			texte: 'Un fait tranché attend encore ses corrections.',
+			texte: 'Un fait dont la valeur est choisie attend encore ses corrections.',
 			action: { libelle: 'Ouvrir', faire: 'ouvrir', fait: aReparer, principale: true }
 		};
 	}

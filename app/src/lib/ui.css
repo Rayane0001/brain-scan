@@ -3,7 +3,7 @@
 :root {
 	/* The event's two typefaces (see CREDITS.md). The system fonts show until they load, and if they never do. */
 	--texte: 'Barlow', system-ui, sans-serif;
-	--mono: 'JetBrains Mono Variable', ui-monospace, 'Cascadia Mono', Consolas, 'Liberation Mono', monospace;
+	--mono: 'JetBrains Mono', ui-monospace, 'Cascadia Mono', Consolas, 'Liberation Mono', monospace;
 	font-family: var(--texte);
 	--discret: color-mix(in srgb, var(--creme) 72%, var(--fond));
 	scrollbar-color: var(--surface-2) transparent;

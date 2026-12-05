@@ -1,3 +1,9 @@
+/* Fonts: self-hosted (OFL-1.1, see CREDITS.md), latin subset only. */
+@import '@fontsource/barlow/latin-600.css';
+@import '@fontsource/barlow/latin-800.css';
+@import '@fontsource/jetbrains-mono/latin-400.css';
+@import '@fontsource/jetbrains-mono/latin-600.css';
+
 /* Palette read from the Vibe Coding Arena II site (5 Dec 2026). One place to change a colour. */
 :root {
 	--fond: #0b0b0e;
@@ -7,10 +13,14 @@
 	--orange: #f09018;
 	--rouge: #f04830;
 	--creme: #f5f2ea;
+	--gris: #8a877f;
 	--influx: #2bb3ff;
+	--police-titre: 'Barlow', system-ui, sans-serif;
+	--police-texte: 'JetBrains Mono', ui-monospace, monospace;
 
 	color-scheme: dark;
-	font-family: system-ui, sans-serif;
+	scrollbar-color: var(--surface-2) transparent;
+	font-family: var(--police-texte);
 	background: var(--fond);
 	color: var(--creme);
 }
