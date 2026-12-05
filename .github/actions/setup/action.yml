@@ -1,0 +1,18 @@
+name: setup
+description: Node 26 and node_modules, restored from cache when the lockfile is unchanged.
+runs:
+  using: composite
+  steps:
+    - uses: actions/setup-node@v7
+      with:
+        node-version: 26
+    - id: modules
+      uses: actions/cache@v6
+      with:
+        path: |
+          node_modules
+          */node_modules
+        key: modules-${{ runner.os }}-node26-${{ hashFiles('package-lock.json') }}
+    - if: steps.modules.outputs.cache-hit != 'true'
+      shell: bash
+      run: npm ci
