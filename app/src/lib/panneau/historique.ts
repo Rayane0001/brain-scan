@@ -5,11 +5,13 @@ import type { Fait, Lien, Noeud, Recu } from '@brainscan/moteur/types.ts';
 // So one entry can be undone, and the brain can go back to the moment before any entry; going back is an entry too.
 
 /** `annule`: the entry this one undoes. */
-type Retirees = { pages: string[]; personnes: string[]; redigees: Record<string, string> };
 type Base = { id: string; par: string; date: string; note: string; annule?: string };
 /** A value chosen for a fact, or a choice reopened. */
-export type Decision = Base & { type: 'choix' | 'reouverture'; fait: string; sujet: string; valeur: string; unite: string; ecartees: string[]; retirees?: Retirees };
-export type Approbation = Base & { type: 'approbation' | 'desapprobation'; fait: string; sujet: string; pages: string[]; personnes: string[]; corrections?: string[] };
+export type Decision = Base & { type: 'choix' | 'reouverture'; fait: string; sujet: string; valeur: string; unite: string; ecartees: string[]; incidentRetire?: string };
+export type Approbation = Base & {
+	type: 'approbation' | 'desapprobation'; fait: string; sujet: string; pages: string[]; personnes: string[];
+	incident: string; corrections: string[];
+};
 /** A node added or removed, with the links that came or went with it. */
 export type Modification = Base & { type: 'ajout' | 'suppression'; noeud: Noeud; liens: Lien[] };
 /** A link drawn, removed, validated or sent back to review. */
@@ -18,13 +20,13 @@ export type Renommage = Base & { type: 'renommage'; cible: string; avant: string
 /** A human vouches for a value the AI chose alone (`decision`), or takes that back. The value itself does not change. */
 export type Confirmation = Base & { type: 'confirmation' | 'infirmation'; fait: string; sujet: string; valeur: string; unite: string; decision: string };
 /** Back to the moment before entry `vers`: every entry from it on, undone in reverse order. */
-export type Retour = Base & { type: 'retour'; vers: string; annulees: Entree[] };
+export type Retour = Base & { type: 'retour'; vers: string; annulees: Entree[]; incidentsRetires?: { fait: string; id: string }[] };
 export type Entree = Decision | Approbation | Confirmation | Modification | Liaison | Renommage | Retour;
 
 /** What the journal changes. Repairs are not in it: the Rappel registry follows the values the journal sets. */
 export type Graphe = { faits: Fait[]; noeuds: Noeud[]; liens: Lien[] };
 
-const contraire = { approbation: 'desapprobation', desapprobation: 'approbation', choix: 'reouverture', reouverture: 'choix', confirmation: 'infirmation', infirmation: 'confirmation', ajout: 'suppression', suppression: 'ajout', liaison: 'deliaison', deliaison: 'liaison', validation: 'devalidation', devalidation: 'validation' } as const;
+const contraire = { choix: 'reouverture', reouverture: 'choix', approbation: 'desapprobation', desapprobation: 'approbation', confirmation: 'infirmation', infirmation: 'confirmation', ajout: 'suppression', suppression: 'ajout', liaison: 'deliaison', deliaison: 'liaison', validation: 'devalidation', devalidation: 'validation' } as const;
 const meme = (a: Lien, b: Lien) => a.source === b.source && a.cible === b.cible;
 
 export function inverse(e: Entree): Entree {
@@ -44,7 +46,7 @@ export function sujets(e: Entree): string[] {
 	if ('lien' in e) return [`${e.lien.source}>${e.lien.cible}`, e.lien.source, e.lien.cible];
 	if ('noeud' in e) return [e.noeud.id];
 	if ('avant' in e) return [e.cible];
-	if ('pages' in e) return [`approbation:${e.fait}`];
+	if ('corrections' in e) return e.corrections.map((id) => `approbation:${id}`);
 	return [`valeur:${e.fait}`];
 }
 

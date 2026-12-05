@@ -22,7 +22,7 @@ export default defineConfig({
 	// CI uses the runner's preinstalled Chrome instead of downloading Chromium.
 	use: {
 		baseURL: `http://localhost:${port}`,
-		channel: process.env.CI ? 'chrome' : undefined,
+		channel: process.env.CI && !process.env.PLAYWRIGHT_CHROME_PATH ? 'chrome' : undefined,
 		launchOptions: { executablePath: process.env.PLAYWRIGHT_CHROME_PATH }
 	},
 	projects: [

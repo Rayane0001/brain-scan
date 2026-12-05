@@ -46,4 +46,10 @@ describe('inputs', () => {
 			expect(isHttpError(e) && e.status).toBe(400);
 		}
 	});
+	it('rejects an oversize body before parse when maxOctets is set (agent uses 2 MiB)', async () => {
+		const e = await corpsJson(new Request('https://x', { method: 'POST', body: 'x'.repeat(100), headers: { 'content-length': '100' } }), 10).catch(
+			(x) => x
+		);
+		expect(isHttpError(e) && e.status).toBe(413);
+	});
 });

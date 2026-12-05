@@ -7,6 +7,7 @@ import { messageResponsable } from '#lib/assistant/reparation.ts';
 import { equipe, responsables } from '#lib/responsables.ts';
 import { annulable, appliquer, effets, inverse, type Entree } from './historique.ts';
 import { creerRappel, PAR_IA, registreVide, type OptionsDecision } from './rappel.svelte.ts';
+import { contexteAgent } from './contexte-agent.ts';
 import type { Conseil, Echange, IA, Instantane, Onde, Suivi } from './types-session.ts';
 
 export type { Approbation, Confirmation, Decision, Entree, Liaison, Modification, Renommage, Retour } from './historique.ts';
@@ -78,8 +79,13 @@ export function creerSession(donnees: DonneesCerveau, ia?: IA) {
 		leFait,
 		section,
 		dire: (m) => (message = m),
-		approbation(fait, pages, personnes, corrections) {
-			journal = [...journal, { ...entete('visiteur', ''), type: 'approbation', fait, sujet: leFait(fait).sujet, pages, personnes, corrections }];
+		journaliserApprobation(incident, corrections) {
+			journal = [...journal, {
+				...entete('visiteur', ''), type: 'approbation', fait: incident.fait, sujet: leFait(incident.fait).sujet,
+				incident: incident.id, corrections: corrections.map((c) => c.id),
+				pages: corrections.flatMap((c) => c.cible.type === 'page' ? [c.cible.section] : []),
+				personnes: corrections.flatMap((c) => c.cible.type === 'personne' ? [c.id] : [])
+			}];
 		}
 	});
 
@@ -99,11 +105,25 @@ export function creerSession(donnees: DonneesCerveau, ia?: IA) {
 	 * first (if Rappel refuses it, nothing is recorded); a value taken back makes its undelivered repairs obsolete.
 	 * Resolves once the notes to people are drafted.
 	 */
-	function faire(e: Entree, options?: OptionsDecision) {
+	function faire(e: Entree, options?: OptionsDecision, horsLigne = false) {
+		if ('corrections' in e && !rappel.cycle.rejouerApprobation(e)) {
+			message = 'Cette approbation ne correspond plus aux corrections en attente.';
+			return;
+		}
+		if (e.type === 'reouverture') {
+			const { fait } = e;
+			const ouvert = rappel.actions.incidentsActifs.find((i) => i.fait === fait);
+			if (ouvert) e = { ...e, incidentRetire: ouvert.id };
+		}
 		const g = appliquer({ faits, noeuds, liens }, e, recus);
 		const avant = (id: string) => faits.find((f) => f.id === id)?.verite ?? null;
 		const changes = g.faits.filter((f) => f.verite !== avant(f.id));
 		const poses = changes.filter((f) => f.verite !== null);
+		const annuleRetour = e.type === 'retour' && e.annule ? e.incidentsRetires ?? [] : [];
+		if (e.type === 'retour') {
+			e = { ...e, incidentsRetires: rappel.actions.incidentsActifs.filter((i) => changes.some((f) => f.id === i.fait))
+				.map(({ fait, id }) => ({ fait, id })) };
+		}
 		// A value chosen here is this entry's; one an undo or a return brings back is re-applied by whoever did it.
 		const ligne = (f: Fait) => ({ id: e.id, par: e.par, date: e.date, fait: f.id, valeur: f.verite! });
 		const direct = (f: Fait) => e.type === 'choix' && !e.annule && e.fait === f.id;
@@ -124,10 +144,16 @@ export function creerSession(donnees: DonneesCerveau, ia?: IA) {
 			echange = null;
 			onde = null;
 		}
-		for (const effet of effets(e)) {
-			if ('pages' in effet) rappel.cycle.approbation(effet);
+		if (e.type === 'choix' && e.annule && e.incidentRetire) rappel.cycle.reporterApprobations(e.fait, e.incidentRetire);
+		if (e.type === 'retour') {
+			for (const { fait, id } of annuleRetour) {
+				if (poses.some((f) => f.id === fait)) rappel.cycle.reporterApprobations(fait, id);
+			}
+			for (const effet of effets(e)) {
+				if ('corrections' in effet && !changes.some((f) => f.id === effet.fait)) rappel.cycle.rejouerApprobation(effet);
+			}
 		}
-		const brouillons = poses.map((f) => rappel.cycle.preparer(f.id, !direct(f)));
+		const brouillons = poses.map((f) => rappel.cycle.preparer(f.id, horsLigne));
 		return brouillons.length ? Promise.all(brouillons).then(() => undefined) : undefined;
 	}
 	const decision = (type: 'choix' | 'reouverture', fait: Fait, valeur: string, par: string, note: string): Entree => {
@@ -136,8 +162,8 @@ export function creerSession(donnees: DonneesCerveau, ia?: IA) {
 	};
 
 	/** Choose a value: by hand, by an applied proposal, or by the AI alone where the visitor allows it. */
-	const choisir = (faitId: string, valeur: string, par = 'visiteur', note = '', options?: OptionsDecision) =>
-		faire(decision('choix', leFait(faitId), valeur, par, note), options);
+	const choisir = (faitId: string, valeur: string, par = 'visiteur', note = '', options?: OptionsDecision, horsLigne = false) =>
+		faire(decision('choix', leFait(faitId), valeur, par, note), options, horsLigne);
 	/** Undo a choice: the fact is in conflict again, and whatever its repair had not delivered yet becomes obsolete. */
 	function rouvrir(faitId: string, par = 'visiteur', note = '') {
 		const fait = leFait(faitId);
@@ -185,10 +211,9 @@ export function creerSession(donnees: DonneesCerveau, ia?: IA) {
 		else if (p.type === 'lien') lier(p.source, p.cible, p.raison, par, note);
 		else if (p.type === 'suppression') supprimer(p.noeud, par, note);
 		else if (p.type === 'retrait') {
-			const l = lienEntre({ liens }, p.source, p.cible)!;
-			faire({ ...entete(par, note), type: 'deliaison', lien: leLien(l.source, l.cible) });
-		}
-		else void choisir(p.fait, p.valeur, par, note);
+			const lien = lienEntre({ liens }, p.source, p.cible)!;
+			faire({ ...entete(par, note), type: 'deliaison', lien });
+		} else void choisir(p.fait, p.valeur, par, note);
 	}
 
 	/** Back to a state kept earlier (a save, an import, the end of the tour). What was on screen belonged to the state being left: it goes. */
@@ -208,11 +233,14 @@ export function creerSession(donnees: DonneesCerveau, ia?: IA) {
 		faits.find((f) => f.id === selection) ?? faits.find((f) => f.enonces.some((e) => e.section === selection)) ?? null
 	);
 	const etats = $derived.by(() => {
-		const etats = etatsNoeuds({ noeuds }, faits, recus, rappel.couverture());
+		const etats = etatsNoeuds({ noeuds }, faits, recus, rappel.actions.approuve);
 		// A fact whose receipts still wait for a human review is not repaired yet, whatever the engine's counts say.
 		for (const id of rappel.revues()) if (etats[id] === 'accorde') etats[id] = 'desynchronise';
 		return etats;
 	});
+
+	const peutAnnuler = (e: Entree) => annulable(journal, e) &&
+		(!('corrections' in e) || rappel.cycle.modifiable(inverse(e) as typeof e));
 
 	const coeur = {
 		donnees,
@@ -237,10 +265,10 @@ export function creerSession(donnees: DonneesCerveau, ia?: IA) {
 			return { faits, recus, noeuds, liens, registre: rappel.actions.registre, journal, suivi };
 		},
 		restaurer,
-		annulable: (e: Entree) => annulable(journal, e),
+		annulable: peutAnnuler,
 		annuler(id: string, par = 'visiteur') {
 			const e = journal.find((x) => x.id === id);
-			if (!e || !annulable(journal, e)) throw new Error(`${id} ne peut plus être annulé`);
+			if (!e || !peutAnnuler(e)) throw new Error(`${id} ne peut plus être annulé`);
 			return faire({ ...inverse(e), ...entete(par, `annule ${id}`), annule: id });
 		},
 		/** Back to the moment before this entry. Nothing is erased: the return is one more entry, which can be undone. */
@@ -253,7 +281,7 @@ export function creerSession(donnees: DonneesCerveau, ia?: IA) {
 		get faitChoisi() { return faitChoisi; },
 		get noeudChoisi() { return noeuds.find((n) => n.id === selection) ?? null; },
 		get compteurs() {
-			const approuve = rappel.couverture();
+			const approuve = rappel.actions.approuve;
 			const c = etat(faits, recus, approuve);
 			const revues = rappel.revues();
 			const supplement = faits.filter((f) => revues.includes(f.id) && etatFait(f, recus, approuve) === 'accorde').length;
@@ -319,14 +347,14 @@ export function creerSession(donnees: DonneesCerveau, ia?: IA) {
 		 * Ask the assistant. The search finds the fact; a model is asked only when the search finds nothing.
 		 * Either way the value comes from the engine. A given value leaves a traced receipt; a refusal or a miss leaves none.
 		 */
-		async demander(question: string, destinataire = 'visiteur', via = 'assistant intégré') {
+		async demander(question: string, destinataire = 'visiteur', via = 'assistant intégré', horsLigne = false) {
 			const courante = generation;
 			const trouve = rechercher(question, { noeuds, faits });
 			let id: string | null = trouve.faits[0] ?? null;
 			let par: Echange['par'] = 'recherche';
 			let enPanne: string | null = null;
 			let jetons = 0;
-			if (!id && ia) {
+			if (!id && ia && !horsLigne) {
 				attente = true;
 				try {
 					({ fait: id, jetons } = await ia.router(question));
@@ -398,7 +426,9 @@ export function creerSession(donnees: DonneesCerveau, ia?: IA) {
 			attente = true;
 			conseil = { consigne, texte: '', propositions: [], panne: null, appliquees: [] };
 			try {
-				conseil = { ...conseil, ...(await ia.agir(consigne, { noeuds, liens, faits })) };
+				const contexte = contexteAgent(rappel.actions.incidentsActifs, recus);
+				const faitsAgent = faits.map((f) => ({ ...f, tranche_par: null }));
+				conseil = { ...conseil, ...(await ia.agir(consigne, { noeuds, liens, faits: faitsAgent }, contexte)) };
 			} catch (e) {
 				conseil = { ...conseil, panne: texteErreur(e) };
 			} finally {

@@ -17,7 +17,7 @@
 	import Suivi from './Suivi.svelte';
 	import type { Session } from './session.svelte.ts';
 
-	let { session, accueil = false, persister = false }: { session: Session; accueil?: boolean; persister?: boolean } = $props();
+	let { session, accueil = false, persister = false, corpus, laboAutorise = false }: { session: Session; accueil?: boolean; persister?: boolean; corpus?: string; laboAutorise?: boolean } = $props();
 
 	const compteurs = $derived(
 		(
@@ -91,7 +91,7 @@
 	{#if session.modele}<Agent {session} />{/if}
 
 	{#if session.message}<p class="erreur" role="alert">{session.message}</p>{/if}
-	{#if session.faitChoisi}{#key session.faitChoisi.id}<Fiche {session} />{/key}{/if}
+	{#if session.faitChoisi}{#key session.faitChoisi.id}<Fiche {session} {corpus} {laboAutorise} />{/key}{/if}
 	{#if session.noeudChoisi}<Noeud {session} />{/if}
 	{#if !session.faitChoisi}<Faits {session} />{/if}
 	{#if !session.selection}<Ajouter {session} />{/if}

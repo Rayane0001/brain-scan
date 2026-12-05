@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import { donnees } from '@brainscan/moteur/donnees.ts';
 import type { Proposition } from '@brainscan/moteur/agent.ts';
 import { creerSession, type IA } from './session.svelte.ts';
@@ -426,25 +426,58 @@ describe('the agent removes a link', () => {
 });
 
 describe('repairs in the history', () => {
-	it('an approval undoes alone, and undoing a reopening brings back the repairs it dropped', () => {
+	it('an approval undoes alone, and undoing a reopening brings back the repairs it dropped', async () => {
 		const session = creerSession(donnees);
-		session.trancher('F-plafond-repas', '28');
+		await session.trancher('F-plafond-repas', '28');
 		session.toutApprouver('F-plafond-repas');
 		const approuve = session.approuve;
+		const etats = () => Object.values(session.incidentChoisi!.corrections).map((c) => c.etat);
+		const etatsApprouves = etats();
 		expect(approuve.pages.length + approuve.personnes.length).toBeGreaterThan(0);
 		// Nothing left to approve: no empty line in the journal.
 		session.toutApprouver('F-plafond-repas');
 		expect(session.journal).toHaveLength(2);
 
-		session.annuler('D-2');
-		expect(session.approuve).toEqual({ pages: [], personnes: [] });
-		session.annuler('D-3');
-		expect(session.approuve).toEqual(approuve);
+		for (let n = 0; n < 6; n++) {
+			session.annuler(session.journal.at(-1)!.id);
+			expect(session.approuve.pages).toEqual([]);
+			expect(etats()).not.toContain('approuvee');
+			session.annuler(session.journal.at(-1)!.id);
+			expect(session.approuve).toEqual(approuve);
+			expect(etats()).toEqual(etatsApprouves);
+		}
 
 		session.rouvrir('F-plafond-repas');
 		expect(session.approuve).toEqual({ pages: [], personnes: [] });
 		session.annuler(session.journal.at(-1)!.id);
 		expect(session.faits.find((f) => f.id === 'F-plafond-repas')?.verite).toBe('28');
 		expect(session.approuve).toEqual(approuve);
+		expect(etats()).toEqual(etatsApprouves);
+	});
+});
+
+describe('read-only Rappel context for the agent', () => {
+	it('sends only relevant pseudonymised receipts and leaves the repair state untouched', async () => {
+		const agir = vi.fn<IA['agir']>().mockResolvedValue({ texte: 'Résumé', propositions: [] });
+		const session = creerSession(donnees, {
+			nom: 'mock',
+			agir,
+			router: async () => ({ fait: null, jetons: 0 }),
+			rediger: async () => ''
+		});
+		await session.consulter('Quels incidents ?');
+		expect(agir.mock.calls[0][2]).toBeUndefined();
+		await session.trancher('F-plafond-repas', '28', 'Décideur privé');
+		const avant = session.instantane;
+		await session.consulter('Quels incidents ?');
+		const [, graphe, rappel] = agir.mock.calls[1];
+		expect(rappel?.incidents.map((i) => i.fait)).toEqual(['F-plafond-repas']);
+		expect(rappel?.recus.length).toBeGreaterThan(0);
+		expect(rappel?.recus.every((r) =>
+			r.fait === 'F-plafond-repas' && /^D[1-9]\d*$/.test(r.destinataire) && !('question' in r)
+		)).toBe(true);
+		expect(rappel?.incidents[0].resolution).not.toHaveProperty('par');
+		expect(graphe.faits.every((f) => f.tranche_par === null)).toBe(true);
+		expect(session.instantane).toEqual(avant);
 	});
 });

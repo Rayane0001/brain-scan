@@ -51,6 +51,9 @@
 		</div>
 	</form>
 	<p class="trace">Elle cherche, lit les pages et les voisins, puis propose. Ce que vous l'autorisez à faire, elle l'applique seule.</p>
+	{#if session.incidentsActifs.length}
+		<p class="trace">L’agent peut aussi lire les incidents Rappel et leurs reçus pseudonymisés.</p>
+	{/if}
 	<fieldset>
 		<legend>Sans vous demander, l'IA peut :</legend>
 		{#each DROITS as [type, libelle] (type)}

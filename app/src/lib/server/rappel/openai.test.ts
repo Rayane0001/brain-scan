@@ -10,17 +10,24 @@ describe('configDepuisEnv', () => {
 	it('is null until base URL and model are set', () => {
 		expect(configDepuisEnv({})).toBeNull();
 	});
-	it.each([undefined, '   '])('refuses a configured base URL without a model (%s)', (modele) => {
-		expect(() => configDepuisEnv({ RAPPEL_IA_BASE_URL: 'http://x', RAPPEL_IA_MODELE: modele }))
-			.toThrow('RAPPEL_IA_MODELE est requis quand RAPPEL_IA_BASE_URL est défini.');
+	it.each([undefined, '   '])('returns null when a base URL is set without a model (%s)', (modele) => {
+		expect(configDepuisEnv({ RAPPEL_IA_BASE_URL: 'http://x', RAPPEL_IA_MODELE: modele })).toBeNull();
+	});
+	it('returns null on an invalid URL or bad numbers instead of throwing', () => {
+		expect(configDepuisEnv({ RAPPEL_IA_BASE_URL: 'not-a-url', RAPPEL_IA_MODELE: 'm' })).toBeNull();
+		expect(configDepuisEnv({ RAPPEL_IA_BASE_URL: 'ftp://x', RAPPEL_IA_MODELE: 'm' })).toBeNull();
+		expect(configDepuisEnv({ RAPPEL_IA_BASE_URL: 'http://x', RAPPEL_IA_MODELE: 'm', RAPPEL_IA_MAX_APPELS: 'beaucoup' })).toBeNull();
+		expect(configDepuisEnv({ RAPPEL_IA_BASE_URL: 'http://x', RAPPEL_IA_MODELE: 'm', RAPPEL_IA_TIMEOUT_MS: '0' })).toBeNull();
 	});
 
 	it('reads the plain config, key optional, defaults for limits', () => {
-		expect(configDepuisEnv({ RAPPEL_IA_BASE_URL: 'http://x/v1/', RAPPEL_IA_MODELE: 'm' }))
-			.toEqual({ baseUrl: 'http://x/v1', cle: null, modele: 'm', timeoutMs: 8000, maxAppels: 50 });
-	});
-	it('fails loudly on a malformed number', () => {
-		expect(() => configDepuisEnv({ RAPPEL_IA_BASE_URL: 'x', RAPPEL_IA_MODELE: 'm', RAPPEL_IA_MAX_APPELS: 'beaucoup' })).toThrow();
+		expect(configDepuisEnv({ RAPPEL_IA_BASE_URL: 'http://x/v1/', RAPPEL_IA_MODELE: 'm' })).toEqual({
+			baseUrl: 'http://x/v1',
+			cle: null,
+			modele: 'm',
+			timeoutMs: 8000,
+			maxAppels: 50
+		});
 	});
 });
 
@@ -40,7 +47,9 @@ describe('fournisseurOpenAI', () => {
 	});
 	it('disables thinking only when explicitly requested', async () => {
 		const config = configDepuisEnv({
-			RAPPEL_IA_BASE_URL: 'http://ia.test/v1', RAPPEL_IA_MODELE: 'm', RAPPEL_IA_SANS_REFLEXION: '1'
+			RAPPEL_IA_BASE_URL: 'http://ia.test/v1',
+			RAPPEL_IA_MODELE: 'm',
+			RAPPEL_IA_SANS_REFLEXION: '1'
 		})!;
 		const f = vi.fn<typeof fetch>(async () => reponse(200, choix('{}')));
 		expect(await fournisseurOpenAI(config, f).completer(requete)).toBe('{}');
@@ -64,14 +73,18 @@ describe('fournisseurOpenAI', () => {
 		await expect(fournisseurOpenAI(config, f).completer(requete)).rejects.toMatchObject({ type });
 	});
 	it('times out', async () => {
-		const f: typeof fetch = (_, init) => new Promise((_, rejeter) =>
-			init!.signal!.addEventListener('abort', () => rejeter(init!.signal!.reason)));
+		const f: typeof fetch = (_, init) =>
+			new Promise((_, rejeter) => init!.signal!.addEventListener('abort', () => rejeter(init!.signal!.reason)));
 		await expect(fournisseurOpenAI(config, f).completer(requete)).rejects.toMatchObject({ type: 'timeout' });
 	});
 	it('reports a network failure and a reply without text', async () => {
-		await expect(fournisseurOpenAI(config, async () => { throw new TypeError('fetch failed'); }).completer(requete))
-			.rejects.toMatchObject({ type: 'fournisseur' });
-		await expect(fournisseurOpenAI(config, async () => reponse(200, { choices: [] })).completer(requete))
-			.rejects.toMatchObject({ type: 'reponse_invalide' });
+		await expect(
+			fournisseurOpenAI(config, async () => {
+				throw new TypeError('fetch failed');
+			}).completer(requete)
+		).rejects.toMatchObject({ type: 'fournisseur' });
+		await expect(fournisseurOpenAI(config, async () => reponse(200, { choices: [] })).completer(requete)).rejects.toMatchObject({
+			type: 'reponse_invalide'
+		});
 	});
 });

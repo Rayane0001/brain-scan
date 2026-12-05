@@ -3,6 +3,7 @@ import { z } from 'zod';
 import { cerveau } from '@brainscan/moteur/donnees.ts';
 import { enPanne, ouvrir } from '#lib/server/acces.ts';
 import { agir } from '#lib/server/ia.ts';
+import { lireRappelAgent } from '#lib/server/rappel/etat-agent.ts';
 import { corpsJson } from '#lib/server/vues.ts';
 import type { RequestHandler } from './$types';
 
@@ -27,15 +28,25 @@ const etat = z.object({
 		.max(5_000)
 });
 
+/** Main corpora etat payloads are ~15–25 KiB; leave room for optional rappel (≤2000 recus) without unbounded buffering. */
+const TAILLE_MAX = 2 * 1024 * 1024;
+
 // A request in plain words → proposals a human applies one by one. The answer changes nothing by itself.
+// Optional `rappel`: bounded, de-identified incident snapshot for read-only Rappel tools (W2 wires the client).
 export const POST: RequestHandler = async (event) => {
-	const corps = await corpsJson(event.request);
+	const corps = await corpsJson(event.request, TAILLE_MAX);
 	const donnees = cerveau(corps.corpus ?? 'nordia');
 	if (!donnees) error(404, 'Cerveau inconnu.');
 	const { consigne } = corps;
 	if (typeof consigne !== 'string' || !consigne.trim() || consigne.length > 500) error(400, 'Demande vide ou trop longue (500 caractères au plus).');
 	const lu = etat.safeParse(corps.etat);
 	if (!lu.success) error(400, `État du cerveau illisible : ${lu.error.issues[0].path.join('.')}`);
-	const reponse = await agir(ouvrir(event), consigne, { ...lu.data, sections: donnees.sections }).catch(enPanne);
+	let rappel;
+	try {
+		rappel = lireRappelAgent(corps.rappel);
+	} catch (e) {
+		error(400, e instanceof Error ? e.message : 'État Rappel illisible.');
+	}
+	const reponse = await agir(ouvrir(event), consigne, { ...lu.data, sections: donnees.sections }, rappel).catch(enPanne);
 	return Response.json(reponse);
 };

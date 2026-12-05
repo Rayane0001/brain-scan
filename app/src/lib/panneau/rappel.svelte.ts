@@ -28,7 +28,7 @@ export type ContexteRappel = {
 	leFait(id: string): Fait;
 	section(id: string): Section;
 	dire(message: string | null): void;
-	approbation?(fait: string, pages: string[], personnes: string[], corrections: string[]): void;
+	journaliserApprobation(incident: Incident, corrections: Correction[]): void;
 };
 
 export const registreVide = (): RegistreRappel => ({ incidents: {}, journal: [] });
@@ -46,17 +46,7 @@ function derniersIncidents(registre: RegistreRappel): Map<string, Incident> {
 	return derniers;
 }
 
-function memeCible(a: Correction, b: Correction) {
-	if (a.cible.type === 'page') return b.cible.type === 'page' && a.cible.section === b.cible.section;
-	return b.cible.type === 'personne' && a.cible.destinataire === b.cible.destinataire && b.cible.recus.every((id) => a.cible.type === 'personne' && a.cible.recus.includes(id));
-}
-
-function precedentEtatApprouve(c: Correction) {
-	const dernier = c.journal.findLast((e) => e.type !== 'rouvrir' && e.type !== 'obsolete');
-	return dernier?.type === 'approuver' || dernier?.type === 'approuverTout';
-}
-
-function recueillirApprobations(incidents: Iterable<Incident>, avecCouverture: boolean): Approbations {
+function recueillirApprobations(incidents: Iterable<Incident>): Approbations {
 	const pages = new Set<string>();
 	const personnes = new Set<string>();
 	for (const i of incidents) {
@@ -64,13 +54,12 @@ function recueillirApprobations(incidents: Iterable<Incident>, avecCouverture: b
 		for (const c of Object.values(i.corrections)) {
 			if (c.cible.type === 'page' && c.etat === 'approuvee') pages.add(clePage(i.fait, c.cible.section));
 			if (c.cible.type === 'personne') {
-				if (c.etat === 'envoyee_simulee' || (!avecCouverture && c.etat === 'approuvee')) {
+				if (c.etat === 'envoyee_simulee') {
 					for (const id of c.cible.recus) personnes.add(id);
 				}
 				if (c.etat === 'rejetee' || c.etat === 'envoyee_simulee') traites.add(c.cible.destinataire);
 			}
 		}
-		if (!avecCouverture) continue;
 		for (const { recu, classement } of i.impact.recus) {
 			if (couvert.has(classement) || (
 				(classement === 'incertain' || classement === 'invalide') && traites.has(recu.destinataire)
@@ -103,10 +92,9 @@ export function creerRappel(ctx: ContexteRappel) {
 		const fait = ctx.choisi();
 		return fait ? incidents.get(fait.id) ?? null : null;
 	});
-	const approuve = $derived(recueillirApprobations(incidents.values(), false));
-	const couverture = $derived(recueillirApprobations(incidents.values(), true));
+	const approuve = $derived(recueillirApprobations(incidents.values()));
 	const revues = $derived.by(() => {
-		const recusTraites = new Set(couverture.personnes);
+		const recusTraites = new Set(approuve.personnes);
 		return [...incidents.values()].filter((i) => i.statut === 'ouvert' && (
 			i.impact.recus.some(({ recu, classement }) =>
 				(classement === 'incertain' || classement === 'invalide') && !recusTraites.has(recu.id)
@@ -131,32 +119,36 @@ export function creerRappel(ctx: ContexteRappel) {
 		return !aConfirmer(i);
 	};
 
-	function agir(action: ActionRappel, inscrire = true): boolean {
-		const avant = registre;
+	function agir(action: ActionRappel): boolean {
 		const resultat = appliquer(registre, action, new Date().toISOString());
 		if ('refus' in resultat) {
 			ctx.dire(resultat.refus);
 			return false;
 		}
 		registre = resultat.registre;
-		if (inscrire && (action.type === 'approuver' || action.type === 'approuverTout')) {
-			for (const i of Object.values(registre.incidents)) {
-				if (i === avant.incidents[i.id]) continue;
-				const changements = Object.values(i.corrections).filter((c) =>
-					c.etat === 'approuvee' && avant.incidents[i.id]?.corrections[c.id]?.etat !== 'approuvee');
-				if (changements.length) ctx.approbation?.(i.fait,
-					changements.flatMap((c) => c.cible.type === 'page' ? [clePage(i.fait, c.cible.section)] : []),
-					changements.flatMap((c) => c.cible.type === 'personne' ? c.cible.recus : []),
-					changements.map((c) => c.id));
-			}
-		}
 		ctx.dire(null);
 		return true;
 	}
 
+	function approuver(action: Extract<ActionRappel, { type: 'approuver' | 'approuverTout' }>, incident: Incident) {
+		if (!libre(incident) || !agir(action)) return;
+		const nouvelles = Object.values(registre.incidents[incident.id].corrections).filter(
+			(c) => c.etat === 'approuvee' && incident.corrections[c.id].etat !== 'approuvee'
+		);
+		if (nouvelles.length) ctx.journaliserApprobation(incident, nouvelles);
+	}
+
+	const etatPour = (e: Approbation) => e.type === 'approbation' ? 'proposee' : 'approuvee';
+	function modifiable(e: Approbation, attendu = etatPour(e)) {
+		const i = incidents.get(e.fait);
+		return i?.id === e.incident && i.statut === 'ouvert' && !aConfirmer(i) &&
+			e.corrections.every((id) => i.corrections[id]?.etat === attendu);
+	}
+
 	async function redigerIncident(
 		incident: Incident,
-		corrections = Object.values(incident.corrections).filter((c) => c.etat === 'a_rediger')
+		corrections = Object.values(incident.corrections).filter((c) => c.etat === 'a_rediger'),
+		horsLigne = false
 	) {
 		const courante = ctx.generation();
 		const encoreActif = () => ctx.generation() === courante && registre.incidents[incident.id]?.statut === 'ouvert';
@@ -165,7 +157,10 @@ export function creerRappel(ctx: ContexteRappel) {
 		if (!aRediger.length) return;
 		redactions = new Set([...redactions, ...aRediger.map((c) => c.id)]);
 		try {
-			const brouillon = await redigerPersonne(incident, donnees);
+			const contexte = contexteCorrection(incident.impact, incident.resolution, 'personne', donnees);
+			const brouillon = horsLigne
+				? { proposition: { ...rendre(secours(contexte), contexte), mode: 'secours' as const }, raison: 'Modèle déterministe de la démonstration.' }
+				: await redigerPersonne(incident, donnees);
 			if (!encoreActif()) return;
 			for (const c of aRediger) {
 				if (registre.incidents[incident.id].corrections[c.id] !== c) continue;
@@ -264,7 +259,6 @@ export function creerRappel(ctx: ContexteRappel) {
 		/** Approvals are read from the incidents: there is no second record of them. */
 		get approuve() { return approuve; },
 		get resultatsVerification() { return incidentChoisi ? verifications[incidentChoisi.id] ?? [] : []; },
-		verification(id: string) { return verifications[id] ?? []; },
 		get aReparer() {
 			return {
 				pages: incidentChoisi?.impact.pages ?? [],
@@ -293,15 +287,16 @@ export function creerRappel(ctx: ContexteRappel) {
 			return i && aConfirmer(i) ? i.resolution.decision ?? null : null;
 		},
 		approuver(c: Correction) {
-			if (libre(registre.incidents[c.incident])) agir({ type: 'approuver', ...versionDe(c) });
+			const i = incidents.get(registre.incidents[c.incident]?.fait);
+			if (i?.corrections[c.id] === c) approuver({ type: 'approuver', ...versionDe(c) }, i);
 		},
 		approuverPage(faitId: string, sectionId: string) {
 			const page = correctionPage(faitId, sectionId);
-			if (page && libre(page.incident)) agir({ type: 'approuver', ...versionDe(page.correction) });
+			if (page) approuver({ type: 'approuver', ...versionDe(page.correction) }, page.incident);
 		},
 		toutApprouver(faitId: string) {
 			const i = incidents.get(faitId);
-			if (i && Object.values(i.corrections).some((c) => c.etat === 'proposee') && libre(i)) agir({ type: 'approuverTout', incident: i.id, version: i.version });
+			if (i) approuver({ type: 'approuverTout', incident: i.id, version: i.version }, i);
 		},
 		prevenir(recuId: string) {
 			const recu = ctx.recus().find((r) => r.id === recuId);
@@ -354,10 +349,9 @@ export function creerRappel(ctx: ContexteRappel) {
 			}
 		},
 		clore(incident: string) { agir({ type: 'clore', incident }); },
-		verifier(idIncident?: string) {
-			const cible = idIncident ? [...incidents.values()].find((i) => i.id === idIncident) : incidentChoisi;
-			if (!cible) return;
-			const { id, resolution } = cible;
+		verifier() {
+			if (!incidentChoisi) return;
+			const { id, resolution } = incidentChoisi;
 			const avant = avants.get(resolution);
 			if (!avant) {
 				ctx.dire('L’instantané avant la décision est indisponible.');
@@ -369,17 +363,35 @@ export function creerRappel(ctx: ContexteRappel) {
 
 	/** Called only by the session's decision lifecycle, never by the panel. */
 	const cycle = {
-		approbation(e: Approbation) {
-			const i = incidents.get(e.fait);
-			if (!i || i.statut !== 'ouvert') return;
-			for (const c of Object.values(i.corrections)) {
-				const touche = c.cible.type === 'page' ? e.pages.includes(clePage(i.fait, c.cible.section))
-					: c.cible.recus.some((id) => e.personnes.includes(id));
-				if (!touche) continue;
-				if (e.type === 'desapprobation' && c.etat === 'approuvee') agir({ type: 'desapprouver', id: c.id }, false);
-				if (e.type === 'approbation' && c.etat === 'proposee') agir({ type: 'approuver', ...versionDe(c) }, false);
+		modifiable,
+		rejouerApprobation(e: Approbation) {
+			if (!modifiable(e)) return false;
+			const i = registre.incidents[e.incident];
+			for (const id of e.corrections) {
+				if (!agir({ type: e.type === 'approbation' ? 'approuver' : 'desapprouver', id, version: i.version })) return false;
+			}
+			return true;
+		},
+		/** A prior draft can carry over only on an explicit undo and an identical target. */
+		reporterApprobations(fait: string, ancienId: string) {
+			const ancien = registre.incidents[ancienId];
+			const nouveau = incidents.get(fait);
+			if (!ancien || !nouveau || ancien.fait !== fait || !libre(nouveau)) return;
+			const { valeur, nature, effetLe, valeurPrecedente, exceptions } = ancien.resolution;
+			const resolution = nouveau.resolution;
+			if (valeur !== resolution.valeur || nature !== resolution.nature || effetLe !== resolution.effetLe ||
+				valeurPrecedente !== resolution.valeurPrecedente || JSON.stringify(exceptions) !== JSON.stringify(resolution.exceptions)) return;
+			for (const c of Object.values(nouveau.corrections)) {
+				const precedente = Object.values(ancien.corrections).find((p) => JSON.stringify(p.cible) === JSON.stringify(c.cible));
+				const dernier = precedente?.journal.at(-1)?.type;
+				const avant = dernier === 'rouvrir' ? precedente?.journal.at(-2)?.type : dernier;
+				if (!precedente?.proposition || (avant !== 'approuver' && avant !== 'approuverTout')) continue;
+				if (agir({ type: 'proposer', id: c.id, proposition: precedente.proposition })) {
+					agir({ type: 'approuver', ...versionDe(c) });
+				}
 			}
 		},
+
 		/** Open the incident of a decision about to be recorded. False, with the reason on screen, when Rappel refuses it: then nothing is recorded. */
 		ouvrir(ligne: Ligne, options?: OptionsDecision): boolean {
 			try {
@@ -413,23 +425,13 @@ export function creerRappel(ctx: ContexteRappel) {
 			}
 		},
 		/** Once the decided fact is in place: draft the page fixes, then ask for the notes to people. */
-		preparer(faitId: string, restaurer = false) {
+		preparer(faitId: string, horsLigne = false) {
 			const incident = incidents.get(faitId);
 			if (!incident) throw new Error(`Fait ${faitId} : aucun incident ouvert`);
-			const ancien = restaurer ? Object.values(registre.incidents).findLast((i) => i.id !== incident.id &&
-				i.fait === faitId && i.resolution.valeur === incident.resolution.valeur) : undefined;
 			for (const c of Object.values(incident.corrections)) {
-				const precedente = ancien && Object.values(ancien.corrections).find((p) => memeCible(p, c));
-				if (precedente?.proposition && (precedente.etat === 'approuvee' ||
-					(precedente.etat === 'obsolete' && precedentEtatApprouve(precedente)))) {
-					if (agir({ type: 'proposer', id: c.id, proposition: precedente.proposition })) {
-						agir({ type: 'approuver', ...versionDe(c) }, false);
-						continue;
-					}
-				}
-				if (c.cible.type === 'page'  && c.etat === 'a_rediger') proposerPage(c, incident);
+				if (c.cible.type === 'page' && c.etat === 'a_rediger') proposerPage(c, incident);
 			}
-			return redigerIncident(registre.incidents[incident.id]);
+			return redigerIncident(incident, undefined, horsLigne);
 		},
 		/** The decision behind the open incident was taken back: whatever it had not delivered yet is obsolete. */
 		rouvrir(faitId: string, decision: string) {
@@ -452,5 +454,5 @@ export function creerRappel(ctx: ContexteRappel) {
 		}
 	};
 
-	return { actions, cycle, couverture: () => couverture, revues: () => revues };
+	return { actions, cycle, revues: () => revues };
 }
