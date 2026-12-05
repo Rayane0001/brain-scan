@@ -53,7 +53,7 @@
 				{#each avant.enonces as e (e.section)}
 					<li>
 						<strong>{e.valeur}&nbsp;{cible.unite}</strong>
-						<span>{section(e.section).page}</span>
+						<a href={section(e.section).url}>{section(e.section).page}</a>
 					</li>
 				{/each}
 			</ul>
@@ -85,7 +85,7 @@
 			<h2 id="t-reparer">Réparé, source à l’appui.</h2>
 			<p class="verdict">
 				<strong>{apres.valeur}&nbsp;{apres.unite}</strong>
-				<span>{apres.source.page}, {apres.source.titre}</span>
+				<a href={apres.source.url}>{apres.source.page}, {apres.source.titre}</a>
 			</p>
 			<dl class="bilan">
 				<div><dt>{pagesFausses}</dt><dd>pages corrigées</dd></div>
@@ -214,6 +214,7 @@
 
 	.verdict {
 		display: grid;
+		justify-items: start;
 		gap: var(--s-xs);
 	}
 	.verdict strong {

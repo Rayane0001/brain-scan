@@ -54,6 +54,7 @@ test('the landing plays the journey on the brain as it scrolls, then leads to th
 
 	await page.getByRole('heading', { name: /Réparé/ }).scrollIntoViewIfNeeded();
 	await expect(fait).toContainText('accordé');
+	await expect(page.getByRole('link', { name: 'Politique de frais, Repas en déplacement' })).toHaveAttribute('href', '/nordia/politique-de-frais#repas-en-deplacement');
 
 	await page.getByRole('link', { name: 'Lancer la démo' }).last().click();
 	await expect(page).toHaveURL('/scan?demo');
