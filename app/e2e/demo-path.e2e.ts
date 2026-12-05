@@ -148,7 +148,10 @@ test('les reçus incertains cessent de bloquer après une décision de revue', a
 	await expect(destinataires.last()).toContainText('À vérifier');
 	await page.getByRole('button', { name: 'Clore le rappel' }).click();
 	await expect(page.getByText('Rappel clos')).toBeVisible();
-	await expect(page.getByRole('group', { name: /Cerveau/ }).getByRole('button', { name: /Jours de télétravail par semaine \(accordé\)/ })).toBeVisible();
+	const fiche = page.getByRole('region', { name: 'Nombre de jours de télétravail par semaine' });
+	await fiche.getByRole('button', { name: 'Fermer' }).press('Enter');
+	const faits = page.getByRole('region', { name: 'Faits du cerveau' });
+	await expect(faits.getByRole('button', { name: /Jours de télétravail par semaine/ })).toContainText('accordé');
 });
 
 test('une correction éligible peut être rédigée à nouveau après revue', async ({ page }) => {
