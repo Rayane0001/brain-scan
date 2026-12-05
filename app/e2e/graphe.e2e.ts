@@ -1,7 +1,7 @@
 import { expect, test } from '@playwright/test';
 
-// Editing the graph: add a node, validate a proposed link, survive a reload, undo.
-test('a node added by hand gets proposed links, survives a reload and can be undone', async ({ page }) => {
+// Editing the graph: add a node, validate a proposed link, survive a reload, go back in the history and forward again.
+test('a node added by hand gets proposed links, survives a reload, and the history goes back and forth', async ({ page }) => {
 	const errors: string[] = [];
 	page.on('pageerror', (e) => errors.push(e.message));
 	await page.goto('/scan');
@@ -23,9 +23,17 @@ test('a node added by hand gets proposed links, survives a reload and can be und
 	await expect(historique).toContainText('Coffre de mots de passe');
 	await expect(historique).toContainText('Ajouté');
 
-	await historique.getByRole('button', { name: 'Annuler D-1' }).click();
-	await expect(historique).toContainText('Supprimé');
+	await expect(historique).toContainText('Lien validé');
+
+	// The validation touched the node: the addition no longer undoes alone, but the brain can go back to before it.
+	const coffre = page.getByRole('group', { name: "Cerveau de l'entreprise" }).getByRole('button', { name: /^Coffre de mots de passe/ });
 	await expect(historique.getByRole('button', { name: /^Annuler D-1$/ })).toHaveCount(0);
+	await historique.getByRole('button', { name: 'Revenir avant D-1' }).click();
+	await expect(historique).toContainText('Retour avant D-1');
+	await expect(coffre).toHaveCount(0);
+	// Going back is one more entry, and it undoes too.
+	await historique.getByRole('button', { name: 'Annuler D-3' }).click();
+	await expect(coffre).toHaveCount(1);
 	expect(errors).toEqual([]);
 });
 
