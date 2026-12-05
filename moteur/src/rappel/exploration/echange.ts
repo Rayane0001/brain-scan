@@ -3,6 +3,7 @@ import { jourISO, validerRecu } from '../provenance.ts';
 import { categories } from '../synthese.ts';
 import type { Classement, EtatCorrection, Incident, RecuClasse, RecuTrace, Resolution, ResultatVerification } from '../types.ts';
 import { progression } from '../workflow.ts';
+import type { RapportIncident } from '../intelligence/rapport.ts';
 import type { ParametresSynthese } from './scenarios.ts';
 
 export const SCHEMA_SCENARIO = 'rappel.scenario/1';
@@ -169,15 +170,6 @@ export function exporterCsv(lignes: readonly RecuClasse[]): string {
 	return [entete.join(','), ...corps].join('\r\n') + '\r\n';
 }
 
-/** Structural copy of the intelligence report contract, so this module does not depend on the AI layer. */
-export type RapportAffichable = {
-	resume: string;
-	explication: string;
-	hypotheses: { texte: string; preuves: string[]; manquant: string; verification: string }[];
-	plan: { type: string; cible: string; raison: string }[];
-	prevention: { texte: string; preuves: string[] }[];
-};
-
 const md = (v: unknown) => String(v ?? '').replace(/[\\`*_{}[\]<>|#~]/g, '\\$&').replace(/\r\n|\r|\n/g, ' ');
 const libelleClassement: Record<Classement, string> = {
 	errone: 'Erronés (à corriger)', perime: 'Périmés (justes à l’époque)', exception: 'Exceptions préservées',
@@ -190,7 +182,7 @@ const libelleEtat: Record<EtatCorrection, string> = {
 
 /** Human-readable incident report. Counts come from the engine; any AI part is labelled as such. Recipients are counted, never named. */
 export function rapportMarkdown(entree: {
-	incident: Incident; donnees: Corpus; rapport?: RapportAffichable | null; verification?: readonly ResultatVerification[] | null
+	incident: Incident; donnees: Corpus; rapport?: RapportIncident | null; verification?: readonly ResultatVerification[] | null
 }): string {
 	const { incident, donnees, rapport, verification } = entree;
 	const { resolution: r, impact } = incident;

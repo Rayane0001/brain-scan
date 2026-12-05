@@ -7,4 +7,4 @@ export type { CleGroupe, GroupeRecus, PageRecus, RequeteRecus } from './requete.
 export { BIBLIOTHEQUE, scenarioGeneriqueDepuisFait } from './scenarios.ts';
 export type { ModeleScenario, OptionsGeneriques, ParametresSynthese, ScenarioConstruit } from './scenarios.ts';
 export { celluleCsv, exporterCsv, exporterScenario, importerScenario, LIMITES_ECHANGE, rapportMarkdown, SCHEMA_SCENARIO } from './echange.ts';
-export type { RapportAffichable, ScenarioEchange } from './echange.ts';
+export type { ScenarioEchange } from './echange.ts';
