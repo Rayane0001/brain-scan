@@ -58,6 +58,8 @@ const json = (texte: string | null | undefined): unknown => {
 async function demander<T extends z.ZodObject>(client: Client, forme: T, consigne: string, contenu: string, max_tokens = 4000) {
 	const { choices, usage } = await client({
 		max_tokens,
+		// Routing, rewording and quoting need no deliberation: without it the same answer comes several times sooner.
+		chat_template_kwargs: { enable_thinking: false },
 		messages: [
 			{ role: 'system', content: consigne },
 			{ role: 'user', content: contenu }
@@ -138,12 +140,12 @@ export const lecteurIA =
 					})
 				)
 			}),
-			`Tu lis la documentation interne d'une entreprise pour en relever les règles chiffrées : plafonds, délais, durées, longueurs, pourcentages qu'une politique fixe.
+			`Tu lis la documentation d'une organisation pour en relever les règles qu'elle fixe : par un chiffre (plafond, délai, durée, montant, heure limite, pourcentage) ou par une modalité (où, qui, comment : le canal d'un dépôt, la personne qui décide, la manière de départager).
 Pour chaque règle trouvée dans une section, rends :
 - section : l'identifiant de la section, tel qu'il est donné ;
 - citation : un extrait recopié à l'identique, caractère pour caractère, qui contient la valeur ; court (une phrase au plus) ;
-- valeur : la valeur telle qu'elle est écrite dans la citation (par exemple « 1,500 » ou « 10K ») ;
-- unite : l'unité en clair (USD, jours, semaines, caractères, %) ;
+- valeur : la plus courte expression de la citation qui porte la règle, recopiée à l'identique, en quatre mots au plus : le chiffre (« 1,500 », « 10K », « 15h00 ») ou les mots de la modalité (« par mail », « page d'équipe »). Deux sections qui disent la même chose reçoivent exactement la même valeur ; si l'une le dit avec d'autres mots, sans expression commune, ne relève rien pour elle. Une règle qui ne tient pas en quatre mots n'est pas relevée ;
+- unite : l'unité en clair (USD, jours, semaines, caractères, %), ou une chaîne vide pour une heure, une date ou une modalité ;
 - cle : un identifiant en snake_case anglais, le même pour la même règle partout. Si la valeur ne vaut que pour un périmètre (un pays, une entité, une gravité, un type de contrat), mets ce périmètre dans la clé (« maternity_leave_weeks_mexico ») : deux périmètres différents ne sont pas une contradiction ;
 - sujet : la règle en français, courte, avec le terme anglais entre parenthèses ;
 - domaine : frais, rh, securite, it ou autre.
