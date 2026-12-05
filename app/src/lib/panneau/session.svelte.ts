@@ -199,17 +199,17 @@ export function creerSession(donnees: DonneesCerveau, ia?: IA) {
 		const passage = pagePour(c, incident);
 		const valeur = incident.resolution.valeur;
 		let proposition: PropositionCorrection;
-		if (texte !== undefined && correctionValide(texte, passage.enonce, valeur)) {
+		if (texte !== undefined && correctionValide(texte, passage.enonce, valeur, passage.section.texte)) {
 			proposition = { objet: passage.section.titre, texte, mode: 'ia' };
 		} else {
 			const ctx = contexteCorrection(incident.impact, incident.resolution, 'page', donnees);
 			const repli = rendre(secours(ctx), ctx);
 			const mecanique = corrigerPassage(passage.section, passage.enonce, valeur);
 			proposition = {
-				...repli, texte: correctionValide(mecanique, passage.enonce, valeur) ? mecanique : repli.texte, mode: 'secours'
+				...repli, texte: correctionValide(mecanique, passage.enonce, valeur, passage.section.texte) ? mecanique : repli.texte, mode: 'secours'
 			};
 		}
-		if (!correctionValide(proposition.texte, passage.enonce, valeur)) {
+		if (!correctionValide(proposition.texte, passage.enonce, valeur, passage.section.texte)) {
 			if (c.etat !== 'revue_manuelle') agir({ type: 'revue', id: c.id });
 			raisons = { ...raisons, [c.id]: 'La proposition doit être corrigée à la main.' };
 			return;
@@ -277,7 +277,7 @@ export function creerSession(donnees: DonneesCerveau, ia?: IA) {
 				const passage = pagePour(c, incident);
 				return [{
 					...passage, cle: clePage(incident.fait, passage.section.id), texte: c.proposition.texte,
-					parIA: c.proposition.mode === 'ia', valide: correctionValide(c.proposition.texte, passage.enonce, incident.resolution.valeur),
+					parIA: c.proposition.mode === 'ia', valide: correctionValide(c.proposition.texte, passage.enonce, incident.resolution.valeur, passage.section.texte),
 					approuvee: c.etat === 'approuvee'
 				}];
 			});

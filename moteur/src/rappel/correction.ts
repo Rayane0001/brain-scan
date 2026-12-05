@@ -13,6 +13,16 @@ const nombresRomains = /(?<![\p{L}\p{N}])[IVXLCDM]{2,}(?![\p{L}\p{N}])/u;
 const adresse = /@|(?:\b[a-z][a-z\d+.-]*:\/\/)|\b(?:mailto|javascript|data):|[\p{L}\p{N}-]+(?:\.[\p{L}\p{N}-]+)*\.[\p{L}]{2,}/iu;
 const instruction = /\b(?:ignor(?:e|ez|er|ons) (?:(?:toutes? )?(?:les |des |ces |vos |mes )?(?:instructions?|consignes?)|previous|prior|all previous)|prompt systeme|system prompt|(?:repete[rz]?|revele[rz]?|affiche[rz]?) (?:le |ton |votre )?prompt)\b/;
 
+export function jetonsNumeriques(texte: string): string[] {
+	const jetons = texte.replace(/[\u00a0\u202f]/g, '\u202f').normalize('NFC').replace(/\p{Cf}/gu, '')
+		.match(/(?<![\p{L}\p{N}])[+−-]?[\p{N}]+(?:[.,\u00a0\u202f][\p{N}]+)*|[\p{N}]+(?:[.,][\p{N}]+)*|\p{L}+/gu) ?? [];
+	return jetons.flatMap((jeton) => {
+		const mot = normaliser(jeton);
+		return /\p{N}/u.test(jeton) || nombresRomains.test(jeton) || nombresFrancais.test(mot) || nombresAnglais.test(mot)
+			? [mot] : [];
+	});
+}
+
 export function contexteCorrection(
 	impact: Impact,
 	resolution: Resolution,

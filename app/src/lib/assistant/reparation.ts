@@ -1,3 +1,4 @@
+import { jetonsNumeriques } from '@brainscan/moteur/rappel/correction.ts';
 import type { Enonce, Fait, Recu, Section } from '@brainscan/moteur/types.ts';
 
 // What a repair looks like in words. Pure text work on values the engine already decided:
@@ -16,14 +17,22 @@ export function couper(texte: string, valeur: string): [avant: string, trouve: s
 	return i < 0 ? [texte, '', ''] : [texte.slice(0, i), valeur, texte.slice(i + valeur.length)];
 }
 
-/** The mechanical fix: the same passage, with the stated value swapped for the decided one. */
-export function corrigerPassage(section: Section, enonce: Enonce, verite: string): string {
-	return section.texte.replace(enonce.citation, enonce.citation.replace(enonce.valeur, verite));
+function remplacerValeur(texte: string, enonce: Enonce, verite: string): string {
+	return texte.replace(enonce.citation, () => enonce.citation.replace(seule(enonce.valeur), () => verite));
 }
 
-/** A corrected passage, written by code or by a model, is accepted only if it states the decided value and no longer the old one. */
-export const correctionValide = (texte: string, enonce: Enonce, verite: string) =>
-	contient(texte, verite) && !contient(texte, enonce.valeur);
+/** The mechanical fix: the same passage, with the stated value swapped for the decided one. */
+export function corrigerPassage(section: Section, enonce: Enonce, verite: string): string {
+	return remplacerValeur(section.texte, enonce, verite);
+}
+
+export function correctionValide(texte: string, enonce: Enonce, verite: string, original = enonce.citation): boolean {
+	if (!contient(texte, verite) || contient(texte, enonce.valeur)) return false;
+	const attendu = remplacerValeur(original, enonce, verite);
+	const avant = jetonsNumeriques(attendu).sort();
+	const apres = jetonsNumeriques(texte).sort();
+	return avant.length === apres.length && avant.every((jeton, i) => jeton === apres[i]);
+}
 
 /** An ISO day as people here write it. Built from the text: a Date object would shift the day in some time zones. */
 export const jour = (iso: string) => iso.split('-').reverse().join('/');
