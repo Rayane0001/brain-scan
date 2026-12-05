@@ -7,6 +7,7 @@ import { messageResponsable } from '#lib/assistant/reparation.ts';
 import { equipe, responsables } from '#lib/responsables.ts';
 import { annulable, appliquer, effets, inverse, type Entree } from './historique.ts';
 import { creerRappel, PAR_IA, registreVide, type OptionsDecision } from './rappel.svelte.ts';
+import { contexteAgent } from './contexte-agent.ts';
 import type { Conseil, Echange, IA, Instantane, Onde, Suivi } from './types-session.ts';
 
 export type { Approbation, Confirmation, Decision, Entree, Liaison, Modification, Renommage, Retour } from './historique.ts';
@@ -417,7 +418,9 @@ export function creerSession(donnees: DonneesCerveau, ia?: IA) {
 			attente = true;
 			conseil = { consigne, texte: '', propositions: [], panne: null, appliquees: [] };
 			try {
-				conseil = { ...conseil, ...(await ia.agir(consigne, { noeuds, liens, faits })) };
+				const contexte = contexteAgent(rappel.actions.incidentsActifs, recus);
+				const faitsAgent = faits.map((f) => ({ ...f, tranche_par: null }));
+				conseil = { ...conseil, ...(await ia.agir(consigne, { noeuds, liens, faits: faitsAgent }, contexte)) };
 			} catch (e) {
 				conseil = { ...conseil, panne: texteErreur(e) };
 			} finally {

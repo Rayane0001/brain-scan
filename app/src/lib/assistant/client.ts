@@ -19,5 +19,5 @@ export const iaServeur = (nom: string, cerveau: string): IA => ({
 	router: (question) => poster<{ fait: string | null; jetons: number }>('/api/assistant/router', { question, corpus: cerveau }),
 	rediger: async (fait, section, verite) =>
 		(await poster<{ texte: string }>('/api/assistant/correction', { fait, section, verite, corpus: cerveau })).texte,
-	agir: (consigne, etat) => poster('/api/assistant/agent', { consigne, etat, corpus: cerveau })
+	agir: (consigne, etat, rappel) => poster('/api/assistant/agent', { consigne, etat, corpus: cerveau, rappel })
 });

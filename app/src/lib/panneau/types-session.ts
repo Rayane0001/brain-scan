@@ -1,5 +1,5 @@
 import type { Proposition } from '@brainscan/moteur/agent.ts';
-import type { RecuTrace, RegistreRappel } from '@brainscan/moteur/rappel/index.ts';
+import type { EtatRappelAgent, RecuTrace, RegistreRappel } from '@brainscan/moteur/rappel/index.ts';
 import type { DonneesCerveau, Fait, Lien, Noeud, Reponse } from '@brainscan/moteur/types.ts';
 import type { Entree } from './historique.ts';
 
@@ -21,7 +21,7 @@ export type IA = {
 	nom: string;
 	router(question: string): Promise<{ fait: string | null; jetons: number }>;
 	rediger(fait: string, section: string, verite: string): Promise<string>;
-	agir(consigne: string, etat: Pick<DonneesCerveau, 'noeuds' | 'liens' | 'faits'>): Promise<{ texte: string; propositions: Proposition[] }>;
+	agir(consigne: string, etat: Pick<DonneesCerveau, 'noeuds' | 'liens' | 'faits'>, rappel?: EtatRappelAgent): Promise<{ texte: string; propositions: Proposition[] }>;
 };
 /** What the agent answered to one request: its summary and its proposals, none applied yet. */
 export type Conseil = { consigne: string; texte: string; propositions: Proposition[]; panne: string | null; appliquees: Proposition[] };
