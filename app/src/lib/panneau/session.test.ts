@@ -73,7 +73,7 @@ describe('nodes and links', () => {
 		const session = creerSession(donnees);
 		const propose = session.liens.find((l) => !l.valide)!;
 		session.validerLien(propose.source, propose.cible);
-		expect(session.liens.every((l) => l.valide)).toBe(true);
+		expect(session.liens.find((l) => l.source === propose.source && l.cible === propose.cible)?.valide).toBe(true);
 
 		session.supprimerLien(propose.source, propose.cible);
 		expect(session.liens).toHaveLength(donnees.liens.length - 1);

@@ -1,49 +1,128 @@
 {
 	"fictif": true,
 	"noeuds": [
-		{ "id": "F-plafond-repas", "type": "fait", "libelle": "Plafond repas en déplacement", "domaine": "frais", "x": -55, "y": 20, "z": 10 },
-		{ "id": "F-teletravail", "type": "fait", "libelle": "Jours de télétravail par semaine", "domaine": "rh", "x": 10, "y": 55, "z": -15 },
-		{ "id": "F-rotation-mdp", "type": "fait", "libelle": "Renouvellement des mots de passe", "domaine": "securite", "x": 60, "y": -5, "z": 20 },
-		{ "id": "F-divulgation", "type": "fait", "libelle": "Délai de publication d'une faille corrigée", "domaine": "securite", "x": 45, "y": -50, "z": -10 },
-		{ "id": "S-frais-politique", "type": "section", "libelle": "Politique de frais · Repas", "domaine": "frais", "x": -85, "y": 45, "z": 25 },
-		{ "id": "S-frais-faq", "type": "section", "libelle": "FAQ nouveaux arrivants · Frais", "domaine": "frais", "x": -80, "y": -5, "z": -20 },
-		{ "id": "S-frais-guide", "type": "section", "libelle": "Guide du manager · Frais", "domaine": "frais", "x": -45, "y": -30, "z": 30 },
-		{ "id": "S-rh-accord", "type": "section", "libelle": "Accord télétravail", "domaine": "rh", "x": -10, "y": 85, "z": 10 },
-		{ "id": "S-rh-livret", "type": "section", "libelle": "Livret d'accueil · Télétravail", "domaine": "rh", "x": 35, "y": 80, "z": -30 },
-		{ "id": "S-secu-mdp", "type": "section", "libelle": "Politique mots de passe", "domaine": "securite", "x": 90, "y": 15, "z": 5 },
-		{ "id": "S-secu-checklist", "type": "section", "libelle": "Checklist sécurité", "domaine": "securite", "x": 80, "y": -25, "z": 35 },
-		{ "id": "S-secu-failles", "type": "section", "libelle": "Gestion des failles", "domaine": "securite", "x": 60, "y": -80, "z": -25 },
-		{ "id": "E-finance", "type": "equipe", "libelle": "Équipe Finance", "domaine": "frais", "x": -95, "y": 80, "z": 0 },
-		{ "id": "E-rh", "type": "equipe", "libelle": "Équipe RH", "domaine": "rh", "x": 15, "y": 98, "z": 20 },
-		{ "id": "E-securite", "type": "equipe", "libelle": "Équipe Sécurité", "domaine": "securite", "x": 98, "y": -50, "z": 0 },
-		{ "id": "O-notes-frais", "type": "outil", "libelle": "Outil de notes de frais", "domaine": "frais", "x": -30, "y": 0, "z": -40 },
-		{ "id": "P-remboursement", "type": "processus", "libelle": "Demande de remboursement", "domaine": "frais", "x": -20, "y": 25, "z": 40 }
+		{"id": "F-plafond-repas", "type": "fait", "libelle": "Plafond repas en déplacement", "domaine": "frais", "x": -55, "y": 20, "z": 10},
+		{"id": "F-teletravail", "type": "fait", "libelle": "Jours de télétravail par semaine", "domaine": "rh", "x": 10, "y": 55, "z": -15},
+		{"id": "F-rotation-mdp", "type": "fait", "libelle": "Renouvellement des mots de passe", "domaine": "securite", "x": 60, "y": -5, "z": 20},
+		{"id": "F-divulgation", "type": "fait", "libelle": "Délai de publication d'une faille corrigée", "domaine": "securite", "x": 45, "y": -50, "z": -10},
+		{"id": "S-frais-politique", "type": "section", "libelle": "Politique de frais · Repas", "domaine": "frais", "x": -85, "y": 45, "z": 25},
+		{"id": "S-frais-faq", "type": "section", "libelle": "FAQ nouveaux arrivants · Frais", "domaine": "frais", "x": -80, "y": -5, "z": -20},
+		{"id": "S-frais-guide", "type": "section", "libelle": "Guide du manager · Frais", "domaine": "frais", "x": -45, "y": -30, "z": 30},
+		{"id": "S-rh-accord", "type": "section", "libelle": "Accord télétravail", "domaine": "rh", "x": -10, "y": 85, "z": 10},
+		{"id": "S-rh-livret", "type": "section", "libelle": "Livret d'accueil · Télétravail", "domaine": "rh", "x": 35, "y": 80, "z": -30},
+		{"id": "S-secu-mdp", "type": "section", "libelle": "Politique mots de passe", "domaine": "securite", "x": 90, "y": 15, "z": 5},
+		{"id": "S-secu-checklist", "type": "section", "libelle": "Checklist sécurité", "domaine": "securite", "x": 80, "y": -25, "z": 35},
+		{"id": "S-secu-failles", "type": "section", "libelle": "Gestion des failles", "domaine": "securite", "x": 60, "y": -80, "z": -25},
+		{"id": "E-finance", "type": "equipe", "libelle": "Équipe Finance", "domaine": "frais", "x": -95, "y": 80, "z": 0},
+		{"id": "E-rh", "type": "equipe", "libelle": "Équipe RH", "domaine": "rh", "x": 15, "y": 98, "z": 20},
+		{"id": "E-securite", "type": "equipe", "libelle": "Équipe Sécurité", "domaine": "securite", "x": 98, "y": -50, "z": 0},
+		{"id": "O-notes-frais", "type": "outil", "libelle": "Outil de notes de frais", "domaine": "frais", "x": -30, "y": 0, "z": -40},
+		{"id": "P-remboursement", "type": "processus", "libelle": "Demande de remboursement", "domaine": "frais", "x": -20, "y": 25, "z": 40},
+		{"id": "F-plafond-hotel", "type": "fait", "libelle": "Nuit d'hôtel à Paris", "domaine": "frais", "x": -75, "y": -40, "z": -35},
+		{"id": "F-delai-notes", "type": "fait", "libelle": "Délai de dépôt d'une note de frais", "domaine": "frais", "x": -25, "y": -15, "z": 55},
+		{"id": "F-indemnite-km", "type": "fait", "libelle": "Indemnité kilométrique", "domaine": "frais", "x": -90, "y": 10, "z": -55},
+		{"id": "F-periode-essai", "type": "fait", "libelle": "Période d'essai d'un cadre", "domaine": "rh", "x": -35, "y": 70, "z": -45},
+		{"id": "F-conges", "type": "fait", "libelle": "Jours de congés payés par an", "domaine": "rh", "x": 55, "y": 60, "z": 40},
+		{"id": "F-longueur-mdp", "type": "fait", "libelle": "Longueur minimale d'un mot de passe", "domaine": "securite", "x": 75, "y": 30, "z": -40},
+		{"id": "F-delai-incident", "type": "fait", "libelle": "Délai de signalement d'un incident", "domaine": "securite", "x": 30, "y": -30, "z": 55},
+		{"id": "F-sauvegardes", "type": "fait", "libelle": "Conservation des sauvegardes", "domaine": "it", "x": 5, "y": -70, "z": -50},
+		{"id": "S-frais-hotel", "type": "section", "libelle": "Politique de frais · Hébergement", "domaine": "frais", "x": -95, "y": -20, "z": -10},
+		{"id": "S-voyages-hotels", "type": "section", "libelle": "Guide voyages · Hôtels", "domaine": "frais", "x": -60, "y": -65, "z": -55},
+		{"id": "S-frais-delais", "type": "section", "libelle": "Politique de frais · Délais", "domaine": "frais", "x": -55, "y": -45, "z": 45},
+		{"id": "S-compta-cloture", "type": "section", "libelle": "Calendrier comptable · Clôture", "domaine": "frais", "x": -5, "y": -40, "z": 70},
+		{"id": "S-frais-km", "type": "section", "libelle": "Politique de frais · Véhicule personnel", "domaine": "frais", "x": -98, "y": 35, "z": -30},
+		{"id": "S-rh-contrat", "type": "section", "libelle": "Modèle de contrat cadre · Essai", "domaine": "rh", "x": -55, "y": 90, "z": -20},
+		{"id": "S-rh-livret-essai", "type": "section", "libelle": "Livret d'accueil · Premiers mois", "domaine": "rh", "x": -15, "y": 95, "z": -60},
+		{"id": "S-rh-conges", "type": "section", "libelle": "Accord congés · Durée", "domaine": "rh", "x": 75, "y": 75, "z": 15},
+		{"id": "S-rh-faq-conges", "type": "section", "libelle": "FAQ RH · Congés", "domaine": "rh", "x": 40, "y": 90, "z": 60},
+		{"id": "S-secu-complexite", "type": "section", "libelle": "Politique mots de passe · Complexité", "domaine": "securite", "x": 95, "y": 40, "z": -20},
+		{"id": "S-it-poste", "type": "section", "libelle": "Installation du poste · Compte", "domaine": "it", "x": 50, "y": -55, "z": -65},
+		{"id": "S-secu-incidents", "type": "section", "libelle": "Réponse aux incidents · Signalement", "domaine": "securite", "x": 60, "y": -55, "z": 45},
+		{"id": "S-it-faq-incident", "type": "section", "libelle": "FAQ informatique · Phishing", "domaine": "it", "x": 10, "y": -60, "z": 30},
+		{"id": "S-it-sauvegardes", "type": "section", "libelle": "Plan de sauvegarde · Rétention", "domaine": "it", "x": -20, "y": -85, "z": -35},
+		{"id": "E-it", "type": "equipe", "libelle": "Équipe Informatique", "domaine": "it", "x": 30, "y": -90, "z": -20},
+		{"id": "O-outil-voyage", "type": "outil", "libelle": "Outil de réservation de voyages", "domaine": "frais", "x": -80, "y": -70, "z": -20},
+		{"id": "O-gestionnaire-mdp", "type": "outil", "libelle": "Gestionnaire de mots de passe", "domaine": "securite", "x": 90, "y": 0, "z": -55},
+		{"id": "P-onboarding", "type": "processus", "libelle": "Arrivée d'un salarié", "domaine": "rh", "x": 0, "y": 75, "z": -75},
+		{"id": "P-incident", "type": "processus", "libelle": "Gestion d'un incident", "domaine": "securite", "x": 80, "y": -70, "z": 20}
 	],
 	"liens": [
-		{ "source": "F-plafond-repas", "cible": "S-frais-politique", "type": "enonce", "valide": true },
-		{ "source": "F-plafond-repas", "cible": "S-frais-faq", "type": "enonce", "valide": true },
-		{ "source": "F-plafond-repas", "cible": "S-frais-guide", "type": "enonce", "valide": true },
-		{ "source": "F-teletravail", "cible": "S-rh-accord", "type": "enonce", "valide": true },
-		{ "source": "F-teletravail", "cible": "S-rh-livret", "type": "enonce", "valide": true },
-		{ "source": "F-rotation-mdp", "cible": "S-secu-mdp", "type": "enonce", "valide": true },
-		{ "source": "F-rotation-mdp", "cible": "S-secu-checklist", "type": "enonce", "valide": true },
-		{ "source": "F-divulgation", "cible": "S-secu-failles", "type": "enonce", "valide": true },
-		{ "source": "S-frais-politique", "cible": "E-finance", "type": "appartient", "valide": true },
-		{ "source": "S-rh-accord", "cible": "E-rh", "type": "appartient", "valide": true },
-		{ "source": "S-secu-failles", "cible": "E-securite", "type": "appartient", "valide": true },
-		{ "source": "P-remboursement", "cible": "F-plafond-repas", "type": "depend", "valide": true },
-		{ "source": "P-remboursement", "cible": "O-notes-frais", "type": "depend", "valide": true },
-		{ "source": "S-secu-checklist", "cible": "O-notes-frais", "type": "depend", "valide": false }
+		{"source": "F-plafond-repas", "cible": "S-frais-politique", "type": "enonce", "valide": true},
+		{"source": "F-plafond-repas", "cible": "S-frais-faq", "type": "enonce", "valide": true},
+		{"source": "F-plafond-repas", "cible": "S-frais-guide", "type": "enonce", "valide": true},
+		{"source": "F-teletravail", "cible": "S-rh-accord", "type": "enonce", "valide": true},
+		{"source": "F-teletravail", "cible": "S-rh-livret", "type": "enonce", "valide": true},
+		{"source": "F-rotation-mdp", "cible": "S-secu-mdp", "type": "enonce", "valide": true},
+		{"source": "F-rotation-mdp", "cible": "S-secu-checklist", "type": "enonce", "valide": true},
+		{"source": "F-divulgation", "cible": "S-secu-failles", "type": "enonce", "valide": true},
+		{"source": "S-frais-politique", "cible": "E-finance", "type": "appartient", "valide": true},
+		{"source": "S-rh-accord", "cible": "E-rh", "type": "appartient", "valide": true},
+		{"source": "S-secu-failles", "cible": "E-securite", "type": "appartient", "valide": true},
+		{"source": "P-remboursement", "cible": "F-plafond-repas", "type": "depend", "valide": true},
+		{"source": "P-remboursement", "cible": "O-notes-frais", "type": "depend", "valide": true},
+		{"source": "S-secu-checklist", "cible": "O-notes-frais", "type": "depend", "valide": false},
+		{"source": "F-plafond-hotel", "cible": "S-frais-hotel", "type": "enonce", "valide": true},
+		{"source": "F-plafond-hotel", "cible": "S-voyages-hotels", "type": "enonce", "valide": true},
+		{"source": "F-delai-notes", "cible": "S-frais-delais", "type": "enonce", "valide": true},
+		{"source": "F-delai-notes", "cible": "S-compta-cloture", "type": "enonce", "valide": true},
+		{"source": "F-indemnite-km", "cible": "S-frais-km", "type": "enonce", "valide": true},
+		{"source": "F-periode-essai", "cible": "S-rh-contrat", "type": "enonce", "valide": true},
+		{"source": "F-periode-essai", "cible": "S-rh-livret-essai", "type": "enonce", "valide": true},
+		{"source": "F-conges", "cible": "S-rh-conges", "type": "enonce", "valide": true},
+		{"source": "F-conges", "cible": "S-rh-faq-conges", "type": "enonce", "valide": true},
+		{"source": "F-longueur-mdp", "cible": "S-secu-complexite", "type": "enonce", "valide": true},
+		{"source": "F-longueur-mdp", "cible": "S-it-poste", "type": "enonce", "valide": true},
+		{"source": "F-delai-incident", "cible": "S-secu-incidents", "type": "enonce", "valide": true},
+		{"source": "F-delai-incident", "cible": "S-it-faq-incident", "type": "enonce", "valide": true},
+		{"source": "F-sauvegardes", "cible": "S-it-sauvegardes", "type": "enonce", "valide": true},
+		{"source": "S-frais-hotel", "cible": "E-finance", "type": "appartient", "valide": true},
+		{"source": "S-frais-delais", "cible": "E-finance", "type": "appartient", "valide": true},
+		{"source": "S-compta-cloture", "cible": "E-finance", "type": "appartient", "valide": true},
+		{"source": "S-frais-km", "cible": "E-finance", "type": "appartient", "valide": true},
+		{"source": "S-rh-contrat", "cible": "E-rh", "type": "appartient", "valide": true},
+		{"source": "S-rh-conges", "cible": "E-rh", "type": "appartient", "valide": true},
+		{"source": "S-rh-faq-conges", "cible": "E-rh", "type": "appartient", "valide": true},
+		{"source": "S-rh-livret-essai", "cible": "E-rh", "type": "appartient", "valide": true},
+		{"source": "S-secu-complexite", "cible": "E-securite", "type": "appartient", "valide": true},
+		{"source": "S-secu-incidents", "cible": "E-securite", "type": "appartient", "valide": true},
+		{"source": "S-it-poste", "cible": "E-it", "type": "appartient", "valide": true},
+		{"source": "S-it-faq-incident", "cible": "E-it", "type": "appartient", "valide": true},
+		{"source": "S-it-sauvegardes", "cible": "E-it", "type": "appartient", "valide": true},
+		{"source": "P-remboursement", "cible": "F-plafond-hotel", "type": "depend", "valide": true},
+		{"source": "P-remboursement", "cible": "F-delai-notes", "type": "depend", "valide": true},
+		{"source": "P-remboursement", "cible": "F-indemnite-km", "type": "depend", "valide": true},
+		{"source": "O-outil-voyage", "cible": "F-plafond-hotel", "type": "depend", "valide": true},
+		{"source": "P-onboarding", "cible": "F-periode-essai", "type": "depend", "valide": true},
+		{"source": "P-onboarding", "cible": "F-longueur-mdp", "type": "depend", "valide": true},
+		{"source": "O-gestionnaire-mdp", "cible": "F-longueur-mdp", "type": "depend", "valide": true},
+		{"source": "P-incident", "cible": "F-delai-incident", "type": "depend", "valide": true},
+		{"source": "P-incident", "cible": "E-securite", "type": "depend", "valide": true},
+		{"source": "O-gestionnaire-mdp", "cible": "F-rotation-mdp", "type": "depend", "valide": false},
+		{"source": "P-onboarding", "cible": "F-conges", "type": "depend", "valide": false}
 	],
 	"sections": [
-		{ "id": "S-frais-politique", "page": "Politique de frais", "titre": "Repas en déplacement", "url": "https://nordia.example/handbook/frais#repas", "commit": "exemple-v3", "texte": "Depuis le 1er septembre, le plafond de remboursement d'un repas en déplacement est de 28 € par repas, sur justificatif." },
-		{ "id": "S-frais-faq", "page": "FAQ nouveaux arrivants", "titre": "Frais", "url": "https://nordia.example/handbook/faq#frais", "commit": "exemple-v3", "texte": "Les repas en déplacement sont remboursés jusqu'à 20 € par repas. Gardez vos justificatifs." },
-		{ "id": "S-frais-guide", "page": "Guide du manager", "titre": "Frais", "url": "https://nordia.example/handbook/managers#frais", "commit": "exemple-v3", "texte": "Rappel pour la validation des notes : plafond repas en déplacement de 20 € par repas." },
-		{ "id": "S-rh-accord", "page": "Accord télétravail", "titre": "Nombre de jours", "url": "https://nordia.example/handbook/teletravail#jours", "commit": "exemple-v3", "texte": "Chaque salarié peut télétravailler 3 jours par semaine, en accord avec son manager." },
-		{ "id": "S-rh-livret", "page": "Livret d'accueil", "titre": "Télétravail", "url": "https://nordia.example/handbook/accueil#teletravail", "commit": "exemple-v3", "texte": "Le télétravail est possible 2 jours par semaine après la période d'essai." },
-		{ "id": "S-secu-mdp", "page": "Politique mots de passe", "titre": "Renouvellement", "url": "https://nordia.example/handbook/securite#mdp", "commit": "exemple-v3", "texte": "Les mots de passe sont renouvelés tous les 90 jours." },
-		{ "id": "S-secu-checklist", "page": "Checklist sécurité", "titre": "Chaque trimestre", "url": "https://nordia.example/handbook/securite#checklist", "commit": "exemple-v3", "texte": "Pensez à changer votre mot de passe tous les 90 jours." },
-		{ "id": "S-secu-failles", "page": "Gestion des failles", "titre": "Publication", "url": "https://nordia.example/handbook/securite#failles", "commit": "exemple-v3", "texte": "Une faille corrigée est rendue publique après 90 jours." }
+		{"id": "S-frais-politique", "page": "Politique de frais", "titre": "Repas en déplacement", "url": "https://nordia.example/handbook/frais#repas", "commit": "exemple-v3", "texte": "Depuis le 1er septembre, le plafond de remboursement d'un repas en déplacement est de 28 € par repas, sur justificatif."},
+		{"id": "S-frais-faq", "page": "FAQ nouveaux arrivants", "titre": "Frais", "url": "https://nordia.example/handbook/faq#frais", "commit": "exemple-v3", "texte": "Les repas en déplacement sont remboursés jusqu'à 20 € par repas. Gardez vos justificatifs."},
+		{"id": "S-frais-guide", "page": "Guide du manager", "titre": "Frais", "url": "https://nordia.example/handbook/managers#frais", "commit": "exemple-v3", "texte": "Rappel pour la validation des notes : plafond repas en déplacement de 20 € par repas."},
+		{"id": "S-rh-accord", "page": "Accord télétravail", "titre": "Nombre de jours", "url": "https://nordia.example/handbook/teletravail#jours", "commit": "exemple-v3", "texte": "Chaque salarié peut télétravailler 3 jours par semaine, en accord avec son manager."},
+		{"id": "S-rh-livret", "page": "Livret d'accueil", "titre": "Télétravail", "url": "https://nordia.example/handbook/accueil#teletravail", "commit": "exemple-v3", "texte": "Le télétravail est possible 2 jours par semaine après la période d'essai."},
+		{"id": "S-secu-mdp", "page": "Politique mots de passe", "titre": "Renouvellement", "url": "https://nordia.example/handbook/securite#mdp", "commit": "exemple-v3", "texte": "Les mots de passe sont renouvelés tous les 90 jours."},
+		{"id": "S-secu-checklist", "page": "Checklist sécurité", "titre": "Chaque trimestre", "url": "https://nordia.example/handbook/securite#checklist", "commit": "exemple-v3", "texte": "Pensez à changer votre mot de passe tous les 90 jours."},
+		{"id": "S-secu-failles", "page": "Gestion des failles", "titre": "Publication", "url": "https://nordia.example/handbook/securite#failles", "commit": "exemple-v3", "texte": "Une faille corrigée est rendue publique après 90 jours."},
+		{"id": "S-frais-hotel", "page": "Politique de frais", "titre": "Hébergement", "url": "https://nordia.example/handbook/frais#hebergement", "commit": "exemple-v3", "texte": "À Paris, la nuit d'hôtel est remboursée jusqu'à 150 € petit-déjeuner compris. En région, le plafond est de 110 €."},
+		{"id": "S-voyages-hotels", "page": "Guide voyages", "titre": "Hôtels", "url": "https://nordia.example/handbook/voyages#hotels", "commit": "exemple-v3", "texte": "Réservez toujours via l'outil de voyage. À Paris, choisissez un hôtel à 130 € la nuit au plus ; au-delà, la différence reste à votre charge."},
+		{"id": "S-frais-delais", "page": "Politique de frais", "titre": "Délais", "url": "https://nordia.example/handbook/frais#delais", "commit": "exemple-v3", "texte": "Une note de frais est déposée dans les 30 jours qui suivent la dépense, justificatifs joints."},
+		{"id": "S-compta-cloture", "page": "Calendrier comptable", "titre": "Clôture mensuelle", "url": "https://nordia.example/handbook/comptabilite#cloture", "commit": "exemple-v3", "texte": "Les notes de frais sont acceptées dans les 30 jours suivant la dépense ; passé ce délai, elles basculent sur l'exercice suivant."},
+		{"id": "S-frais-km", "page": "Politique de frais", "titre": "Véhicule personnel", "url": "https://nordia.example/handbook/frais#vehicule", "commit": "exemple-v3", "texte": "L'usage d'un véhicule personnel pour une mission est indemnisé à 0,45 € par kilomètre, sur la base du trajet le plus court."},
+		{"id": "S-rh-contrat", "page": "Modèle de contrat cadre", "titre": "Période d'essai", "url": "https://nordia.example/handbook/contrats#cadre-essai", "commit": "exemple-v3", "texte": "Le contrat prévoit une période d'essai de 4 mois, renouvelable une fois avec l'accord écrit du salarié."},
+		{"id": "S-rh-livret-essai", "page": "Livret d'accueil", "titre": "Premiers mois", "url": "https://nordia.example/handbook/accueil#premiers-mois", "commit": "exemple-v3", "texte": "Pendant votre période d'essai de 3 mois, un point mensuel est prévu avec votre manager."},
+		{"id": "S-rh-conges", "page": "Accord congés", "titre": "Durée", "url": "https://nordia.example/handbook/conges#duree", "commit": "exemple-v3", "texte": "Chaque salarié acquiert 25 jours ouvrés de congés payés par année complète de travail."},
+		{"id": "S-rh-faq-conges", "page": "FAQ RH", "titre": "Congés", "url": "https://nordia.example/handbook/faq-rh#conges", "commit": "exemple-v3", "texte": "Combien de congés ai-je ? 25 jours ouvrés par an, à poser dans l'outil RH."},
+		{"id": "S-secu-complexite", "page": "Politique mots de passe", "titre": "Complexité", "url": "https://nordia.example/handbook/securite#complexite", "commit": "exemple-v3", "texte": "Un mot de passe compte au moins 12 caractères et n'est jamais réutilisé entre deux services."},
+		{"id": "S-it-poste", "page": "Installation du poste", "titre": "Votre compte", "url": "https://nordia.example/handbook/informatique#poste", "commit": "exemple-v3", "texte": "À la première connexion, choisissez un mot de passe d'au moins 14 caractères et enregistrez-le dans le gestionnaire de mots de passe."},
+		{"id": "S-secu-incidents", "page": "Réponse aux incidents", "titre": "Signalement", "url": "https://nordia.example/handbook/securite#incidents", "commit": "exemple-v3", "texte": "Tout incident de sécurité, même supposé, est signalé à l'équipe Sécurité dans les 24 heures."},
+		{"id": "S-it-faq-incident", "page": "FAQ informatique", "titre": "Phishing", "url": "https://nordia.example/handbook/faq-informatique#phishing", "commit": "exemple-v3", "texte": "Vous avez cliqué sur un lien suspect ? Signalez-le dans les 24 heures à l'équipe Sécurité, sans éteindre votre poste."},
+		{"id": "S-it-sauvegardes", "page": "Plan de sauvegarde", "titre": "Rétention", "url": "https://nordia.example/handbook/informatique#sauvegardes", "commit": "exemple-v3", "texte": "Les sauvegardes des serveurs de fichiers sont conservées 35 jours, puis effacées automatiquement."}
 	],
 	"faits": [
 		{
@@ -51,9 +130,9 @@
 			"sujet": "Plafond de remboursement d'un repas en déplacement",
 			"unite": "€",
 			"enonces": [
-				{ "section": "S-frais-politique", "valeur": "28", "citation": "28 € par repas" },
-				{ "section": "S-frais-faq", "valeur": "20", "citation": "20 € par repas" },
-				{ "section": "S-frais-guide", "valeur": "20", "citation": "20 € par repas" }
+				{"section": "S-frais-politique", "valeur": "28", "citation": "28 € par repas"},
+				{"section": "S-frais-faq", "valeur": "20", "citation": "20 € par repas"},
+				{"section": "S-frais-guide", "valeur": "20", "citation": "20 € par repas"}
 			],
 			"verite": null,
 			"tranche_par": null
@@ -63,8 +142,8 @@
 			"sujet": "Nombre de jours de télétravail par semaine",
 			"unite": "jours",
 			"enonces": [
-				{ "section": "S-rh-accord", "valeur": "3", "citation": "3 jours par semaine" },
-				{ "section": "S-rh-livret", "valeur": "2", "citation": "2 jours par semaine" }
+				{"section": "S-rh-accord", "valeur": "3", "citation": "3 jours par semaine"},
+				{"section": "S-rh-livret", "valeur": "2", "citation": "2 jours par semaine"}
 			],
 			"verite": null,
 			"tranche_par": null
@@ -74,8 +153,8 @@
 			"sujet": "Fréquence de renouvellement des mots de passe",
 			"unite": "jours",
 			"enonces": [
-				{ "section": "S-secu-mdp", "valeur": "90", "citation": "tous les 90 jours" },
-				{ "section": "S-secu-checklist", "valeur": "90", "citation": "tous les 90 jours" }
+				{"section": "S-secu-mdp", "valeur": "90", "citation": "tous les 90 jours"},
+				{"section": "S-secu-checklist", "valeur": "90", "citation": "tous les 90 jours"}
 			],
 			"verite": null,
 			"tranche_par": null
@@ -84,21 +163,118 @@
 			"id": "F-divulgation",
 			"sujet": "Délai de publication d'une faille corrigée",
 			"unite": "jours",
-			"enonces": [{ "section": "S-secu-failles", "valeur": "90", "citation": "après 90 jours" }],
+			"enonces": [
+				{"section": "S-secu-failles", "valeur": "90", "citation": "après 90 jours"}
+			],
+			"verite": null,
+			"tranche_par": null
+		},
+		{
+			"id": "F-plafond-hotel",
+			"sujet": "Plafond d'une nuit d'hôtel à Paris",
+			"unite": "€",
+			"enonces": [
+				{"section": "S-frais-hotel", "valeur": "150", "citation": "jusqu'à 150 €"},
+				{"section": "S-voyages-hotels", "valeur": "130", "citation": "130 € la nuit"}
+			],
+			"verite": null,
+			"tranche_par": null
+		},
+		{
+			"id": "F-delai-notes",
+			"sujet": "Délai de dépôt d'une note de frais",
+			"unite": "jours",
+			"enonces": [
+				{"section": "S-frais-delais", "valeur": "30", "citation": "dans les 30 jours"},
+				{"section": "S-compta-cloture", "valeur": "30", "citation": "dans les 30 jours"}
+			],
+			"verite": null,
+			"tranche_par": null
+		},
+		{
+			"id": "F-indemnite-km",
+			"sujet": "Indemnité kilométrique pour un véhicule personnel",
+			"unite": "€ par km",
+			"enonces": [
+				{"section": "S-frais-km", "valeur": "0,45", "citation": "0,45 € par kilomètre"}
+			],
+			"verite": null,
+			"tranche_par": null
+		},
+		{
+			"id": "F-periode-essai",
+			"sujet": "Durée de la période d'essai d'un cadre",
+			"unite": "mois",
+			"enonces": [
+				{"section": "S-rh-contrat", "valeur": "4", "citation": "période d'essai de 4 mois"},
+				{"section": "S-rh-livret-essai", "valeur": "3", "citation": "période d'essai de 3 mois"}
+			],
+			"verite": null,
+			"tranche_par": null
+		},
+		{
+			"id": "F-conges",
+			"sujet": "Nombre de jours de congés payés par an",
+			"unite": "jours ouvrés",
+			"enonces": [
+				{"section": "S-rh-conges", "valeur": "25", "citation": "25 jours ouvrés"},
+				{"section": "S-rh-faq-conges", "valeur": "25", "citation": "25 jours ouvrés"}
+			],
+			"verite": null,
+			"tranche_par": null
+		},
+		{
+			"id": "F-longueur-mdp",
+			"sujet": "Longueur minimale d'un mot de passe",
+			"unite": "caractères",
+			"enonces": [
+				{"section": "S-secu-complexite", "valeur": "12", "citation": "au moins 12 caractères"},
+				{"section": "S-it-poste", "valeur": "14", "citation": "au moins 14 caractères"}
+			],
+			"verite": null,
+			"tranche_par": null
+		},
+		{
+			"id": "F-delai-incident",
+			"sujet": "Délai de signalement d'un incident de sécurité",
+			"unite": "heures",
+			"enonces": [
+				{"section": "S-secu-incidents", "valeur": "24", "citation": "dans les 24 heures"},
+				{"section": "S-it-faq-incident", "valeur": "24", "citation": "dans les 24 heures"}
+			],
+			"verite": null,
+			"tranche_par": null
+		},
+		{
+			"id": "F-sauvegardes",
+			"sujet": "Durée de conservation des sauvegardes",
+			"unite": "jours",
+			"enonces": [
+				{"section": "S-it-sauvegardes", "valeur": "35", "citation": "conservées 35 jours"}
+			],
 			"verite": null,
 			"tranche_par": null
 		}
 	],
 	"recus": [
-		{ "id": "R-001", "question": "Quel est le plafond pour un repas en déplacement ?", "fait": "F-plafond-repas", "valeur_donnee": "20", "section": "S-frais-faq", "destinataire": "salarié-07", "date": "2026-10-02", "via": "assistant intégré" },
-		{ "id": "R-002", "question": "Combien puis-je dépenser pour déjeuner en mission ?", "fait": "F-plafond-repas", "valeur_donnee": "20", "section": "S-frais-faq", "destinataire": "salarié-12", "date": "2026-10-09", "via": "assistant intégré" },
-		{ "id": "R-003", "question": "Plafond repas ?", "fait": "F-plafond-repas", "valeur_donnee": "20", "section": "S-frais-guide", "destinataire": "salarié-21", "date": "2026-10-20", "via": "agent notes de frais" },
-		{ "id": "R-004", "question": "Remboursement repas en déplacement ?", "fait": "F-plafond-repas", "valeur_donnee": "28", "section": "S-frais-politique", "destinataire": "salarié-03", "date": "2026-11-04", "via": "assistant intégré" },
-		{ "id": "R-005", "question": "Combien de jours de télétravail ?", "fait": "F-teletravail", "valeur_donnee": "2", "section": "S-rh-livret", "destinataire": "salarié-15", "date": "2026-10-13", "via": "assistant intégré" },
-		{ "id": "R-006", "question": "Télétravail : combien de jours par semaine ?", "fait": "F-teletravail", "valeur_donnee": "3", "section": "S-rh-accord", "destinataire": "salarié-09", "date": "2026-11-18", "via": "assistant intégré" }
+		{"id": "R-001", "question": "Quel est le plafond pour un repas en déplacement ?", "fait": "F-plafond-repas", "valeur_donnee": "20", "section": "S-frais-faq", "destinataire": "salarié-07", "date": "2026-10-02", "via": "assistant intégré"},
+		{"id": "R-002", "question": "Combien puis-je dépenser pour déjeuner en mission ?", "fait": "F-plafond-repas", "valeur_donnee": "20", "section": "S-frais-faq", "destinataire": "salarié-12", "date": "2026-10-09", "via": "assistant intégré"},
+		{"id": "R-003", "question": "Plafond repas ?", "fait": "F-plafond-repas", "valeur_donnee": "20", "section": "S-frais-guide", "destinataire": "salarié-21", "date": "2026-10-20", "via": "agent notes de frais"},
+		{"id": "R-004", "question": "Remboursement repas en déplacement ?", "fait": "F-plafond-repas", "valeur_donnee": "28", "section": "S-frais-politique", "destinataire": "salarié-03", "date": "2026-11-04", "via": "assistant intégré"},
+		{"id": "R-005", "question": "Combien de jours de télétravail ?", "fait": "F-teletravail", "valeur_donnee": "2", "section": "S-rh-livret", "destinataire": "salarié-15", "date": "2026-10-13", "via": "assistant intégré"},
+		{"id": "R-006", "question": "Télétravail : combien de jours par semaine ?", "fait": "F-teletravail", "valeur_donnee": "3", "section": "S-rh-accord", "destinataire": "salarié-09", "date": "2026-11-18", "via": "assistant intégré"},
+		{"id": "R-007", "question": "Quel est le plafond pour une nuit d'hôtel à Paris ?", "fait": "F-plafond-hotel", "valeur_donnee": "130", "section": "S-voyages-hotels", "destinataire": "salarié-04", "date": "2026-10-06", "via": "assistant intégré"},
+		{"id": "R-008", "question": "Je dors à Paris mardi, combien pour l'hôtel ?", "fait": "F-plafond-hotel", "valeur_donnee": "130", "section": "S-voyages-hotels", "destinataire": "salarié-18", "date": "2026-10-27", "via": "agent de réservation"},
+		{"id": "R-009", "question": "Hébergement à Paris : jusqu'à combien ?", "fait": "F-plafond-hotel", "valeur_donnee": "150", "section": "S-frais-hotel", "destinataire": "salarié-11", "date": "2026-11-12", "via": "assistant intégré"},
+		{"id": "R-010", "question": "Combien dure la période d'essai d'un cadre ?", "fait": "F-periode-essai", "valeur_donnee": "3", "section": "S-rh-livret-essai", "destinataire": "manager-02", "date": "2026-09-29", "via": "assistant intégré"},
+		{"id": "R-011", "question": "Durée de l'essai pour un nouveau cadre ?", "fait": "F-periode-essai", "valeur_donnee": "4", "section": "S-rh-contrat", "destinataire": "salarié-23", "date": "2026-11-03", "via": "assistant intégré"},
+		{"id": "R-012", "question": "Quelle longueur minimale pour mon mot de passe ?", "fait": "F-longueur-mdp", "valeur_donnee": "12", "section": "S-secu-complexite", "destinataire": "salarié-30", "date": "2026-10-15", "via": "assistant intégré"},
+		{"id": "R-013", "question": "Combien de caractères au minimum pour un mot de passe ?", "fait": "F-longueur-mdp", "valeur_donnee": "12", "section": "S-secu-complexite", "destinataire": "salarié-31", "date": "2026-11-20", "via": "agent informatique"},
+		{"id": "R-014", "question": "Sous quel délai signaler un phishing ?", "fait": "F-delai-incident", "valeur_donnee": "24", "section": "S-secu-incidents", "destinataire": "salarié-08", "date": "2026-11-02", "via": "assistant intégré"},
+		{"id": "R-015", "question": "Combien de jours de congés payés par an ?", "fait": "F-conges", "valeur_donnee": "25", "section": "S-rh-conges", "destinataire": "salarié-27", "date": "2026-10-21", "via": "assistant intégré"}
 	],
 	"vues": [
-		{ "id": "tout", "nom": "Tout le cerveau", "domaines": ["frais", "rh", "securite"], "publique": true },
-		{ "id": "frais", "nom": "Frais professionnels", "domaines": ["frais"], "publique": true }
+		{"id": "tout", "nom": "Tout le cerveau", "domaines": ["frais", "rh", "securite", "it"], "publique": true},
+		{"id": "frais", "nom": "Frais professionnels", "domaines": ["frais"], "publique": true}
 	]
 }
