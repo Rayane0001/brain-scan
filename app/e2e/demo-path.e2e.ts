@@ -328,13 +328,14 @@ test('a node can be renamed and a proposed link validated', async ({ page }) => 
 
 	await page.getByLabel('Libellé').fill('Notes de frais en ligne');
 	await page.getByRole('button', { name: 'Renommer' }).click();
-	await expect(page.getByRole('button', { name: /Notes de frais en ligne/ })).toBeVisible();
+	await expect(page.getByRole('group', { name: "Cerveau de l'entreprise" }).getByRole('button', { name: /Notes de frais en ligne/ })).toBeVisible();
+	await expect(page.getByRole('region', { name: /Historique/ })).toContainText('Renommé');
 
 	// A link drawn by hand from the panel.
 	const panneau = page.getByRole('complementary');
 	await page.getByLabel('Lier à un autre nœud').selectOption({ label: 'Équipe Finance' });
 	await page.getByRole('button', { name: 'Lier', exact: true }).click();
-	await expect(panneau.getByRole('button', { name: 'Équipe Finance' })).toBeVisible();
+	await expect(panneau.getByRole('button', { name: 'Équipe Finance', exact: true })).toBeVisible();
 });
 
 test('the list of facts leads through the journey without the brain, from the keyboard', async ({ page }) => {
@@ -424,11 +425,17 @@ test('the pitch deck runs from the keyboard and replays the journey on the brain
 	const fait = page.getByRole('button', { name: /Plafond repas en déplacement/ });
 
 	await page.keyboard.press('ArrowRight');
-	await expect(page.getByText('2 / 7')).toBeVisible();
+	await expect(page.getByText('2 / 8')).toBeVisible();
 	await expect(fait).toContainText('en conflit');
 
+	// The proof slide on real documentation links each value to the exact lines of GitLab's handbook.
+	for (let k = 0; k < 4; k++) await page.keyboard.press('ArrowRight');
+	await expect(page.getByText('6 / 8')).toBeVisible();
+	await expect(page.getByRole('link', { name: 'Navan Purchasing Card' })).toHaveAttribute('href', /corp-credit-cards\.md#L39-L68$/);
+	await expect(page.getByRole('link', { name: 'Scanner GitLab' })).toHaveAttribute('href', '/scan?corpus=gitlab');
+
 	await page.keyboard.press('End');
-	await expect(page.getByText('7 / 7')).toBeVisible();
+	await expect(page.getByText('8 / 8')).toBeVisible();
 	await expect(fait).toContainText('accordé');
 	await page.getByRole('link', { name: 'Lancer la démo' }).click();
 	await expect(page).toHaveURL('/scan?demo');
