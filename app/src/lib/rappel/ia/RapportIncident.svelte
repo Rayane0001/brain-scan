@@ -6,11 +6,10 @@
 	import InspecteurConfidentialite from './InspecteurConfidentialite.svelte';
 	import ModeIA from './ModeIA.svelte';
 
-	let { incident, donnees, recus, corpus, vue = null, avance = false, onpreuve }: {
+	let { incident, donnees, recus, vue = null, avance = false, onpreuve }: {
 		incident: Incident;
 		donnees: Pick<DonneesCerveau, 'faits' | 'sections'> & Partial<Pick<DonneesCerveau, 'liens' | 'noeuds'>>;
 		recus: readonly RecuTrace[];
-		corpus: string;
 		vue?: string | null;
 		/** Developer mode: injected outputs, rejected drafts and the privacy inspector. */
 		avance?: boolean;
@@ -43,7 +42,7 @@
 		enCours = true;
 		echec = null;
 		try {
-			reponse = await demanderAnalyse(incident, recus, { corpus, vue, ...(sortieInjectee === undefined ? {} : { sortieInjectee }) });
+			reponse = await demanderAnalyse(incident, recus, { vue, ...(sortieInjectee === undefined ? {} : { sortieInjectee }) });
 		} catch (e) {
 			echec = (e as Error).message;
 		} finally {
@@ -78,11 +77,6 @@
 			{reponse.tentative === 'aucune' ? 'IA non utilisée' : reponse.tentative === 'injectee' ? 'Sortie injectée refusée' : 'Proposition de l’IA refusée'} :
 			{reponse.erreur.message}
 		</p>
-	{/if}
-	{#if reponse?.sourceEtat === 'aperçu_serveur'}
-		<p class="repli" role="note">Aperçu serveur uniquement : l’état de session local reste la référence.</p>
-	{:else if reponse?.sourceEtat === 'transmis'}
-		<p class="repli" role="note">Explication calculée sur l’instantané transmis ; l’état local reste la référence des actions.</p>
 	{/if}
 	{#if echec}<p class="repli" role="alert">{echec}</p>{/if}
 
