@@ -21,8 +21,10 @@
 		"test:e2e": "playwright test"
 	},
 	"dependencies": {
+		"@anthropic-ai/sdk": "^1.17.0",
 		"@brainscan/cerveau": "*",
-		"@brainscan/moteur": "*"
+		"@brainscan/moteur": "*",
+		"zod": "^4.6.7"
 	},
 	"devDependencies": {
 		"@playwright/test": "^1.65.1",

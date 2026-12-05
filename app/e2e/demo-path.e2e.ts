@@ -50,3 +50,60 @@ test('an external AI can query a view of the brain', async ({ request }) => {
 
 	expect((await request.get('/api/v1/vues/inconnue/rechercher?q=x')).status()).toBe(404);
 });
+
+test('an external AI can read one fact, and the routing door checks its input', async ({ request }) => {
+	const fait = await request.get('/api/v1/vues/tout/faits/F-rotation-mdp');
+	expect(await fait.json()).toMatchObject({ reponse: { valeur: '90', unite: 'jours', source: { page: 'Politique mots de passe' } } });
+
+	expect((await request.get('/api/v1/vues/frais/faits/F-rotation-mdp')).status()).toBe(404);
+	expect((await request.post('/api/assistant/router', { data: { question: '' } })).status()).toBe(400);
+});
+
+test('demo mode plays the whole journey from the keyboard', async ({ page }) => {
+	const errors: string[] = [];
+	page.on('console', (m) => m.type() === 'error' && errors.push(m.text()));
+	page.on('pageerror', (e) => errors.push(e.message));
+
+	await page.goto('/?demo');
+	await page.waitForLoadState('networkidle');
+	const demo = page.getByRole('region', { name: 'Mode démo' });
+	await expect(demo).toContainText('1 / 6');
+
+	for (const etape of [2, 3, 4, 5, 6]) {
+		await page.keyboard.press('ArrowRight');
+		await expect(demo).toContainText(`${etape} / 6`);
+	}
+	await expect(page.getByTestId('compteurs')).toContainText('3 accordés');
+	await expect(page.getByTestId('reponse')).toContainText('28 €');
+	await expect(page.getByText("Boîte d'envoi")).toBeVisible();
+
+	await page.keyboard.press('Escape');
+	await expect(demo).toBeHidden();
+	expect(errors).toEqual([]);
+});
+
+test('a node can be renamed and a proposed link validated', async ({ page }) => {
+	await page.goto('/');
+	await page.waitForLoadState('networkidle');
+
+	await page.getByRole('button', { name: /Outil de notes de frais/ }).click();
+	await expect(page.getByText('lien proposé, à valider')).toBeVisible();
+	await page.getByRole('button', { name: 'Valider' }).click();
+	await expect(page.getByText('lien proposé, à valider')).toBeHidden();
+
+	await page.getByLabel('Libellé').fill('Notes de frais en ligne');
+	await page.getByRole('button', { name: 'Renommer' }).click();
+	await expect(page.getByRole('button', { name: /Notes de frais en ligne/ })).toBeVisible();
+});
+
+test('the Connect an AI screen gives a call that works', async ({ page }) => {
+	await page.goto('/connecter');
+	await page.waitForLoadState('networkidle');
+	await expect(page.locator('pre').first()).toContainText('/api/v1/vues/tout/rechercher?q=');
+
+	await page.getByRole('button', { name: 'Essayer ici' }).click();
+	await expect(page.getByLabel('Réponse')).toContainText('"refus": "conflit"');
+
+	await page.getByRole('button', { name: /Frais professionnels/ }).click();
+	await expect(page.locator('pre').first()).toContainText('/api/v1/vues/frais/rechercher?q=');
+});

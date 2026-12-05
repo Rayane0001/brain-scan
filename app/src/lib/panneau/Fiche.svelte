@@ -1,96 +1,129 @@
 <script lang="ts">
-	import { clePage, enConflit } from '@brainscan/moteur/moteur.ts';
-	import type { Session } from './session.svelte';
+	import { enConflit } from '@brainscan/moteur/moteur.ts';
+	import Reparer from './Reparer.svelte';
+	import type { Session } from './session.svelte.ts';
 
-	// Decide, then repair: the two steps on one fact.
+	// Decide: what each page says about one fact, one column per value, then the repair.
 	let { session }: { session: Session } = $props();
 
 	const fait = $derived(session.faitChoisi);
-	const section = (id: string) => session.donnees.sections.find((s) => s.id === id);
+	const versions = $derived(
+		fait
+			? [...new Set(fait.enonces.map((e) => e.valeur))].map((valeur) => ({
+					valeur,
+					enonces: fait.enonces.filter((e) => e.valeur === valeur)
+				}))
+			: []
+	);
+
+	function couper(texte: string, citation: string) {
+		const i = texte.indexOf(citation);
+		return i < 0 ? [texte, '', ''] : [texte.slice(0, i), citation, texte.slice(i + citation.length)];
+	}
 </script>
 
 {#if fait}
+	{@const conflit = enConflit(fait)}
 	<section aria-labelledby="titre-fait">
+		<p class="etiquette" class:conflit>{conflit ? 'À trancher' : fait.verite !== null ? 'Tranché' : 'Pages accordées'}</p>
 		<h2 id="titre-fait">{fait.sujet}</h2>
 
-		{#if enConflit(fait)}
+		{#if conflit}
 			<p class="alerte">
-				Les pages se contredisent. L'assistant ne répond pas sur ce point tant que personne n'a tranché.
+				{fait.enonces.length} pages, {versions.length} valeurs. L'assistant ne répond pas sur ce point tant que personne
+				n'a tranché.
 			</p>
 		{:else if fait.verite !== null}
-			<p>Tranché : <strong>{fait.verite} {fait.unite}</strong> (par {fait.tranche_par})</p>
+			<p>Valeur en vigueur : <strong>{fait.verite} {fait.unite}</strong>, tranchée par {fait.tranche_par}.</p>
 		{/if}
 
-		<ul>
-			{#each fait.enonces as enonce (enonce.section)}
-				{@const s = section(enonce.section)}
-				<li>
-					<blockquote>{s?.texte}</blockquote>
-					<a href={s?.url} target="_blank" rel="noreferrer">{s?.page} · {s?.titre}</a>
-					{#if enConflit(fait)}
-						<button onclick={() => session.trancher(fait.id, enonce.valeur)}>
-							Trancher : {enonce.valeur} {fait.unite}
+		<div class="versions" class:deux={versions.length === 2}>
+			{#each versions as version (version.valeur)}
+				{@const ecartee = fait.verite !== null && version.valeur !== fait.verite}
+				<article class:ecartee>
+					<p class="valeur">
+						{version.valeur}
+						{fait.unite}
+						{#if ecartee}<span>écartée</span>{:else if fait.verite !== null}<span>retenue</span>{/if}
+					</p>
+					{#each version.enonces as enonce (enonce.section)}
+						{@const s = session.section(enonce.section)}
+						{@const [avant, cite, apres] = couper(s.texte, enonce.citation)}
+						<blockquote>{avant}<mark>{cite}</mark>{apres}</blockquote>
+						<a href={s.url} target="_blank" rel="noreferrer">{s.page} · {s.titre}</a>
+					{/each}
+					{#if conflit}
+						<button onclick={() => session.trancher(fait.id, version.valeur)}>
+							Trancher : {version.valeur} {fait.unite}
 						</button>
 					{/if}
-				</li>
+				</article>
 			{/each}
-		</ul>
+		</div>
 
-		{#if fait.verite !== null && (session.aReparer.pages.length || session.aReparer.personnes.length)}
-			<h3>Réparer</h3>
-			{#if session.etats[fait.id] === 'desynchronise'}
-				<button onclick={() => session.toutApprouver(fait.id)}>Tout approuver</button>
-			{/if}
-
-			<h4>Pages qui disent encore autre chose</h4>
-			<ul>
-				{#each session.aReparer.pages as enonce (enonce.section)}
-					<li>
-						{section(enonce.section)?.page} : « {enonce.citation} » → {fait.verite} {fait.unite}
-						{#if session.approuve.pages.includes(clePage(fait.id, enonce.section))}
-							<em>Correction approuvée</em>
-						{:else}
-							<button onclick={() => session.approuverPage(fait.id, enonce.section)}>Approuver la correction</button>
-						{/if}
-					</li>
-				{/each}
-			</ul>
-
-			<h4>Personnes qui ont reçu une autre valeur</h4>
-			<ul>
-				{#each session.aReparer.personnes as recu (recu.id)}
-					<li>
-						{recu.destinataire}, le {recu.date}, via {recu.via} : {recu.valeur_donnee} {fait.unite}
-						{#if session.approuve.personnes.includes(recu.id)}
-							<em>Prévenu (envoi simulé)</em>
-						{:else}
-							<button onclick={() => session.prevenir(recu.id)}>Prévenir</button>
-						{/if}
-					</li>
-				{/each}
-			</ul>
-		{/if}
+		{#if fait.verite !== null}<Reparer {session} />{/if}
 	</section>
 {/if}
 
 <style>
+	.etiquette.conflit {
+		color: var(--rouge);
+	}
 	.alerte {
-		border-left: 3px solid var(--rouge);
+		margin: 0 0 0.8rem;
 		padding-left: 0.6rem;
+		border-left: 4px solid var(--rouge);
 	}
-	ul {
-		list-style: none;
-		padding: 0;
+	.versions {
+		display: grid;
+		gap: 0.6rem;
 	}
-	li {
-		margin-bottom: 0.8rem;
+	/* Two values: side by side, which is the whole point of the screen. */
+	@media (min-width: 420px) {
+		.versions.deux {
+			grid-template-columns: 1fr 1fr;
+		}
+	}
+	article {
+		display: flex;
+		flex-direction: column;
+		gap: 0.4rem;
+		padding: 0.7rem;
+		background: var(--fond);
+		border-top: 4px solid var(--jaune);
+	}
+	article.ecartee {
+		border-top-color: var(--surface-2);
+	}
+	article.ecartee blockquote {
+		opacity: 0.6;
+	}
+	.valeur {
+		margin: 0;
+		font: 700 1.7rem/1.1 var(--mono);
+	}
+	.ecartee .valeur {
+		text-decoration: line-through;
+	}
+	.valeur span {
+		display: block;
+		font-size: 0.7rem;
+		letter-spacing: 0.1em;
+		text-transform: uppercase;
+		text-decoration: none;
+		color: var(--jaune);
+	}
+	.ecartee .valeur span {
+		color: var(--creme);
 	}
 	blockquote {
-		margin: 0 0 0.3rem;
-		padding: 0.5rem 0.7rem;
-		background: var(--surface-2);
+		margin: 0;
+		font-size: 0.85rem;
 	}
 	a {
-		color: var(--jaune);
+		font-size: 0.8rem;
+	}
+	button {
+		margin-top: auto;
 	}
 </style>
