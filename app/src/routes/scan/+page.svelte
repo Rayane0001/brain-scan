@@ -72,7 +72,7 @@
 		font-size: 1.5rem;
 		line-height: 1.1;
 		letter-spacing: -0.02em;
-		color: var(--jaune);
+		color: var(--accord);
 	}
 	header p {
 		margin: 0.1rem 0 0;

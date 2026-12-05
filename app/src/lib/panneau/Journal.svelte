@@ -46,10 +46,10 @@
 		padding: 0.5rem 0.7rem;
 		text-align: start;
 		background: var(--fond);
-		border-left: 4px solid var(--jaune);
+		border-left: 4px solid var(--accord);
 	}
 	.reouverture button {
-		border-left-color: var(--rouge);
+		border-left-color: var(--conflit);
 	}
 	b {
 		font-family: var(--mono);

@@ -94,7 +94,7 @@
 	.reparer {
 		margin-top: 1.1rem;
 		padding-top: 0.9rem;
-		border-top: 4px solid var(--orange);
+		border-top: 4px solid var(--reparer);
 		scroll-margin-top: 4.9rem;
 	}
 	.tete {
@@ -106,7 +106,7 @@
 		min-height: 2.75rem;
 	}
 	.etiquette {
-		color: var(--orange);
+		color: var(--reparer);
 	}
 	h3:not(.etiquette) {
 		margin-top: 1.1rem;
@@ -131,7 +131,7 @@
 		color: var(--discret);
 	}
 	.trace strong {
-		color: var(--rouge);
+		color: var(--conflit);
 	}
 	.actions {
 		display: flex;

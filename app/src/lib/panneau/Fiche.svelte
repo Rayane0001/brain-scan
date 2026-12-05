@@ -138,13 +138,13 @@
 		white-space: nowrap;
 	}
 	strong.conflit {
-		color: var(--rouge);
+		color: var(--conflit);
 	}
 	strong.desynchronise {
-		color: var(--orange);
+		color: var(--reparer);
 	}
 	strong.accorde {
-		color: var(--jaune);
+		color: var(--accord);
 	}
 	.versions {
 		display: grid;
@@ -166,10 +166,10 @@
 		min-width: 0;
 		padding: 0.7rem 0.75rem 0.75rem;
 		background: var(--fond);
-		border-top: 4px solid var(--jaune);
+		border-top: 4px solid var(--accord);
 	}
 	article.conflit {
-		border-top-color: var(--rouge);
+		border-top-color: var(--conflit);
 	}
 	article.ecartee {
 		border-top-color: var(--surface-2);
@@ -190,7 +190,7 @@
 		font-size: 0.75rem;
 		letter-spacing: 0.1em;
 		text-transform: uppercase;
-		color: var(--jaune);
+		color: var(--accord);
 	}
 	.ecartee .valeur small {
 		color: inherit;
@@ -201,7 +201,7 @@
 		margin-bottom: 0.9rem;
 		padding: 0.75rem;
 		background: var(--fond);
-		border-left: 4px solid var(--jaune);
+		border-left: 4px solid var(--accord);
 	}
 	.confirmer p {
 		margin: 0;

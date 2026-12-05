@@ -164,14 +164,15 @@
 		color: var(--discret);
 		font-size: 0.9rem;
 	}
-	/* The brain's colour bar, read like an fMRI activation scale: hot means a human is needed. */
+	/* The brain's colour bar: the three states a human reads, from conflict to agreed. */
 	.echelle {
 		width: min(100%, 24rem);
 		margin: 0;
 	}
 	.barre {
 		height: 0.3rem;
-		background: var(--chaleur);
+		background: var(--spectre);
+		border-radius: 999px;
 	}
 	.echelle figcaption {
 		display: flex;
@@ -181,14 +182,14 @@
 		color: var(--discret);
 	}
 
-	/* The scan: one ice-blue slice sweeps the brain on arrival, the machine reading the company. */
+	/* The scan: one lavender slice sweeps the brain on arrival, the machine reading the company. */
 	.cerveau::before {
 		content: '';
 		position: absolute;
 		inset: 0 0 auto;
 		z-index: 1;
 		height: 22%;
-		background: linear-gradient(transparent, color-mix(in oklab, var(--influx) 14%, transparent) 92%, var(--influx) 99%, transparent);
+		background: linear-gradient(transparent, color-mix(in oklab, var(--machine) 14%, transparent) 92%, var(--machine) 99%, transparent);
 		opacity: 0;
 		pointer-events: none;
 		animation: balayage 1.9s 1.4s cubic-bezier(0.3, 0, 0.7, 1) 1;
@@ -225,15 +226,18 @@
 	}
 	.valeurs strong {
 		min-width: 4ch;
-		font: 800 clamp(2.2rem, 3.6vw, 3.25rem) / 1 var(--police-titre);
+		font: 700 clamp(1.9rem, 3vw, 2.75rem) / 1 var(--police-titre);
+		letter-spacing: -0.04em;
 		font-variant-numeric: tabular-nums;
-		color: var(--rouge);
+		color: var(--conflit);
 	}
 	.bulle {
 		display: grid;
 		gap: var(--s-xs);
 		padding: var(--s-md) var(--s-lg);
 		background: var(--surface);
+		border: var(--trait);
+		border-radius: var(--rayon);
 	}
 	.question {
 		color: var(--discret);
@@ -273,8 +277,9 @@
 		gap: var(--s-xs);
 	}
 	.verdict strong {
-		font: 800 clamp(5rem, 10vw, 9rem) / 0.9 var(--police-titre);
-		color: var(--jaune);
+		font: 700 clamp(4rem, 8vw, 7.5rem) / 0.95 var(--police-titre);
+		letter-spacing: -0.05em;
+		color: var(--accord);
 	}
 	.bilan {
 		display: flex;
@@ -282,8 +287,8 @@
 		margin: 0;
 	}
 	.bilan dt {
-		font: 800 2.5rem/1 var(--police-titre);
-		color: var(--jaune);
+		font: 700 2.25rem/1 var(--police-titre);
+		color: var(--accord);
 	}
 	.bilan dd {
 		margin: 0;
