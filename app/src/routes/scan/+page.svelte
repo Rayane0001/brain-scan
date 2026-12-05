@@ -15,6 +15,8 @@
 	const session = creerSession(donnees, data.ia ? iaServeur(data.ia) : undefined);
 
 	let demo = $state(page.url.searchParams.has('demo'));
+	// Arriving plays the scan once: conflicts light up one by one while the count climbs. Demo mode plays it as its step 2.
+	if (!page.url.searchParams.has('demo')) session.scanner();
 </script>
 
 <svelte:head><title>Brain Scan</title></svelte:head>
