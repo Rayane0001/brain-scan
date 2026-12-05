@@ -16,7 +16,7 @@ export function parcours(session: Session) {
 		},
 		{
 			temps: 'Voir',
-			texte: 'Le scan allume en rouge les faits que deux pages énoncent avec deux valeurs différentes.',
+			texte: 'Le scan allume en magenta les faits que deux pages énoncent avec deux valeurs différentes.',
 			action: () => session.scanner()
 		},
 		{
