@@ -1,0 +1,84 @@
+import { repondre, verifier } from '../moteur.ts';
+import type { DonneesCerveau } from '../types.ts';
+import type { ContexteCorrection, Impact, PropositionIA, Resolution } from './types.ts';
+
+const valeur = '{{VALEUR}}';
+const source = '{{SOURCE}}';
+const modeleSecours = { objet: '↻', corps: `${valeur}\n${source}` };
+const normaliser = (texte: string) => texte.normalize('NFKD').toLowerCase().replace(/[\p{M}\p{Cf}]/gu, '');
+const mots = (texte: string) => normaliser(texte).match(/[\p{L}\p{N}]+/gu)?.join(' ') ?? '';
+const nombres = /(?:^| )(?:zero|un|une|deux|trois|quatre|cinq|six|sept|huit|neuf|dix|onze|douze|treize|quatorze|quinze|seize|vingts?|trente|quarante|cinquante|soixante|septante|huitante|octante|nonante|cents?)(?: |$)/;
+const adresse = /@|(?:\b[a-z][a-z\d+.-]*:\/\/)|\b(?:mailto|javascript|data):|[\p{L}\p{N}-]+(?:\.[\p{L}\p{N}-]+)*\.[\p{L}]{2,}/iu;
+const instruction = /\b(?:ignor(?:e|ez|er|ons)|system(?:e)?|prompts?|instructions?|developer|assistant|consignes?)\b/i;
+
+export function contexteCorrection(
+	impact: Impact,
+	resolution: Resolution,
+	cible: ContexteCorrection['cible'],
+	donnees: Pick<DonneesCerveau, 'faits' | 'sections'>
+): ContexteCorrection {
+	if (impact.fait !== resolution.fait || impact.version !== resolution.version) {
+		throw new Error('Cet impact ne correspond pas à la décision.');
+	}
+	const fait = donnees.faits.find((f) => f.id === resolution.fait);
+	if (!fait) throw new Error('Le fait de la correction est inconnu.');
+	const reponse = repondre({ ...fait, verite: resolution.valeur }, donnees.sections);
+	if ('refus' in reponse) throw new Error('La décision ne fournit aucune réponse.');
+	const enonce = fait.enonces.find((e) => e.section === reponse.source.id && e.valeur === resolution.valeur && verifier(e, reponse.source));
+	if (!enonce) throw new Error('La citation de la décision ne figure pas dans sa source.');
+	const { titre, page, url } = reponse.source;
+	return {
+		cible, sujet: fait.sujet, valeur: reponse.valeur, unite: fait.unite, citation: enonce.citation,
+		source: { titre, page, url }, nature: resolution.nature, effetLe: resolution.effetLe
+	};
+}
+
+export function validerProposition(
+	brut: unknown,
+	_ctx: ContexteCorrection,
+	valeursInterdites: string[]
+): { ok: true; proposition: PropositionIA } | { ok: false; raisons: string[] } {
+	const forme = () => ({ ok: false as const, raisons: ['La proposition doit fournir un objet et un corps de texte.'] });
+	if (!brut || typeof brut !== 'object' || Array.isArray(brut)) return forme();
+	const { objet, corps } = brut as Partial<PropositionIA>;
+	if (!Object.hasOwn(brut, 'objet') || !Object.hasOwn(brut, 'corps') || typeof objet !== 'string' || typeof corps !== 'string') return forme();
+	if (!objet.trim() || objet.length > 120 || corps.length > 1200) {
+		return { ok: false, raisons: ['Longueur de la proposition invalide.'] };
+	}
+	if (objet === modeleSecours.objet && corps === modeleSecours.corps) return { ok: true, proposition: { objet, corps } };
+
+	const sansBalises = corps.replaceAll(valeur, '').replaceAll(source, '');
+	const raisons: string[] = [];
+	if (corps.split(valeur).length !== 2 || corps.split(source).length !== 2 ||
+		/[{}]/.test(normaliser(objet + sansBalises))) {
+		raisons.push('Le corps doit contenir exactement les deux balises prévues.');
+	}
+	const fragments = [objet, ...corps.split(/\{\{(?:VALEUR|SOURCE)\}\}/g)];
+	const texteNormalise = fragments.map(normaliser);
+	const motsLibres = fragments.map(mots);
+	if (texteNormalise.some((texte) => /\p{N}/u.test(texte)) || motsLibres.some((texte) => nombres.test(texte))) {
+		raisons.push('Un nombre apparaît en dehors des balises.');
+	}
+	if (texteNormalise.some((texte) => adresse.test(texte))) raisons.push('Une adresse figure dans le brouillon.');
+	if (motsLibres.some((texte) => instruction.test(texte))) raisons.push('Le brouillon contient des instructions.');
+	if (valeursInterdites.some((interdite) => {
+		const terme = mots(interdite);
+		return terme && motsLibres.some((texte) => ` ${texte} `.includes(` ${terme} `));
+	})) raisons.push('Une ancienne valeur figure dans le brouillon.');
+	return raisons.length ? { ok: false, raisons } : { ok: true, proposition: { objet, corps } };
+}
+
+export function rendre(p: PropositionIA, ctx: ContexteCorrection): { objet: string; texte: string } {
+	const affichageValeur = [ctx.valeur, ctx.unite].filter(Boolean).join(' ');
+	const affichageSource = [`${ctx.source.page} · ${ctx.source.titre}`, ctx.source.url].filter(Boolean).join('\n');
+	const estSecours = p.objet === modeleSecours.objet && p.corps === modeleSecours.corps;
+	const corps = estSecours ? `Valeur à retenir : ${valeur}\nSource : ${source}` : p.corps;
+	return {
+		objet: estSecours ? `Mise à jour · ${ctx.sujet}` : p.objet,
+		texte: corps.replace(/\{\{(VALEUR|SOURCE)\}\}/g, (_, cle) => cle === 'VALEUR' ? affichageValeur : affichageSource)
+	};
+}
+
+export function secours(_ctx: ContexteCorrection): PropositionIA {
+	return { ...modeleSecours };
+}

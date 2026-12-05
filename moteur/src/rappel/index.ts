@@ -1,20 +1,16 @@
 import type { DonneesCerveau, Fait } from '../types.ts';
 import type {
-	ActionRappel, ContexteCorrection, EtatCorrection, Impact, Incident,
-	InstantaneReponses, PropositionIA, RegistreRappel, Resolution, ResultatVerification
+	ActionRappel, EtatCorrection, Incident,
+	InstantaneReponses, RegistreRappel, Resolution, ResultatVerification
 } from './types.ts';
 export type * from './types.ts';
 
 type Corpus = Pick<DonneesCerveau, 'faits' | 'sections'>;
 const aFaire = (): never => { throw new Error('non implémenté'); };
 
-export const contexteCorrection: (impact: Impact, resolution: Resolution, cible: ContexteCorrection['cible'], donnees: Corpus) => ContexteCorrection = aFaire;
-export const validerProposition: (brut: unknown, ctx: ContexteCorrection, valeursInterdites: string[]) =>
-	{ ok: true; proposition: PropositionIA } | { ok: false; raisons: string[] } = aFaire;
-export const rendre: (p: PropositionIA, ctx: ContexteCorrection) => { objet: string; texte: string } = aFaire;
-export const secours: (ctx: ContexteCorrection) => PropositionIA = aFaire;
 export const appliquer: (reg: RegistreRappel, action: ActionRappel, maintenant: string) => { registre: RegistreRappel } | { refus: string } = aFaire;
 export const progression: (incident: Incident) => Record<EtatCorrection, number> = aFaire;
 export const verifierApresResolution: (donnees: Corpus, faits: Fait[], resolution: Resolution, avant: InstantaneReponses) => ResultatVerification[] = aFaire;
 export { creerRecu, validerRecu, indexerRecus, versTrace } from './provenance.ts';
 export { analyserImpact } from './impact.ts';
+export { contexteCorrection, validerProposition, rendre, secours } from './correction.ts';
