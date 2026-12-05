@@ -173,3 +173,25 @@ test('the Connect an AI screen gives a call that works', async ({ page }) => {
 	await page.getByRole('button', { name: /Frais professionnels/ }).click();
 	await expect(page.locator('pre').first()).toContainText('/api/v1/vues/frais/rechercher?q=');
 });
+
+test('the pitch deck runs from the keyboard and replays the journey on the brain', async ({ page }) => {
+	const errors: string[] = [];
+	page.on('console', (m) => m.type() === 'error' && errors.push(m.text()));
+	page.on('pageerror', (e) => errors.push(e.message));
+
+	await page.goto('/pitch');
+	await page.waitForLoadState('networkidle');
+	await expect(page.getByRole('heading', { level: 1 })).toHaveText('Votre entreprise se contredit.');
+	const fait = page.getByRole('button', { name: /Plafond repas en déplacement/ });
+
+	await page.keyboard.press('ArrowRight');
+	await expect(page.getByText('2 / 7')).toBeVisible();
+	await expect(fait).toContainText('en conflit');
+
+	await page.keyboard.press('End');
+	await expect(page.getByText('7 / 7')).toBeVisible();
+	await expect(fait).toContainText('accordé');
+	await page.getByRole('link', { name: 'Lancer la démo' }).click();
+	await expect(page).toHaveURL('/scan?demo');
+	expect(errors).toEqual([]);
+});
