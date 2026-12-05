@@ -5,7 +5,8 @@
 	// The registry's own journal, newest first. Shared by the simulation and the session views.
 	let { journal }: { journal: readonly EvenementAudit[] } = $props();
 	const ACTIONS: Record<EvenementAudit['type'], string> = {
-		ouvrir: 'Incident ouvert', proposer: 'Correction proposée', approuver: 'Correction approuvée', approuverTout: 'Approbation groupée',
+		ouvrir: 'Incident ouvert', proposer: 'Correction proposée', approuver: 'Correction approuvée',
+		desapprouver: 'Correction désapprouvée', approuverTout: 'Approbation groupée',
 		rejeter: 'Correction rejetée', revue: 'Mise en revue manuelle', envoyer: 'Envoi simulé', clore: 'Incident clos',
 		rouvrir: 'Décision reprise', obsolete: 'Rendue obsolète'
 	};
