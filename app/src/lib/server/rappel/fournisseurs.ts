@@ -1,31 +1,46 @@
 import type { RequestEvent } from '@sveltejs/kit';
 import * as env from '$app/env/private';
+import { iaBranchee, ouvrir } from '../acces.ts';
+import { MODELE } from '../ia.ts';
 import { autoriser } from '../limite.ts';
+import { fournisseurAnthropic } from './anthropic.ts';
 import { ErreurIA, type FournisseurIA } from './fournisseur.ts';
-import { configDepuisEnv, fournisseurOpenAI } from './openai.ts';
+import { configDepuisEnv, fournisseurOpenAI, maxAppelsDepuisEnv } from './openai.ts';
 
 export type FournisseurChoisi = { fournisseur: FournisseurIA; nom: string; modele: string; delaiMs: number };
 
+// One counter for every Rappel purpose (correction, report, patch) in this isolate.
 let appels = 0;
+function compter(max: number) {
+	if (appels >= max) throw new ErreurIA('limite', 'Plafond d’appels Rappel atteint pour cette instance.');
+	appels++;
+}
 
-/**
- * Provider for the report and patch purposes. Only the OpenAI-compatible gateway can return their schemas today;
- * the Anthropic path (ia.ts) is fixed to the correction schema until it takes a request built by construireRequete.
- */
-export function fournisseurAnalyse(event: RequestEvent): FournisseurChoisi | null {
-	if (!env.RAPPEL_IA_BASE_URL?.trim()) return null;
-	const config = configDepuisEnv(env);
-	if (!config) return null;
-	const compatible = fournisseurOpenAI(config);
-	return {
-		nom: new URL(config.baseUrl).host, modele: config.modele, delaiMs: config.timeoutMs + 1000,
-		fournisseur: {
-			completer(requete) {
-				if (!autoriser(event.getClientAddress())) throw new ErreurIA('limite', 'Trop de demandes en une minute. Réessayez dans un instant.');
-				if (appels >= config.maxAppels) throw new ErreurIA('limite', 'Plafond d’appels Rappel atteint pour cette instance.');
-				appels++;
-				return compatible.completer(requete);
+/** The OpenAI-compatible gateway when configured, else the assistant's Anthropic model, else null (deterministic). */
+export function fournisseurRappel(event: RequestEvent): FournisseurChoisi | null {
+	if (env.RAPPEL_IA_BASE_URL?.trim()) {
+		const config = configDepuisEnv(env);
+		if (!config) return null;
+		const compatible = fournisseurOpenAI(config);
+		return {
+			nom: new URL(config.baseUrl).host, modele: config.modele, delaiMs: config.timeoutMs + 1000,
+			fournisseur: {
+				async completer(requete) {
+					if (!autoriser(event.getClientAddress())) throw new ErreurIA('limite', 'Trop de demandes en une minute. Réessayez dans un instant.');
+					compter(config.maxAppels);
+					return compatible.completer(requete);
+				}
 			}
-		}
+		};
+	}
+	if (!iaBranchee()) return null;
+	const max = maxAppelsDepuisEnv(env);
+	return {
+		nom: 'anthropic', modele: MODELE, delaiMs: 25_000,
+		fournisseur: fournisseurAnthropic(() => {
+			const client = ouvrir(event);
+			compter(max);
+			return client;
+		})
 	};
 }

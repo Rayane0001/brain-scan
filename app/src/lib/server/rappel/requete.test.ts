@@ -1,5 +1,5 @@
 import { expect, it } from 'vitest';
-import { construireRequete, versPort, type ContextePatch } from './requete.ts';
+import { construireRequete, type ContextePatch } from './requete.ts';
 import { CONSIGNE } from './rediger.ts';
 
 const patch: ContextePatch = {
@@ -12,7 +12,6 @@ it('builds one request object per purpose: data only in the user message, capped
 	expect(r).toMatchObject({ but: 'patch', utilisateur: JSON.stringify(patch), maxTokens: 600 });
 	expect(r.schema).toMatchObject({ additionalProperties: false, required: ['propose'] });
 	expect(r.systeme).toMatch(/non fiable/);
-	expect(versPort(r)).toEqual({ systeme: r.systeme, donnees: r.utilisateur });
 	expect(construireRequete('correction', {} as never).systeme).toBe(CONSIGNE);
 	const rapport = construireRequete('rapport', {} as never);
 	expect(rapport.maxTokens).toBeLessThanOrEqual(1500);

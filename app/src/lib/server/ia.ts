@@ -97,6 +97,27 @@ export async function redigerRappel(client: Anthropic, consigne: string, context
 	return JSON.stringify(await demander(client, z.object({ objet: z.string(), corps: z.string() }), consigne, contexte));
 }
 
+/** A JSON answer to a request built by Rappel's construireRequete, against its schema. The caller validates it. */
+export async function completerJson(
+	client: Anthropic,
+	requete: { systeme: string; utilisateur: string; schema: Record<string, unknown>; maxTokens: number }
+): Promise<string> {
+	const reponse = await client.messages
+		.create({
+			model: MODELE,
+			// The effort budget counts toward max_tokens: the same floor as the other low-effort calls.
+			max_tokens: Math.max(requete.maxTokens, 4000),
+			output_config: { effort: 'low', format: { type: 'json_schema', schema: requete.schema } },
+			system: requete.systeme,
+			messages: [{ role: 'user', content: requete.utilisateur }]
+		})
+		.catch(panne);
+	if (reponse.stop_reason === 'refusal') throw new PanneIA('Le modèle a refusé de traiter cette demande.', 502);
+	const texte = reponse.content.flatMap((b) => (b.type === 'text' ? [b.text] : [])).join('');
+	if (!texte) throw new PanneIA('La réponse du modèle est illisible.', 502);
+	return texte;
+}
+
 /**
  * The fact extraction reader (spec D5): every statement with a number a policy sets, quoted word for word.
  * Code checks each quote afterwards; the model only proposes.

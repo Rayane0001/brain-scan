@@ -3,7 +3,7 @@ import { patchSecours } from '@brainscan/moteur/rappel/index.ts';
 import { cleCache, creerCache } from '#lib/server/rappel/cache.ts';
 import { proposerCorrectif, type ResultatCorrectif } from '#lib/server/rappel/correctif.ts';
 import { clesAutorisees, corpusDeLaVue, lireDecision } from '#lib/server/rappel/demande.ts';
-import { fournisseurAnalyse } from '#lib/server/rappel/fournisseurs.ts';
+import { fournisseurRappel } from '#lib/server/rappel/fournisseurs.ts';
 import { exigerAvance } from '#lib/server/rappel/garde.ts';
 import { corpsJson } from '#lib/server/vues.ts';
 import type { RequestHandler } from './$types';
@@ -28,7 +28,7 @@ export const POST: RequestHandler = async (event) => {
 	const injection = Object.hasOwn(brut, 'sortieInjectee') ? { sortie: brut.sortieInjectee } : undefined;
 	if (injection) exigerAvance();
 
-	const choisi = injection ? null : fournisseurAnalyse(event);
+	const choisi = injection ? null : fournisseurRappel(event);
 	const cle = choisi && await cleCache({
 		corpus: corpus.nom, incident: fait.id, version: resolution.version, preuves: [section.id, section.commit, possible.patch],
 		fournisseur: choisi.nom, modele: choisi.modele, but: 'patch'

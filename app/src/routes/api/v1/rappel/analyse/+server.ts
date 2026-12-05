@@ -4,7 +4,7 @@ import type { RecuTrace } from '@brainscan/moteur/rappel/index.ts';
 import { analyser, type ResultatAnalyse } from '#lib/server/rappel/analyse.ts';
 import { cleCache, creerCache } from '#lib/server/rappel/cache.ts';
 import { clesAutorisees, corpusDeLaVue, lireDecision } from '#lib/server/rappel/demande.ts';
-import { fournisseurAnalyse } from '#lib/server/rappel/fournisseurs.ts';
+import { fournisseurRappel } from '#lib/server/rappel/fournisseurs.ts';
 import { exigerAvance } from '#lib/server/rappel/garde.ts';
 import { corpsJson } from '#lib/server/vues.ts';
 import type { RequestHandler } from './$types';
@@ -38,7 +38,7 @@ export const POST: RequestHandler = async (event) => {
 	const incident = { ...v1, version: resolution.version, resolution, impact: { ...impact, version: resolution.version } };
 	const contexte = contexteRapport(incident, corpus);
 
-	const choisi = injection ? null : fournisseurAnalyse(event);
+	const choisi = injection ? null : fournisseurRappel(event);
 	const cle = choisi && await cleCache({
 		corpus: corpus.nom, incident: incident.id, version: resolution.version, preuves: contexte,
 		fournisseur: choisi.nom, modele: choisi.modele, but: 'rapport'

@@ -1,5 +1,5 @@
 import { ErreurIA, type FournisseurIA, type TypeErreurIA } from './fournisseur.ts';
-import { versPort, type RequeteConstruite } from './requete.ts';
+import type { RequeteConstruite } from './requete.ts';
 
 export type Verdict<T> = { ok: true; valeur: T } | { ok: false; raisons: string[] };
 export type ResultatIA<T> = {
@@ -52,7 +52,7 @@ export async function executer<T>(
 		} else {
 			if (!options.ia) throw new ErreurIA('non_configure', 'Aucun fournisseur IA configuré pour cet usage : version déterministe.');
 			tentative = 'fournisseur';
-			const texte = await avecDelai(options.ia.fournisseur.completer(versPort(requete)), options.delaiMs);
+			const texte = await avecDelai(options.ia.fournisseur.completer(requete), options.delaiMs);
 			rejete = texte;
 			if (texte.length > REPONSE_MAX) throw new ErreurIA('reponse_invalide', 'Réponse du modèle trop longue.');
 			try {

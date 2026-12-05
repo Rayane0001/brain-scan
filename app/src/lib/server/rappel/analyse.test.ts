@@ -21,7 +21,7 @@ describe.each([['F-plafond-repas', '28'], ['F-teletravail', '2'], ['F-longueur-m
 	const envoye: string[] = [];
 
 	it('returns a valid model report and sends only the context', async () => {
-		const ia = { fournisseur: { completer: async (r: { donnees: string }) => (envoye.push(r.donnees), '```json\n' + JSON.stringify(bon) + '\n```') } };
+		const ia = { fournisseur: { completer: async (r: { utilisateur: string }) => (envoye.push(r.utilisateur), '```json\n' + JSON.stringify(bon) + '\n```') } };
 		const r = await analyser(ctx, { ia, delaiMs: 1000 });
 		expect(r).toMatchObject({ mode: 'ia', tentative: 'fournisseur', erreur: null, brouillonRejete: null, valeur: bon });
 		expect(JSON.parse(envoye[0])).toEqual(ctx);
