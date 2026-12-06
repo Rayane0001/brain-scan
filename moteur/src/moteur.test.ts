@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { donnees } from './donnees';
+import { corpus, donnees } from './donnees';
 import { clePage, conflits, etat, etatsNoeuds, repondre, trancher, verifier } from './moteur';
 import { rechercher, suggerer } from './recherche';
 import type { Approbations } from './types';
@@ -51,6 +51,13 @@ describe('see, decide, repair', () => {
 			valeur: '90',
 			source: { id: 'S-secu-mdp' }
 		});
+	});
+
+	it('a refusal quotes the pages, not the rewordings written ahead for the repair', () => {
+		const duel = corpus.vca.faits.find((f) => f.id === 'F-vca-duel')!;
+		expect(duel.enonces.some((e) => e.reformulations)).toBe(true);
+		const reponse = repondre(duel, corpus.vca.sections);
+		expect('refus' in reponse && reponse.enonces.every((e) => !('reformulations' in e) && e.citation)).toBe(true);
 	});
 
 	it('lists the pages and the people to repair once a human decides', () => {

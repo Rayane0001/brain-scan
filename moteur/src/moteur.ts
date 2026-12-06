@@ -29,7 +29,8 @@ export const conflits = (faits: Fait[]) => faits.filter(enConflit);
 
 /** The answer for a fact, or a refusal while its sources disagree. The value never comes from a model. */
 export function repondre(fait: Fait, sections: Section[]): Reponse {
-	if (enConflit(fait)) return { refus: 'conflit', enonces: fait.enonces };
+	// The rewordings written ahead serve the repair, not the answer: an outside AI would read them as content.
+	if (enConflit(fait)) return { refus: 'conflit', enonces: fait.enonces.map(({ reformulations: _, ...e }) => e) };
 	const valeur = fait.verite ?? fait.enonces[0]?.valeur;
 	const enonce = fait.enonces.find((e) => e.valeur === valeur);
 	const source = sections.find((s) => s.id === enonce?.section);
