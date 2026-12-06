@@ -73,7 +73,7 @@ function bm25(poids: Map<string, number>, docs: string[][]): number[] {
 }
 
 // An article number as people write it: « 3.6 », « 6.2 bis ».
-const ARTICLE = /\d+\.\d+(?: (?:bis|ter)\b)?/g;
+const ARTICLE = /(?<!\d)\d+\.\d+(?: (?:bis|ter)\b)?/g;
 
 /** The facts stated by the articles a question names by their number (« le règlement 3.6 »); none when it names no article of the brain. */
 export function parArticle(question: string, donnees: Pick<DonneesCerveau, 'noeuds' | 'faits'>): string[] {

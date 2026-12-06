@@ -29,7 +29,7 @@ function brouillon(brut: unknown): ResultatRedaction['brouillonRejete'] {
 
 export { CONSIGNE } from './requete.ts';
 
-const sansBalisesCode = (texte: string) => texte.trim().replace(/^```(?:json)?\s*/i, '').replace(/\s*```$/, '');
+const sansBalisesCode = (texte: string) => texte.trim().replace(/^```(?:json)?\s*/i, '').replace(/```$/, '').trimEnd();
 
 function lireJSON(texte: string): unknown {
 	try {

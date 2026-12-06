@@ -18,7 +18,7 @@ export type ResultatIA<T> = {
 export const REPONSE_MAX = 16_000;
 const BROUILLON_MAX = 2000;
 
-const sansBalisesCode = (texte: string) => texte.trim().replace(/^```(?:json)?\s*/i, '').replace(/\s*```$/, '');
+const sansBalisesCode = (texte: string) => texte.trim().replace(/^```(?:json)?\s*/i, '').replace(/```$/, '').trimEnd();
 const apercu = (brut: unknown) => (typeof brut === 'string' ? brut : JSON.stringify(brut) ?? String(brut)).slice(0, BROUILLON_MAX);
 
 function avecDelai<T>(promesse: Promise<T>, ms: number): Promise<T> {

@@ -30,7 +30,8 @@ export function configDepuisEnv(env: Record<string, string | undefined>): Config
 	try {
 		const url = new URL(baseUrl);
 		if (url.protocol !== 'http:' && url.protocol !== 'https:') return null;
-		normalise = `${url.origin}${url.pathname}`.replace(/\/+$/, '');
+		normalise = `${url.origin}${url.pathname}`;
+		while (normalise.endsWith('/')) normalise = normalise.slice(0, -1);
 	} catch {
 		return null;
 	}

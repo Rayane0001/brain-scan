@@ -12,13 +12,13 @@ const slug = (texte: string) =>
 
 // Contest rule 9.4 and plain decency: no personal data leaves the import. Done line by line, so line numbers hold.
 const anonymiser = (ligne: string) =>
-	ligne.replace(/[\w.+-]+@[\w-]+(\.[\w-]+)+/g, '[adresse retirée]').replace(/(^|[\s(\[])@[a-z0-9][\w.-]*/gi, '$1[@ retiré]');
+	ligne.replace(/(?<![\w.+-])[\w.+-]+@[\w-]+(\.[\w-]+)+/g, '[adresse retirée]').replace(/(^|[\s(\[])@[a-z0-9][\w.-]*/gi, '$1[@ retiré]');
 
 /** Wiki markup is noise on screen: Hugo shortcodes, bold, deep headings go; a link keeps its text. Backticks stay: they open code blocks. */
 const nettoyer = (ligne: string) =>
 	ligne
 		.replace(/\{\{[%<].*?[%>]\}\}/g, '')
-		.replace(/\[([^\]]+)\]\([^)]*\)/g, '$1')
+		.replace(/\[([^[\]]+)\]\([^)]*\)/g, '$1')
 		.replace(/\*\*/g, '')
 		.replace(/^#{5,6} +/, '');
 
@@ -33,7 +33,7 @@ export function decouper(fichier: string, markdown: string, base: string, commit
 	const fm = lignes[0] === '---' ? lignes.indexOf('---', 1) : -1;
 	const entete = fm > 0 ? lignes.slice(1, fm) : [];
 	const titreFm = entete
-		.map((l) => /^title:\s*["']?(.*?)["']?\s*$/.exec(l)?.[1])
+		.map((l) => (l.startsWith('title:') ? l.slice(6).trim().replace(/^["']|["']$/g, '') : undefined))
 		.find(Boolean);
 	const corps = fm + 1;
 	const page =

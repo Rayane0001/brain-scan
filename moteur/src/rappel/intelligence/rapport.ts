@@ -28,7 +28,7 @@ const LIMITES = { resume: 400, explication: 1500, texte: 400, court: 300, hypoth
 const PRUDENCE = /\b(?:pourrai(?:t|en)t?|aurai(?:en)?t|serai(?:en)?t|peut-etre|possible(?:ment)?|semble(?:nt)?|probablement|eventuellement|il se peut)\b/;
 const CERTITUDE = /\b(?:certainement|sans aucun doute|a coup sur|est la cause|en est la cause|prouve|demontre)\b/;
 // Accomplished actions: the model only drafts, humans approve, sending is simulated. A negated form (« n’a pas été envoyé ») claims nothing.
-const ACCOMPLI = /(?<!\bn(?:e\s+|['’])(?:[a-z]+\s+){0,3})\b(?:a|ont|avons|ai|avez|est|sont|ete|etait|etaient)\s+(?:deja\s+|bien\s+)?(?:ete\s+)?(?:envoye|approuve|modifie|corrige|notifie|publie|supprime|mise?s? a jour|applique|valide)e?s?\b|\b(?:c'est fait|c’est fait)\b/;
+const ACCOMPLI = /(?<!\bn(?:e\s|['’])(?:[a-z]+\s){0,3})\b(?:a|ont|avons|ai|avez|est|sont|ete|etait|etaient)\s+(?:deja\s+|bien\s+)?(?:ete\s+)?(?:envoye|approuve|modifie|corrige|notifie|publie|supprime|mise?s? a jour|applique|valide)e?s?\b|\b(?:c'est fait|c’est fait)\b/;
 // A count spelled out is the same number: « trois reçus » is checked as « 3 reçus ». A compound (« dix-sept », « deux cents ») stays words, and stays refused.
 const EN_LETTRES: Record<string, string> = { zero: '0', deux: '2', trois: '3', quatre: '4', cinq: '5', six: '6', sept: '7', huit: '8', neuf: '9', dix: '10' };
 const COMPOSANT = 'cents?|milles?|millions?|milliards?|vingts?|trente|quarante|cinquante|soixante|septante|huitante|octante|nonante|onze|douze|treize|quatorze|quinze|seize';
@@ -100,7 +100,7 @@ export function validerRapport(brut: unknown, ctx: ContexteRapport): Verdict {
 	const signaux = signauxTexte(textes.join('\n'));
 	if (signaux.adresse) raisons.add('Une adresse web ou e-mail figure dans le rapport.');
 	if (signaux.instruction) raisons.add('Le rapport contient des instructions.');
-	const accompli = textes.map((t) => normaliser(t).match(ACCOMPLI)?.[0]).find(Boolean);
+	const accompli = textes.map((t) => normaliser(t).replace(/\s+/g, ' ').match(ACCOMPLI)?.[0]).find(Boolean);
 	if (accompli) raisons.add(`Le rapport affirme qu’une action a été exécutée : « ${accompli} ».`);
 	return raisons.size ? { ok: false, raisons: [...raisons] } : { ok: true, rapport };
 }
