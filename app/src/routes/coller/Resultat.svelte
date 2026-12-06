@@ -31,4 +31,8 @@
 		position: relative;
 		min-height: 0;
 	}
+	/* The brain fits its row: at its own minimum height it overflowed on a phone, and the panel hid its legend. */
+	.cerveau > :global(.cerveau) {
+		min-height: 0;
+	}
 </style>

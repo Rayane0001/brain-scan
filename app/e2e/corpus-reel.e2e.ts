@@ -83,6 +83,9 @@ test('pasting documents: the page opens, and without a model it says so instead 
 	]);
 	await expect(page.getByLabel('Vos documents')).toHaveValue('# frais\nPlafond repas : 25 €.\n\n# FAQ\nPlafond repas : 30 €.');
 	await expect(page.getByText(/\/ 20\s000 caractères/)).toBeVisible();
+	// The real case fills the box with the two texts the tribunal compared.
+	await page.getByRole('button', { name: "le chatbot d'Air Canada contre sa propre page" }).click();
+	await expect(page.getByLabel('Vos documents')).toHaveValue(/within 90 days[\s\S]*does not apply to requests/);
 	const reponse = await request.post('/api/scan', { data: { texte: '# A\nPlafond : 25 €.' } });
 	expect(reponse.status()).toBe(503);
 	expect((await request.post('/api/scan', { data: { texte: '' } })).status()).toBe(400);
