@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { assembler, type Extraction } from './assembler';
-import { cerveau } from './donnees';
+import { cerveau, corpus } from './donnees';
 import { conflits, verifier } from './moteur';
 import { rechercher } from './recherche';
 
@@ -51,6 +51,9 @@ describe("the hackathon's own documents", () => {
 		expect(conflits(vca.faits).map((f) => f.id)).toEqual(['F-vca-depot', 'F-vca-duel', 'F-vca-repechage']);
 		expect(vca.faits[0].enonces[0].valeur).toBe("page d'équipe");
 		expect(rechercher('Où déposer le projet avant la clôture ?', vca).faits[0]).toBe('F-vca-depot');
+	});
+	it('a real corpus ships no AI answer: nobody logged one, so none is invented', () => {
+		expect(Object.entries(corpus).filter(([, c]) => !c.fictif && c.recus.length).map(([nom]) => nom)).toEqual([]);
 	});
 	it('dates the rules by their own reference, so the slides do not look newer than the text that binds', () => {
 		// « Référence du texte : vca2-reglement-2026-12-05 » on the rules page; the FAQ and the prizes page give no date.
