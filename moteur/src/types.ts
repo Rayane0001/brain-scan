@@ -32,7 +32,13 @@ export type Section = {
 };
 
 /** One section stating one fact. `citation` is copied word for word from the section. */
-export type Enonce = { section: string; valeur: string; citation: string };
+export type Enonce = {
+	section: string;
+	valeur: string;
+	citation: string;
+	/** Written ahead, per decided value: the span of the page to replace, and its corrected wording. Where swapping words would break the sentence. */
+	reformulations?: Record<string, [de: string, a: string]>;
+};
 
 export type Fait = {
 	id: string;

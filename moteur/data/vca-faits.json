@@ -36,27 +36,57 @@
 				{
 					"section": "S-reglement-5-2-bis-cloture-des-developpements-et-depot",
 					"valeur": "page d'équipe",
-					"citation": "l'équipe dépose son projet sur sa page d'équipe du site de l'événement"
+					"citation": "l'équipe dépose son projet sur sa page d'équipe du site de l'événement",
+					"reformulations": {
+						"par mail": [
+							"l'équipe dépose son projet sur sa page d'équipe du site de l'événement, en y renseignant les liens prévus à cet effet",
+							"l'équipe dépose son projet par mail, en y joignant les liens prévus à cet effet"
+						]
+					}
 				},
 				{
 					"section": "S-faq-a-quelle-heure-commence-et-se-termine-l-evenement",
 					"valeur": "par mail",
-					"citation": "Chaque équipe dépose son projet par mail"
+					"citation": "Chaque équipe dépose son projet par mail",
+					"reformulations": {
+						"page d'équipe": [
+							"Chaque équipe dépose son projet par mail à [adresse retirée] au plus tard",
+							"Chaque équipe dépose son projet sur sa page d'équipe du site de l'événement au plus tard"
+						]
+					}
 				},
 				{
 					"section": "S-faq-comment-les-projets-sont-ils-juges",
 					"valeur": "page d'équipe",
-					"citation": "la version déposée sur la page d'équipe au plus tard à la clôture"
+					"citation": "la version déposée sur la page d'équipe au plus tard à la clôture",
+					"reformulations": {
+						"par mail": [
+							"la version déposée sur la page d'équipe",
+							"la version envoyée par mail"
+						]
+					}
 				},
 				{
 					"section": "S-prizes-manche-2-le-jury-final",
 					"valeur": "page d'équipe",
-					"citation": "la version déposée sur la page d'équipe au plus tard à la clôture"
+					"citation": "la version déposée sur la page d'équipe au plus tard à la clôture",
+					"reformulations": {
+						"par mail": [
+							"la version déposée sur la page d'équipe",
+							"la version envoyée par mail"
+						]
+					}
 				},
 				{
 					"section": "S-brief-page-6-dimanche-6-decembre-finaliser-battler-convaincre-le-jury",
 					"valeur": "page d'équipe",
-					"citation": "Clôture des développements, liens sur la page d'équipe"
+					"citation": "Clôture des développements, liens sur la page d'équipe",
+					"reformulations": {
+						"par mail": [
+							"liens sur la page d'équipe",
+							"liens envoyés par mail"
+						]
+					}
 				}
 			]
 		},
@@ -69,22 +99,46 @@
 				{
 					"section": "S-reglement-6-1-premiere-manche",
 					"valeur": "le mieux noté",
-					"citation": "le projet le mieux noté passe au tour suivant"
+					"citation": "le projet le mieux noté passe au tour suivant",
+					"reformulations": {
+						"La majorité du jury": [
+							"selon la grille de l'article 6.2 ; le projet le mieux noté passe au tour suivant.",
+							"selon la grille de l'article 6.2. La majorité du jury désigne ensuite le projet qui passe au tour suivant."
+						]
+					}
 				},
 				{
 					"section": "S-brief-page-24-manche-1-les-battles-3-jures-par-arene-un-duel-deux-equipes-un-jury",
 					"valeur": "La majorité du jury",
-					"citation": "La majorité du jury désigne qui passe au tour suivant"
+					"citation": "La majorité du jury désigne qui passe au tour suivant",
+					"reformulations": {
+						"le mieux noté": [
+							"Le jury note, puis vote La majorité du jury désigne qui passe au tour suivant.",
+							"Le jury note : le mieux noté passe au tour suivant."
+						]
+					}
 				},
 				{
 					"section": "S-faq-comment-les-projets-sont-ils-juges",
 					"valeur": "le mieux noté",
-					"citation": "le mieux noté passe au tour suivant"
+					"citation": "le mieux noté passe au tour suivant",
+					"reformulations": {
+						"La majorité du jury": [
+							"sur la grille de 25 points : le mieux noté passe au tour suivant.",
+							"sur la grille de 25 points, puis vote. La majorité du jury désigne qui passe au tour suivant."
+						]
+					}
 				},
 				{
 					"section": "S-prizes-manche-1-les-battles",
 					"valeur": "le mieux noté",
-					"citation": "le mieux noté passe au tour suivant"
+					"citation": "le mieux noté passe au tour suivant",
+					"reformulations": {
+						"La majorité du jury": [
+							"sur la grille de 25 points : le mieux noté passe au tour suivant.",
+							"sur la grille de 25 points, puis vote. La majorité du jury désigne qui passe au tour suivant."
+						]
+					}
 				}
 			]
 		},
@@ -97,17 +151,35 @@
 				{
 					"section": "S-reglement-6-1-repechage",
 					"valeur": "les présidents des jurys de battle et les mentors",
-					"citation": "les présidents des jurys de battle et les mentors présents désignent par un vote les projets qualifiés par repêchage"
+					"citation": "les présidents des jurys de battle et les mentors présents désignent par un vote les projets qualifiés par repêchage",
+					"reformulations": {
+						"les jurys de battle": [
+							"les présidents des jurys de battle et les mentors présents désignent",
+							"les jurys de battle désignent"
+						]
+					}
 				},
 				{
 					"section": "S-brief-page-26-de-4-themes-a-10-finalistes-qui-va-en-finale",
 					"valeur": "les jurys de battle",
-					"citation": "les jurys de battle délibèrent avec les retours des mentors, leurs coups de cœur et la side quest des partenaires vue en démo. Ils repêchent 2 équipes"
+					"citation": "les jurys de battle délibèrent avec les retours des mentors, leurs coups de cœur et la side quest des partenaires vue en démo. Ils repêchent 2 équipes",
+					"reformulations": {
+						"les présidents des jurys de battle et les mentors": [
+							"les jurys de battle délibèrent avec les retours des mentors, leurs coups de cœur",
+							"les présidents des jurys de battle et les mentors votent, en tenant compte des retours des mentors, de leurs coups de cœur"
+						]
+					}
 				},
 				{
 					"section": "S-faq-comment-les-projets-sont-ils-juges",
 					"valeur": "les présidents des jurys de battle et les mentors",
-					"citation": "les présidents des jurys de battle et les mentors votent pour repêcher des projets"
+					"citation": "les présidents des jurys de battle et les mentors votent pour repêcher des projets",
+					"reformulations": {
+						"les jurys de battle": [
+							"les présidents des jurys de battle et les mentors votent",
+							"les jurys de battle votent"
+						]
+					}
 				}
 			]
 		},

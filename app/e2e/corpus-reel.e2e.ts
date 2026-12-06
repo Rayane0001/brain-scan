@@ -83,3 +83,13 @@ test('an unknown brain is a 404, not the demo brain', async ({ page }) => {
 	const reponse = await page.goto('/scan?corpus=toString');
 	expect(reponse?.status()).toBe(404);
 });
+
+test('pasting documents: the page opens, and without a model it says so instead of pretending', async ({ page, request }) => {
+	await page.goto('/coller');
+	await expect(page.getByRole('heading', { name: 'Collez vos documents.' })).toBeVisible();
+	await expect(page.getByLabel('Vos documents')).toHaveValue(/# Guide du télétravail/);
+	await expect(page.getByRole('alert')).toContainText("L'IA n'est pas branchée");
+	const reponse = await request.post('/api/scan', { data: { texte: '# A\nPlafond : 25 €.' } });
+	expect(reponse.status()).toBe(503);
+	expect((await request.post('/api/scan', { data: { texte: '' } })).status()).toBe(400);
+});

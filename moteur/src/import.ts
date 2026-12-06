@@ -79,3 +79,11 @@ export function changements(avant: Record<string, string>, apres: Record<string,
 		supprimees: Object.keys(avant).filter((id) => !(id in apres))
 	};
 }
+
+/** Pasted text → sections: one document per level-1 heading (« # Nom »). Pasted pages have no address to link to. */
+export const coller = (texte: string): Section[] =>
+	texte
+		.split(/^(?=# )/m)
+		.filter((doc) => doc.trim())
+		.flatMap((doc, i) => decouper(`Document ${i + 1}.md`, doc, '', 'collé'))
+		.map((s) => ({ ...s, url: '#' }));

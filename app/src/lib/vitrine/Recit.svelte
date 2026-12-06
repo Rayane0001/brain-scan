@@ -48,6 +48,7 @@
 			<p class="preuve">
 				Et sur du réel :
 				<a href="/scan?corpus=vca&demo">les documents officiels de ce hackathon</a>, {conflits(corpus.vca.faits).length} contradictions.
+				Ou <a href="/coller">collez vos propres documents</a>.
 			</p>
 			<figure class="echelle">
 				<div class="barre" aria-hidden="true"></div>

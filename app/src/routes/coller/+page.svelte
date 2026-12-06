@@ -1,0 +1,144 @@
+<script lang="ts">
+	import type { DonneesCerveau } from '@brainscan/moteur/types.ts';
+	import Logo from '#lib/Logo.svelte';
+	import Resultat from './Resultat.svelte';
+	import type { PageProps } from './$types';
+
+	let { data }: PageProps = $props();
+
+	// An invented example, so the box is never empty: the visitor replaces it with their own pages.
+	let texte = $state(`# Guide du télétravail
+Chaque salarié peut télétravailler 2 jours par semaine. Le matériel est commandé sur le portail interne.
+
+# FAQ des nouveaux arrivants
+Combien de jours à distance ? Jusqu'à 3 jours par semaine. Les notes de frais sont remboursées sous 30 jours.
+
+# Politique de frais
+Les notes de frais sont remboursées sous 45 jours. Le plafond d'un repas est de 25 €.`);
+	let attente = $state(false);
+	let erreur = $state<string | null>(null);
+	let donnees = $state.raw<DonneesCerveau | null>(null);
+
+	async function scanner(e: SubmitEvent) {
+		e.preventDefault();
+		attente = true;
+		erreur = null;
+		try {
+			const reponse = await fetch('/api/scan', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ texte }) });
+			const corps: DonneesCerveau & { message?: string } = await reponse.json();
+			if (reponse.ok) donnees = corps;
+			else erreur = corps.message ?? `Le serveur a refusé (erreur ${reponse.status}).`;
+		} catch {
+			erreur = 'Le serveur est injoignable ou sa réponse est illisible.';
+		} finally {
+			attente = false;
+		}
+	}
+</script>
+
+<svelte:head><title>Brain Scan · vos documents</title></svelte:head>
+
+<main class={{ scanne: donnees }}>
+	<header class="ui">
+		<Logo />
+		<h1><a href="/">Brain Scan</a></h1>
+		{#if donnees}
+			<button class="discret" onclick={() => (donnees = null)}>Recommencer</button>
+		{/if}
+		<a class="bouton discret" href="/scan?corpus=vca">La démo</a>
+	</header>
+	{#if donnees}
+		{#key donnees}<Resultat {donnees} />{/key}
+	{:else}
+		<form class="ui" onsubmit={scanner}>
+			<h2>Collez vos documents.</h2>
+			<p>Deux pages ou plus, un titre <code># Nom</code> par page. L'IA relève les règles, le code vérifie chaque citation mot pour mot, et les pages qui se contredisent s'allument.</p>
+			<textarea bind:value={texte} maxlength="6000" rows="14" aria-label="Vos documents" required></textarea>
+			<p class="note">Rien n'est gardé : le texte part à l'IA le temps de la lecture, les adresses e-mail en sont retirées avant.</p>
+			{#if !data.ia}
+				<p role="alert">L'IA n'est pas branchée sur ce serveur : la lecture de nouveaux documents est indisponible.</p>
+			{:else}
+				<button disabled={attente}>{attente ? "L'IA lit vos documents…" : 'Scanner'}</button>
+			{/if}
+			{#if erreur}<p role="alert">{erreur}</p>{/if}
+		</form>
+	{/if}
+</main>
+
+<style>
+	main {
+		display: grid;
+		grid-template-rows: auto minmax(0, 1fr);
+		min-height: 100dvh;
+	}
+	main.scanne {
+		grid-template: auto minmax(0, 1fr) / minmax(0, 1fr) minmax(20rem, 30rem);
+		height: 100dvh;
+	}
+	header {
+		grid-column: 1 / -1;
+		display: flex;
+		align-items: center;
+		gap: 0.7rem;
+		padding: 0.6rem 1rem;
+		border-bottom: 1px solid var(--surface-2);
+	}
+	h1 {
+		margin: 0 auto 0 0;
+		font-size: 1.6rem;
+		line-height: 1;
+		letter-spacing: -0.02em;
+		white-space: nowrap;
+	}
+	h1 a {
+		color: var(--accord);
+		text-decoration: none;
+	}
+	form {
+		box-sizing: border-box;
+		width: min(46rem, 100%);
+		margin: 0 auto;
+		padding: 1.2rem 1rem 3rem;
+	}
+	h2 {
+		margin: 1.2rem 0 0.4rem;
+		font-size: clamp(2rem, 6vw, 3.2rem);
+		line-height: 1.05;
+		letter-spacing: -0.02em;
+		color: var(--accord);
+	}
+	textarea {
+		display: block;
+		box-sizing: border-box;
+		width: 100%;
+		margin: 1rem 0 0.5rem;
+		padding: 0.8rem;
+		font: 0.9rem/1.5 var(--mono);
+		color: var(--encre);
+		background: var(--surface);
+		border: 1px solid var(--surface-2);
+	}
+	.note {
+		font-size: 0.85rem;
+		color: var(--discret);
+	}
+	[role='alert'] {
+		color: var(--conflit);
+	}
+	@media (max-width: 760px) {
+		main.scanne {
+			grid-template: auto 40dvh minmax(0, 1fr) / minmax(0, 1fr);
+		}
+		h1 {
+			font-size: 1.2rem;
+		}
+		header {
+			gap: 0.4rem;
+			padding: 0.45rem 0.75rem;
+		}
+		header > :global(:is(a, button)) {
+			padding-inline: 0.6rem;
+			font-size: 0.72rem;
+		}
+	}
+</style>

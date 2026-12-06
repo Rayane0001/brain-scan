@@ -6,17 +6,19 @@ import type { Enonce, Fait, Recu, Section } from '@brainscan/moteur/types.ts';
 
 const lettreOuChiffre = /^[\p{L}\p{N}]$/u;
 
-/** Where `valeur` first stands alone (-1 if never): "20" is not found inside "2026" or "120". No regex built from the value. */
-function seule(texte: string, valeur: string): number {
+/** Every place where `valeur` stands alone: "20" is not found inside "2026" or "120". No regex built from the value. */
+function positions(texte: string, valeur: string): number[] {
+	const trouvees: number[] = [];
 	for (let i = texte.indexOf(valeur); i >= 0 && i < texte.length; i = texte.indexOf(valeur, i + 1)) {
 		const fin = i + valeur.length;
 		// Two code units on each side, then whole code points: a letter outside the BMP is a surrogate pair.
 		const avant = [...texte.slice(Math.max(0, i - 2), i)].at(-1) ?? '';
 		const apres = [...texte.slice(fin, fin + 2)][0] ?? '';
-		if (!lettreOuChiffre.test(avant) && !lettreOuChiffre.test(apres)) return i;
+		if (!lettreOuChiffre.test(avant) && !lettreOuChiffre.test(apres)) trouvees.push(i);
 	}
-	return -1;
+	return trouvees;
 }
+const seule = (texte: string, valeur: string) => positions(texte, valeur)[0] ?? -1;
 
 export const contient = (texte: string, valeur: string) => seule(texte, valeur) >= 0;
 
@@ -31,17 +33,29 @@ function remplacerValeur(texte: string, enonce: Enonce, verite: string): string 
 	return texte.replace(enonce.citation, () => (trouve ? avant + verite + apres : enonce.citation));
 }
 
-/** The mechanical fix: the same passage, with the stated value swapped for the decided one. */
+/** The fix written ahead for this value if there is one, else the same passage with the stated value swapped for the decided one. */
 export function corrigerPassage(section: Section, enonce: Enonce, verite: string): string {
+	const prepare = enonce.reformulations?.[verite];
+	if (prepare) {
+		const [de, a] = prepare;
+		if (!section.texte.includes(de)) throw new Error(`Passage introuvable dans ${section.id} : ${de}`);
+		return section.texte.replace(de, a);
+	}
 	return remplacerValeur(section.texte, enonce, verite);
 }
 
-export function correctionValide(texte: string, enonce: Enonce, verite: string, original = enonce.citation): boolean {
-	if (!contient(texte, verite) || contient(texte, enonce.valeur)) return false;
-	const attendu = remplacerValeur(original, enonce, verite);
-	const avant = jetonsNumeriques(attendu).sort();
-	const apres = jetonsNumeriques(texte).sort();
-	return avant.length === apres.length && avant.every((jeton, i) => jeton === apres[i]);
+/**
+ * A corrected page is accepted only if it states the decided value, no longer holds the quote, and states the old value
+ * fewer times than `avant`. Prepared reformulations stop there; other rewrites must also keep the same numeric tokens.
+ */
+export function correctionValide(texte: string, enonce: Enonce, verite: string, avant = enonce.citation): boolean {
+	if (!contient(texte, verite) || texte.includes(enonce.citation)) return false;
+	if (!(positions(texte, enonce.valeur).length < positions(avant, enonce.valeur).length)) return false;
+	if (enonce.reformulations?.[verite]) return true;
+	const attendu = remplacerValeur(avant, enonce, verite);
+	const jetonsAvant = jetonsNumeriques(attendu).sort();
+	const jetonsApres = jetonsNumeriques(texte).sort();
+	return jetonsAvant.length === jetonsApres.length && jetonsAvant.every((jeton, i) => jeton === jetonsApres[i]);
 }
 
 /** The note for the teams that own a fact's pages: choose between the values, or check the one that was flagged. A fixed template. */
