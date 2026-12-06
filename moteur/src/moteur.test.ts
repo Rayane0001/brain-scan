@@ -18,6 +18,13 @@ describe('brain.json respects the contract', () => {
 		expect(faux).toEqual([]);
 	});
 
+	it('every page date, when given, is a real day that has passed', () => {
+		const sections = Object.values(corpus).flatMap((c) => c.sections);
+		const fausses = sections.filter((s) => s.date !== undefined && !(/^\d{4}-\d{2}-\d{2}$/.test(s.date) && new Date(s.date) <= new Date()));
+		expect(sections.some((s) => s.date)).toBe(true);
+		expect(fausses.map((s) => s.id)).toEqual([]);
+	});
+
 	it('every fact, section and link end has a node', () => {
 		const ids = new Set(donnees.noeuds.map((n) => n.id));
 		const attendus = [

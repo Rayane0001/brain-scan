@@ -23,6 +23,9 @@ test('the real GitLab handbook: from its contradiction to a sourced answer', asy
 
 	// The refusal opens the fact: both pages side by side, each linked to its exact lines in the handbook.
 	await expect(page.locator('a[href*="corp-credit-cards.md#L"]').first()).toBeVisible();
+	// Each value says when its page last changed: a reason to choose.
+	await expect(page.locator('#fiche')).toContainText('Dernière modification : 03/12/2026');
+	await expect(page.locator('#fiche')).toContainText('Dernière modification : 02/12/2026');
 	await page.getByRole('button', { name: 'Choisir 80 USD' }).click();
 	await page.getByLabel('Motif (facultatif)').fill('La politique de frais fait foi');
 	await page.getByRole('button', { name: 'Valider le choix' }).click();

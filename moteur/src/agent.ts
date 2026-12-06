@@ -34,7 +34,10 @@ export function inspecter(etat: Etat, id: string) {
 		fait: fait && {
 			...fait,
 			en_conflit: enConflit(fait),
-			enonces: fait.enonces.map((e) => ({ ...e, page: etat.sections.find((s) => s.id === e.section)?.page }))
+			enonces: fait.enonces.map((e) => {
+				const s = etat.sections.find((x) => x.id === e.section);
+				return { ...e, page: s?.page, date: s?.date };
+			})
 		}
 	};
 }
@@ -73,7 +76,10 @@ export function tendances(etat: Etat) {
  */
 export function carte(etat: Etat, max = 400): string | null {
 	if (etat.noeuds.length > max) return null;
-	const page = (id: string) => etat.sections.find((s) => s.id === id)?.page ?? id;
+	const page = (id: string) => {
+		const s = etat.sections.find((x) => x.id === id);
+		return s ? `${s.page}${s.date ? ` (modifiée le ${s.date})` : ''}` : id;
+	};
 	return [
 		'Nœuds (identifiant · type · libellé) :',
 		...etat.noeuds.filter((n) => n.type !== 'fait').map((n) => `${n.id} · ${n.type} · ${n.libelle}`),

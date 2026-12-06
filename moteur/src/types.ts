@@ -29,6 +29,8 @@ export type Section = {
 	url: string;
 	commit: string;
 	texte: string;
+	/** Last change of the page (YYYY-MM-DD), only when its source gives one: a reason to prefer one page over another. */
+	date?: string;
 };
 
 /** One section stating one fact. `citation` is copied word for word from the section. */
