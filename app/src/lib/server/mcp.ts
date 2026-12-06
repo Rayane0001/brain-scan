@@ -41,13 +41,16 @@ const resultat = (id: Message['id'], result: unknown): ReponseMcp => ({ statut: 
 const outil = (id: Message['id'], texte: string, structure: unknown, isError = false) =>
 	resultat(id, { resultType: 'complete', content: [{ type: 'text', text: texte }], structuredContent: structure, isError });
 
+// A rule in words has no unit: no stray space before it.
+const avecUnite = (valeur: string, unite: string) => `${valeur} ${unite}`.trim();
+
 function enTexte(fait: Fait, reponse: Reponse, donnees: DonneesCerveau, origine: string): string {
 	if (!('refus' in reponse)) {
-		return `${fait.sujet} : ${reponse.valeur} ${reponse.unite}. Source : ${reponse.source.page} · ${reponse.source.titre} (${new URL(reponse.source.url, origine)}).`;
+		return `${fait.sujet} : ${avecUnite(reponse.valeur, reponse.unite)}. Source : ${reponse.source.page} · ${reponse.source.titre} (${new URL(reponse.source.url, origine)}).`;
 	}
 	const pages = reponse.enonces.map((e) => {
 		const s = donnees.sections.find((x) => x.id === e.section)!;
-		return `- ${s.page} · ${s.titre} dit ${e.valeur} ${fait.unite} (« ${e.citation} », ${new URL(s.url, origine)})`;
+		return `- ${s.page} · ${s.titre} dit ${avecUnite(e.valeur, fait.unite)} (« ${e.citation} », ${new URL(s.url, origine)})`;
 	});
 	// Who to send the person to: an agent that cannot answer can at least say who can.
 	const equipes = responsables(fait, donnees);
