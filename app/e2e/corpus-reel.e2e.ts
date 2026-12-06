@@ -98,3 +98,10 @@ test('the pitch opens the paste page on the real Air Canada case', async ({ page
 	await page.goto('/coller?cas=air-canada');
 	await expect(page.getByLabel('Vos documents')).toHaveValue(/within 90 days[\s\S]*does not apply to requests/);
 });
+
+test('pasted pages travel with each AI request, checked first', async ({ request }) => {
+	const colle = { sections: [{ id: 'S-a', page: 'A', titre: 'A', url: '#', commit: 'collé', texte: 'Plafond : 25 €.' }], faits: [] };
+	expect((await request.post('/api/assistant/router', { data: { question: 'plafond ?', colle: { sections: 'oops' } } })).status()).toBe(400);
+	// Well formed, it goes as far as the model, absent from the test server.
+	expect((await request.post('/api/assistant/router', { data: { question: 'plafond ?', colle } })).status()).toBe(503);
+});

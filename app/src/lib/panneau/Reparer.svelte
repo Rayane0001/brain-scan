@@ -1,5 +1,5 @@
 <script lang="ts">
-	import { couper, jour } from '#lib/assistant/reparation.ts';
+	import { contient, couper, jour, nommer } from '#lib/assistant/reparation.ts';
 	import { retourEnHaut, visible } from './visible.ts';
 	import type { Session } from './session.svelte.ts';
 
@@ -37,13 +37,13 @@
 				{#each session.corrections as c (c.cle)}
 					{@const [avant, valeur, apres] = couper(c.texte, verite)}
 					<li>
-						<a href={c.section.url} target="_blank" rel="noreferrer">{c.section.page} · {c.section.titre}</a>
+						<a href={c.section.url} target="_blank" rel="noreferrer">{nommer(c.section)}</a>
 						<p class="avant"><del>{c.enonce.citation}</del></p>
-						<blockquote>{avant}<mark>{valeur}</mark>{apres}</blockquote>
+						<blockquote>{avant}{#if valeur}<mark>{valeur}</mark>{/if}{apres}</blockquote>
 						<p class="trace">
-							{c.parIA ? `Rédigé par ${session.modele}` : 'Correction automatique'} ·
+							{c.parIA ? `Rédigé par ${session.modele}` : c.brouillon ? 'Mots remplacés tels quels, à relire' : 'Correction automatique'} ·
 							{#if c.valide}
-								vérifiée par le code : la nouvelle valeur y est, l'ancienne n'y est plus
+								vérifiée par le code : {contient(c.texte, verite) ? "la nouvelle valeur y est, l'ancienne n'y est plus" : "l'ancienne règle n'y est plus"}
 							{:else}
 								<strong>refusé par le code : l'ancienne valeur y figure encore. À corriger à la main.</strong>
 							{/if}

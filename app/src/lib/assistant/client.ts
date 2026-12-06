@@ -1,3 +1,4 @@
+import type { DonneesCerveau } from '@brainscan/moteur/types.ts';
 import type { IA } from '#lib/panneau/session.svelte.ts';
 
 async function poster<T>(chemin: string, corps: unknown): Promise<T> {
@@ -13,11 +14,16 @@ async function poster<T>(chemin: string, corps: unknown): Promise<T> {
 	return recu;
 }
 
-/** The model as the browser sees it: three server routes. The key and the prompts stay on the server. */
-export const iaServeur = (nom: string, cerveau: string): IA => ({
-	nom,
-	router: (question) => poster<{ fait: string | null; jetons: number }>('/api/assistant/router', { question, corpus: cerveau }),
-	rediger: async (fait, section, verite) =>
-		(await poster<{ texte: string }>('/api/assistant/correction', { fait, section, verite, corpus: cerveau })).texte,
-	agir: (consigne, etat) => poster('/api/assistant/agent', { consigne, etat, corpus: cerveau })
-});
+/**
+ * The model as the browser sees it: three server routes. The key and the prompts stay on the server.
+ * A published brain goes by its name; pasted pages, stored nowhere, travel with each request.
+ */
+export const iaServeur = (nom: string, cerveau: string | Pick<DonneesCerveau, 'faits' | 'sections'>): IA => {
+	const source = typeof cerveau === 'string' ? { corpus: cerveau } : { colle: { faits: cerveau.faits, sections: cerveau.sections } };
+	return {
+		nom,
+		router: (question) => poster<{ fait: string | null; jetons: number }>('/api/assistant/router', { question, ...source }),
+		rediger: async (fait, section, verite) => (await poster<{ texte: string }>('/api/assistant/correction', { fait, section, verite, ...source })).texte,
+		agir: (consigne, etat) => poster('/api/assistant/agent', { consigne, etat, ...source })
+	};
+};
