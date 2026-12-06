@@ -15,6 +15,7 @@
 	import Noeud from './Noeud.svelte';
 	import Sauvegarde from './Sauvegarde.svelte';
 	import Suivi from './Suivi.svelte';
+	import { comportement } from './visible.ts';
 	import type { Session } from './session.svelte.ts';
 
 	// `connecter`: where to plug an AI into this brain; a pasted brain lives in the tab only and has none.
@@ -62,14 +63,15 @@
 		if (!nouveau) return;
 		const etat = fait && session.etats[fait.id];
 		tick().then(() => {
+			// One scroll per change, glided: two in a row would cut each other off mid-way.
+			const aller = (el: Element | null | undefined, block: ScrollLogicalPosition) =>
+				el ? el.scrollIntoView({ block, behavior: comportement() }) : panneau.scrollTo({ top: 0, behavior: comportement() });
 			const fiche = panneau.querySelector('#fiche');
-			if (etat === 'desynchronise') return fiche?.querySelector('.reparer')?.scrollIntoView({ block: 'start' });
-			if (fait?.verite != null) return panneau.scrollTo({ top: 0 });
-			const sujet = fiche ?? panneau.querySelector('#noeud');
-			if (!sujet) return panneau.scrollTo({ top: 0 });
-			sujet.scrollIntoView({ block: 'nearest' });
-			// An answer that just came is never pushed out of sight: it sits right above the sheet, and both are kept.
-			if (repondu) panneau.querySelector('[data-testid=reponse]')?.scrollIntoView({ block: 'nearest' });
+			if (etat === 'desynchronise') return aller(fiche?.querySelector('.reparer'), 'start');
+			if (fait?.verite != null) return aller(null, 'start');
+			// An answer that just came is never pushed out of sight: it sits on top, the sheet right under it.
+			if (repondu) return aller(panneau.querySelector('[data-testid=reponse]'), fiche ? 'start' : 'nearest');
+			aller(fiche ?? panneau.querySelector('#noeud'), 'nearest');
 		});
 	};
 </script>
@@ -149,7 +151,9 @@
 	}
 	.compteurs {
 		position: sticky;
-		top: 0;
+		/* -1px: a fractional panel edge would otherwise let one row of scrolled text show above the counters. */
+		top: -1px;
+		padding-top: 1px;
 		z-index: 1;
 		display: grid;
 		grid-template-columns: repeat(3, 1fr);
@@ -187,6 +191,9 @@
 		border-bottom: 1px solid var(--surface-2);
 		/* A block scrolled into view stops under the counters, not behind them. */
 		scroll-margin-top: 4.9rem;
+	}
+	aside :global([data-testid='reponse']) {
+		scroll-margin-top: 5.6rem;
 	}
 	footer {
 		display: grid;
