@@ -1,5 +1,6 @@
 <script lang="ts">
 	import type { DonneesCerveau } from '@brainscan/moteur/types.ts';
+	import { onMount } from 'svelte';
 	import Logo from '#lib/Logo.svelte';
 	import { textePdf } from '#lib/pdf.ts';
 	import { page } from '$app/state';
@@ -27,6 +28,16 @@ Les notes de frais sont remboursées sous 45 jours. Le plafond d'un repas est de
 	let attente = $state(false);
 	let erreur = $state<string | null>(null);
 	let donnees = $state.raw<DonneesCerveau | null>(null);
+	// The last scan survives a reload, or a phone dropping the tab in the background; closing the tab forgets it. Never sent anywhere.
+	const CLE = 'brainscan-colle';
+	onMount(() => {
+		const garde = sessionStorage.getItem(CLE);
+		if (garde) donnees = avecSources(JSON.parse(garde));
+	});
+	function recommencer() {
+		sessionStorage.removeItem(CLE);
+		donnees = null;
+	}
 
 	const MAX = 20_000;
 	let trop = $derived(texte.length > MAX);
@@ -64,7 +75,10 @@ Les notes de frais sont remboursées sous 45 jours. Le plafond d'un repas est de
 		try {
 			const reponse = await fetch('/api/scan', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ texte }) });
 			const corps: DonneesCerveau & { message?: string } = await reponse.json();
-			if (reponse.ok) donnees = avecSources(corps);
+			if (reponse.ok) {
+				sessionStorage.setItem(CLE, JSON.stringify(corps));
+				donnees = avecSources(corps);
+			}
 			else erreur = corps.message ?? `Le serveur a refusé (erreur ${reponse.status}).`;
 		} catch {
 			erreur = 'Le serveur est injoignable ou sa réponse est illisible.';
@@ -81,7 +95,7 @@ Les notes de frais sont remboursées sous 45 jours. Le plafond d'un repas est de
 		<Logo />
 		<h1><a href="/">Brain Scan</a></h1>
 		{#if donnees}
-			<button class="discret" onclick={() => (donnees = null)}>Recommencer</button>
+			<button class="discret" onclick={recommencer}>Recommencer</button>
 		{/if}
 		<a class="bouton discret" href="/scan?corpus=vca">La démo</a>
 	</header>
@@ -112,7 +126,7 @@ Les notes de frais sont remboursées sous 45 jours. Le plafond d'un repas est de
 				<button type="button" class="lien" onclick={() => (texte = AIR_CANADA)}>le chatbot d'Air Canada contre sa propre page</button>
 				(<a href="https://www.canlii.org/en/bc/bccrt/doc/2024/2024bccrt149/2024bccrt149.html" target="_blank" rel="noreferrer">décision 2024 BCCRT 149</a>).
 			</p>
-			<p class="note">Rien n'est gardé : le texte part à l'IA le temps de la lecture, les adresses e-mail en sont retirées avant.</p>
+			<p class="note">Rien n'est gardé sur nos serveurs : le texte part à l'IA le temps de la lecture, les adresses e-mail en sont retirées avant. Le résultat reste dans cet onglet jusqu'à sa fermeture.</p>
 			{#if !data.ia}
 				<p role="alert">L'IA n'est pas branchée sur ce serveur : la lecture de nouveaux documents est indisponible.</p>
 			{:else}
