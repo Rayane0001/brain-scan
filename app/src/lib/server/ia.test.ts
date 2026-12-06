@@ -44,8 +44,20 @@ describe('router', () => {
 
 describe('rediger', () => {
 	it('returns the reworded passage, trimmed', async () => {
-		const passage = { texte: '20 € par repas', ancienne: '20', nouvelle: '28', unite: '€' };
+		const passage = { texte: '20 € par repas', ancienne: '20', nouvelle: '28', unite: '€', sujet: 'Plafond repas', reference: 'Le plafond est de 28 €.' };
 		expect(await rediger(faux({ parsed_output: { texte: ' 28 € par repas \n' } }), passage)).toBe('28 € par repas');
+	});
+
+	it('shows the model what the decided value means: the subject and the sentence of the page that states it', async () => {
+		let vu = '';
+		const client: Client = async (corps) => {
+			vu = JSON.stringify(corps.messages);
+			return faux({ parsed_output: { texte: 'x' } })(corps);
+		};
+		const passage = { texte: 'You can claim it if you have already travelled.', ancienne: 'have already travelled', nouvelle: 'does not apply', unite: '', sujet: 'Bereavement fare after travel', reference: 'The policy does not apply to travel that has already happened.' };
+		await rediger(client, passage);
+		expect(vu).toContain('Bereavement fare after travel');
+		expect(vu).toContain('does not apply to travel that has already happened');
 	});
 });
 

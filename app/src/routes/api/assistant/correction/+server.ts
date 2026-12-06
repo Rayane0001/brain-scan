@@ -22,7 +22,10 @@ export const POST: RequestHandler = async (event) => {
 		texte: section.texte,
 		ancienne: enonce.valeur,
 		nouvelle: verite,
-		unite: fait.unite
+		unite: fait.unite,
+		sujet: fait.sujet,
+		// What the decided value means, in the words of a page that states it: a rule in words is not a number to swap.
+		reference: fait.enonces.find((e) => e.valeur === verite)!.citation
 	}).catch(enPanne);
 	if (!correctionValide(texte, enonce, verite, section.texte)) {
 		error(422, "Texte de l'IA rejeté : il n'énonce pas la valeur décidée, ou contient encore l'ancienne.");
