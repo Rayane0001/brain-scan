@@ -20,7 +20,8 @@
 		const action = guide.action;
 		if (!action) return;
 		if (action.faire === 'ouvrir') session.selectionner(action.fait.id);
-		else return session.demander(`${action.fait.sujet} ?`);
+		// The fact is known: no model needed to find it.
+		else return session.demander(`${action.fait.sujet} ?`, 'visiteur', 'assistant intégré', true);
 	}
 </script>
 

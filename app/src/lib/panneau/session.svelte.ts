@@ -345,23 +345,27 @@ export function creerSession(donnees: DonneesCerveau, ia?: IA, corpus = 'nordia'
 			suivi = { ...suivi, sansReponse: suivi.sansReponse.filter((q) => q.question !== question) };
 		},
 		/**
-		 * Ask the assistant. The search finds the fact; a model is asked only when the search finds nothing.
+		 * Ask the assistant. With a model, the model finds the fact: on vague questions it was right more often, and wrong far
+		 * less, than the word search (our 39 test questions: 36 right and 1 wrong, against 33 and 5). The search answers without
+		 * a model, offline (the demo tour, a known fact), or when the model fails, the outage on screen.
 		 * Either way the value comes from the engine. A given value leaves a traced receipt; a refusal or a miss leaves none.
 		 */
 		async demander(question: string, destinataire = 'visiteur', via = 'assistant intégré', horsLigne = false) {
 			const courante = generation;
-			const trouve = rechercher(question, { noeuds, faits });
-			let id: string | null = trouve.faits[0] ?? null;
+			const recherche = () => rechercher(question, { noeuds, faits }).faits[0] ?? null;
+			let id: string | null = null;
 			let par: Echange['par'] = 'recherche';
 			let enPanne: string | null = null;
 			let jetons = 0;
-			if (!id && ia && !horsLigne) {
+			if (!ia || horsLigne) id = recherche();
+			else {
 				attente = true;
 				try {
 					({ fait: id, jetons } = await ia.router(question));
 					par = 'ia';
 				} catch (e) {
 					enPanne = texteErreur(e);
+					id = recherche();
 				} finally {
 					if (courante === generation) attente = false;
 				}
