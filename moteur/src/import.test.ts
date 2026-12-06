@@ -56,6 +56,15 @@ Up to 75 USD per day.`;
 	});
 });
 
+describe('decouper on wiki markup', () => {
+	it('keeps the words and drops the markup, line by line so line numbers hold', () => {
+		const md = '# Frais\n- **$80** per meal, see [the policy](/handbook/x).\n{{% panel header="**Coding**" %}}\n##### Note\nAsk [jane](mailto:jane@x.com).\n{{% /panel %}}';
+		const [frais] = decouper('frais.md', md, 'https://h.example', 'c1');
+		expect(frais.texte).toBe('- $80 per meal, see the policy.\n\nNote\nAsk jane.');
+		expect(frais.url).toBe('https://h.example/frais.md#L1-L6');
+	});
+});
+
 describe('changements', () => {
 	it('re-reads only new or modified sections', () => {
 		expect(changements({ a: '1', b: '2', c: '3' }, { a: '1', b: '9', d: '4' })).toEqual({
