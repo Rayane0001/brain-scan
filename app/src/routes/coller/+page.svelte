@@ -126,13 +126,13 @@ Les notes de frais sont remboursées sous 45 jours. Le plafond d'un repas est de
 				<button type="button" class="lien" onclick={() => (texte = AIR_CANADA)}>le chatbot d'Air Canada contre sa propre page</button>
 				(<a href="https://www.canlii.org/en/bc/bccrt/doc/2024/2024bccrt149/2024bccrt149.html" target="_blank" rel="noreferrer">décision 2024 BCCRT 149</a>).
 			</p>
-			<p class="note">Rien n'est gardé sur nos serveurs : le texte part à l'IA le temps de la lecture, les adresses e-mail en sont retirées avant. Le résultat reste dans cet onglet jusqu'à sa fermeture.</p>
 			{#if !data.ia}
 				<p role="alert">L'IA n'est pas branchée sur ce serveur : la lecture de nouveaux documents est indisponible.</p>
 			{:else}
 				<button disabled={attente || trop}>{attente ? `L'IA lit vos documents… (${Math.ceil(texte.length / 7000) * 6} s environ)` : 'Scanner'}</button>
 			{/if}
 			{#if erreur}<p role="alert">{erreur}</p>{/if}
+			<p class="note">Rien n'est gardé sur nos serveurs : le texte part à l'IA le temps de la lecture, les adresses e-mail en sont retirées avant. Le résultat reste dans cet onglet jusqu'à sa fermeture.</p>
 		</form>
 	{/if}
 </main>
@@ -235,6 +235,10 @@ Les notes de frais sont remboursées sous 45 jours. Le plafond d'un repas est de
 		}
 		h1 {
 			font-size: 1.2rem;
+		}
+		/* The Scan button stays above the fold of a phone. */
+		textarea {
+			height: 10rem;
 		}
 		header {
 			gap: 0.4rem;
