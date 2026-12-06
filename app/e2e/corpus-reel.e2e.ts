@@ -1,4 +1,5 @@
 import { expect, test } from '@playwright/test';
+import brut from '../../moteur/data/brain.json' with { type: 'json' };
 
 // A to Z on a real, messy corpus: the GitLab handbook. See the contradiction, ask, choose, repair, ask again.
 test('the real GitLab handbook: from its contradiction to a sourced answer', async ({ page }) => {
@@ -124,6 +125,18 @@ test('a dropped PDF becomes a page with its text; a PDF without text is refused 
 	await fichiers.setInputFiles({ name: 'scan.pdf', mimeType: 'application/pdf', buffer: pdf('') });
 	await expect(page.getByRole('alert').filter({ hasText: 'scan.pdf ne contient pas de texte' })).toBeVisible();
 	await expect(page.getByLabel('Vos documents')).toHaveValue('# politique\nPlafond repas : 40 euros.');
+});
+
+test('a scan survives a reload of its tab, and starting over forgets it', async ({ page }) => {
+	await page.goto('/coller');
+	// A scan needs a model; the demo brain stands in for one already scanned and kept by the tab.
+	await page.evaluate((brain) => sessionStorage.setItem('brainscan-colle', brain), JSON.stringify(brut));
+	await page.reload();
+	await expect(page.getByTestId('compteurs')).toBeVisible();
+	await page.getByRole('button', { name: 'Recommencer' }).click();
+	await expect(page.getByRole('heading', { name: 'Collez vos documents.' })).toBeVisible();
+	await page.reload();
+	await expect(page.getByRole('heading', { name: 'Collez vos documents.' })).toBeVisible();
 });
 
 test('the pitch opens the paste page on the real Air Canada case', async ({ page }) => {
