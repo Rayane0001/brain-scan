@@ -315,6 +315,8 @@ test('the pitch deck runs from the keyboard and replays the journey on the brain
 	await page.keyboard.press('End');
 	await expect(page.getByText('12 / 12')).toBeVisible();
 	await expect(fait).toContainText('accordé');
+	// The room opens the product on their phones: the code carries the deck's own address.
+	await expect(page.getByRole('img', { name: /^QR code de localhost:\d+$/ })).toBeVisible();
 	await page.getByRole('link', { name: 'Lancer la démo' }).click();
 	await expect(page).toHaveURL('/scan?corpus=vca&demo');
 	expect(errors).toEqual([]);
