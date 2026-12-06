@@ -4,13 +4,12 @@ import {
 	verifierApresResolution
 } from '@brainscan/moteur/rappel/index.ts';
 import type {
-	ActionRappel, Correction, Incident, InstantaneReponses, PropositionCorrection, RecuTrace, RegistreRappel, Resolution,
-	ResultatVerification
+	ActionRappel, Correction, Incident, PatchDocument, PropositionCorrection, RecuTrace, RegistreRappel, Resolution, ResultatVerification
 } from '@brainscan/moteur/rappel/index.ts';
 import type { Approbations, DonneesCerveau, Fait, Section } from '@brainscan/moteur/types.ts';
 import { redigerPersonne } from '#lib/assistant/rappel.ts';
 import { correctionValide, corrigerPassage } from '#lib/assistant/reparation.ts';
-import { effets, type Approbation, type Entree } from './historique.ts';
+import { appliquer as rejouer, effets, type Approbation, type Entree } from './historique.ts';
 
 /** What a decision says beyond its value: Rappel-only, kept on the incident's resolution. */
 export type OptionsDecision = Pick<Resolution, 'nature' | 'effetLe' | 'valeurPrecedente' | 'exceptions'>;
@@ -82,8 +81,6 @@ export function creerRappel(ctx: ContexteRappel) {
 	let redactions = $state.raw<ReadonlySet<string>>(new Set());
 	let raisons = $state.raw<Record<string, string>>({});
 	let verifications = $state.raw<Record<string, ResultatVerification[]>>({});
-	// Keyed by the resolution object: a registry read back from a save has no snapshot, and the check says so.
-	const avants = new WeakMap<Resolution, InstantaneReponses>();
 
 	// A reopened fact repairs nothing: only the latest incident of a fact still decided with its value counts.
 	const incidents = $derived.by(() => {
@@ -296,6 +293,25 @@ export function creerRappel(ctx: ContexteRappel) {
 			const page = correctionPage(faitId, sectionId);
 			if (page) approuver({ type: 'approuver', ...versionDe(page.correction) }, page.incident);
 		},
+		/** Approve a page fix with the passage a model proposed: the record keeps the text the human saw, once the passage check accepts it. */
+		approuverCorrectif(c: Correction, patch: PatchDocument, mode: PropositionCorrection['mode']) {
+			const i = incidents.get(registre.incidents[c.incident]?.fait);
+			if (!i || i.corrections[c.id] !== c || c.cible.type !== 'page' || !libre(i)) return;
+			if (mode !== 'secours') {
+				const { enonce, section } = pagePour(c, i);
+				const texte = section.texte.replace(patch.original, patch.propose);
+				if (!correctionValide(texte, enonce, i.resolution.valeur, section.texte)) {
+					ctx.dire('La proposition du modèle ne passe pas le contrôle du passage : rien n’est approuvé.');
+					return;
+				}
+				if (texte !== c.proposition?.texte) {
+					if (!agir({ type: 'revue', id: c.id }) || !agir({ type: 'proposer', id: c.id, proposition: { objet: section.titre, texte, mode } })) return;
+					raisons = { ...raisons, [c.id]: '' };
+				}
+			}
+			const courant = registre.incidents[i.id];
+			approuver({ type: 'approuver', ...versionDe(courant.corrections[c.id]) }, courant);
+		},
 		toutApprouver(faitId: string) {
 			const i = incidents.get(faitId);
 			if (i) approuver({ type: 'approuverTout', incident: i.id, version: i.version }, i);
@@ -354,11 +370,22 @@ export function creerRappel(ctx: ContexteRappel) {
 		verifier() {
 			if (!incidentChoisi) return;
 			const { id, resolution } = incidentChoisi;
-			const avant = avants.get(resolution);
-			if (!avant) {
-				ctx.dire('L’instantané avant la décision est indisponible.');
+			const journal = ctx.journal();
+			const rang = journal.findIndex((e) => e.id === resolution.decision);
+			if (rang < 0) {
+				ctx.dire('La décision de ce rappel n’est plus dans l’historique : vérification impossible.');
 				return;
 			}
+			// The answers before the decision are replayed from the journal, the one record of every change: a reload keeps them.
+			const depart = { faits: donnees.faits, noeuds: donnees.noeuds, liens: donnees.liens };
+			const avant = new Map(instantaneReponses(journal.slice(0, rang).reduce((g, e) => rejouer(g, e, ctx.recus()), depart).faits, donnees.sections));
+			// A fact a human decided or reopened since then answers differently on purpose: it is compared with itself.
+			const maintenant = instantaneReponses(ctx.faits(), donnees.sections);
+			for (const e of journal.slice(rang).flatMap(effets)) {
+				const reponse = 'fait' in e && maintenant.get(e.fait);
+				if (reponse) avant.set(e.fait, reponse);
+			}
+			ctx.dire(null);
 			verifications = { ...verifications, [id]: verifierApresResolution(donnees, ctx.faits(), resolution, avant) };
 		}
 	};
@@ -417,10 +444,7 @@ export function creerRappel(ctx: ContexteRappel) {
 					}
 				}
 				const impact = analyserImpact({ faits, sections: donnees.sections }, resolution, indexerRecus(ctx.recus()), dejaCorriges);
-				const avant = instantaneReponses(faits, donnees.sections);
-				if (!agir({ type: 'ouvrir', resolution, impact })) return false;
-				avants.set(resolution, avant);
-				return true;
+				return agir({ type: 'ouvrir', resolution, impact });
 			} catch (erreur) {
 				ctx.dire(messageErreur(erreur));
 				return false;

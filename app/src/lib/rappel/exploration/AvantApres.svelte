@@ -17,7 +17,7 @@
 				<li>
 					<span class="valeur" class:decidee={v.decidee}>{avecUnite(v.valeur)}</span>
 					<span class="barre" style:--teinte={v.decidee ? 'var(--accord)' : 'var(--conflit)'}><span style:width={part(v.recus, total)}></span></span>
-					<span class="trace">{nombre(v.recus)} reçus · {nombre(v.destinataires)} pers.</span>
+					<span class="trace">{nombre(v.recus)} {v.recus > 1 ? 'reçus' : 'reçu'} · {nombre(v.destinataires)} pers.</span>
 				</li>
 			{/each}
 		</ul>

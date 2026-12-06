@@ -25,16 +25,24 @@ const CIBLES: Record<TypeAction, readonly string[]> = {
 };
 const LIMITES = { resume: 400, explication: 1500, texte: 400, court: 300, hypotheses: 5, plan: 10, prevention: 5, preuves: 8 };
 // A hypothesis must read as one; certainty words turn it into an unverified conclusion.
-const PRUDENCE = /\b(?:pourrai(?:t|en)t?|peut-etre|possible(?:ment)?|semble(?:nt)?|probablement|eventuellement|il se peut)\b/;
+const PRUDENCE = /\b(?:pourrai(?:t|en)t?|aurai(?:en)?t|serai(?:en)?t|peut-etre|possible(?:ment)?|semble(?:nt)?|probablement|eventuellement|il se peut)\b/;
 const CERTITUDE = /\b(?:certainement|sans aucun doute|a coup sur|est la cause|en est la cause|prouve|demontre)\b/;
-// Accomplished actions: the model only drafts, humans approve, sending is simulated.
-const ACCOMPLI = /\b(?:a|ont|avons|ai|avez|est|sont|ete|etait|etaient)\s+(?:deja\s+|bien\s+)?(?:ete\s+)?(?:envoye|approuve|modifie|corrige|notifie|publie|supprime|mis a jour|applique|valide)e?s?\b|\b(?:c'est fait|c’est fait)\b/;
+// Accomplished actions: the model only drafts, humans approve, sending is simulated. A negated form (« n’a pas été envoyé ») claims nothing.
+const ACCOMPLI = /(?<!\bn(?:e\s+|['’])(?:[a-z]+\s+){0,3})\b(?:a|ont|avons|ai|avez|est|sont|ete|etait|etaient)\s+(?:deja\s+|bien\s+)?(?:ete\s+)?(?:envoye|approuve|modifie|corrige|notifie|publie|supprime|mise?s? a jour|applique|valide)e?s?\b|\b(?:c'est fait|c’est fait)\b/;
+// A count spelled out is the same number: « trois reçus » is checked as « 3 reçus ». A compound (« dix-sept », « deux cents ») stays words, and stays refused.
+const EN_LETTRES: Record<string, string> = { zero: '0', deux: '2', trois: '3', quatre: '4', cinq: '5', six: '6', sept: '7', huit: '8', neuf: '9', dix: '10' };
+const COMPOSANT = 'cents?|milles?|millions?|milliards?|vingts?|trente|quarante|cinquante|soixante|septante|huitante|octante|nonante|onze|douze|treize|quatorze|quinze|seize';
+const SEUL = new RegExp(String.raw`(?<![\p{L}\p{N}-])(?<!(?:${COMPOSANT})\s)(?:${Object.keys(EN_LETTRES).join('|')})(?![\p{L}\p{N}-]|\s(?:${COMPOSANT})\b)`, 'gu');
+const lettresEnChiffres = (texte: string) => normaliser(texte).replace(SEUL, (mot) => EN_LETTRES[mot]);
 
 type Verdict = { ok: true; rapport: RapportIncident } | { ok: false; raisons: string[] };
 
 const estObjet = (v: unknown): v is Record<string, unknown> => !!v && typeof v === 'object' && !Array.isArray(v);
 const clesExactes = (v: Record<string, unknown>, cles: string[]) =>
 	Object.keys(v).length === cles.length && cles.every((c) => Object.hasOwn(v, c));
+// The reason says by how much: it is shown to the reader and fed back to the model for its one repair pass.
+const trop = (nom: string, v: unknown, max: number) =>
+	typeof v === 'string' && v.length > max ? `${nom} trop long : ${v.length} caractères, ${max} au plus.` : `${nom} absent.`;
 const texte = (v: unknown, max: number, vide = false): v is string => typeof v === 'string' && v.length <= max && (vide || !!v.trim());
 const refs = (v: unknown): v is string[] =>
 	Array.isArray(v) && v.length <= LIMITES.preuves && v.every((r) => typeof r === 'string' && r.length <= 200);
@@ -45,7 +53,10 @@ function lireForme(brut: unknown): RapportIncident | string {
 		return 'Le rapport doit contenir exactement resume, explication, hypotheses, plan et prevention.';
 	}
 	const { resume, explication, hypotheses, plan, prevention } = brut;
-	if (!texte(resume, LIMITES.resume) || !texte(explication, LIMITES.explication)) return 'Résumé ou explication absent ou trop long.';
+	if (!texte(resume, LIMITES.resume)) return trop('Résumé', resume, LIMITES.resume);
+	if (!texte(explication, LIMITES.explication)) return trop('Explication', explication, LIMITES.explication);
+	const long = Array.isArray(hypotheses) && hypotheses.find((h) => estObjet(h) && typeof h.texte === 'string' && h.texte.length > LIMITES.texte);
+	if (long) return trop('Texte d’une hypothèse', long.texte, LIMITES.texte);
 	if (!Array.isArray(hypotheses) || hypotheses.length > LIMITES.hypotheses || !hypotheses.every((h) =>
 		estObjet(h) && clesExactes(h, ['texte', 'preuves', 'manquant', 'verification']) && texte(h.texte, LIMITES.texte) &&
 		refs(h.preuves) && texte(h.manquant, LIMITES.court) && texte(h.verification, LIMITES.court))) return 'Hypothèses mal formées.';
@@ -84,11 +95,13 @@ export function validerRapport(brut: unknown, ctx: ContexteRapport): Verdict {
 		...rapport.plan.map((a) => a.raison), ...rapport.prevention.map((p) => p.texte)
 	];
 	const autorises = new Set(ctx.nombresAutorises);
-	if (nombresDe(...textes).some((n) => !autorises.has(n))) raisons.add('Un nombre absent des données de l’incident apparaît.');
+	const inconnus = nombresDe(...textes.map(lettresEnChiffres)).filter((n) => !autorises.has(n));
+	if (inconnus.length) raisons.add(`Un nombre absent des données de l’incident apparaît : ${inconnus.slice(0, 5).join(', ')}.`);
 	const signaux = signauxTexte(textes.join('\n'));
 	if (signaux.adresse) raisons.add('Une adresse web ou e-mail figure dans le rapport.');
 	if (signaux.instruction) raisons.add('Le rapport contient des instructions.');
-	if (textes.some((t) => ACCOMPLI.test(normaliser(t)))) raisons.add('Le rapport affirme qu’une action a été exécutée.');
+	const accompli = textes.map((t) => normaliser(t).match(ACCOMPLI)?.[0]).find(Boolean);
+	if (accompli) raisons.add(`Le rapport affirme qu’une action a été exécutée : « ${accompli} ».`);
 	return raisons.size ? { ok: false, raisons: [...raisons] } : { ok: true, rapport };
 }
 

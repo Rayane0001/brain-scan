@@ -6,7 +6,7 @@ import type { InstantaneReponses, Resolution, ResultatVerification } from './typ
 
 function decrire(reponse: Reponse): string {
 	return 'refus' in reponse ? 'Refus pour conflit' :
-		`${[reponse.valeur, reponse.unite].filter(Boolean).join(' ')} · ${reponse.source.id} · ${reponse.source.commit}`;
+		`${[reponse.valeur, reponse.unite].filter(Boolean).join(' ')} · ${reponse.source.page} · ${reponse.source.titre} · version ${reponse.source.commit}`;
 }
 
 export function instantaneReponses(faits: Fait[], sections: Section[]): InstantaneReponses {

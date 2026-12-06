@@ -78,13 +78,13 @@
 		{#snippet ligne(c)}
 			{@const section = c.cible.type === 'page' ? session.donnees.sections.find((s) => c.cible.type === 'page' && s.id === c.cible.section) : null}
 			<div class="correction">
-				{#if section}<a href={section.url}>{section.titre}</a>{:else}<strong>{cibleCorrection(c)}</strong>{/if}
+				{#if section}<a href={section.url} target="_blank" rel="noreferrer">{section.page} · {section.titre}</a>{:else}<strong>{cibleCorrection(c)}</strong>{/if}
 				<CorrectionRappel {session} correction={c} faitId={incident.fait} lectureSeule={!ouvert || !!aConfirmer} />
 				{#if section}
 					<details>
 						<summary>Voir le diff du document</summary>
-						<CorrectifDocument {incident} donnees={session.donnees} section={section.id} {corpus} {vue}
-							onapprouver={ouvert && !aConfirmer && c.etat === 'proposee' ? () => session.approuver(c) : undefined} />
+						<CorrectifDocument {incident} donnees={session.donnees} section={section.id} {corpus} {vue} approuvee={c.etat === 'approuvee'}
+							onapprouver={ouvert && !aConfirmer && c.etat === 'proposee' ? (patch, mode) => session.approuverCorrectif(c, patch, mode) : undefined} />
 					</details>
 				{/if}
 			</div>
@@ -96,7 +96,7 @@
 		{corpus} {vue} onpreuve={(ref) => { preuve = ref; preuveOuverte = true; }} />
 </section>
 <Tiroir bind:ouvert={preuveOuverte} titre="Preuve du rapport">
-	{#if source}<a href={source.url}>{source.page} · {source.titre}</a>
+	{#if source}<a href={source.url} target="_blank" rel="noreferrer">{source.page} · {source.titre}</a>
 	{:else if recu}<p>{recu.preuve}</p>
 	{:else}<p>{preuve}</p><a href={lien('/scan/rappel/impact', page.url, { incident: incident.id })}>Voir l’impact</a>{/if}
 </Tiroir>

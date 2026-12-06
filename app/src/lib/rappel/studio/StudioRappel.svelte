@@ -1,6 +1,6 @@
 <script lang="ts">
 	import { BIBLIOTHEQUE, importerScenario, type ModeleScenario, type ScenarioEchange } from '@brainscan/moteur/rappel/index.ts';
-	import { tick } from 'svelte';
+	import { tick, untrack } from 'svelte';
 	import Chronologie from '#lib/lab/Chronologie.svelte';
 	import FormScenario from '#lib/lab/FormScenario.svelte';
 	import Lancement from '#lib/lab/Lancement.svelte';
@@ -182,7 +182,7 @@
 	]);
 
 	// Sync: deferred $effect could overwrite taille after the user already changed Lancement.
-	if (!lab.synthese && lab.scenario?.resolution.par === 'lab') choisirModele(initial);
+	untrack(() => { if (!lab.synthese && lab.scenario?.resolution.par === 'lab') choisirModele(initial); });
 </script>
 
 <article class="ui exploration studio" aria-labelledby="studio-titre">

@@ -1,9 +1,11 @@
 <script lang="ts">
 	import { page } from '$app/state';
 	import { contexteRapport, rapportDeterministe } from '@brainscan/moteur/rappel/index.ts';
-	import type { Classement, Incident, RecuClasse } from '@brainscan/moteur/rappel/index.ts';
+	import type { Incident, RecuClasse } from '@brainscan/moteur/rappel/index.ts';
 	import { jour } from '#lib/assistant/reparation.ts';
 	import { lien } from '#lib/rappel/centre/bandeau.svelte.ts';
+	import { pluriel } from '#lib/rappel/centre/libelles.ts';
+	import { CLASSEMENTS, LIBELLES } from '#lib/rappel/exploration/source.ts';
 	import type { Session } from './session.svelte.ts';
 	import { visible } from './visible.ts';
 	import CorrectionRappel from '../rappel/CorrectionRappel.svelte';
@@ -27,10 +29,8 @@
 		session.verifier();
 		if (detailsVerification) detailsVerification.open = true;
 	};
-	const classes: Record<Classement, string> = {
-		errone: 'Erroné', perime: 'Correct à l’époque', exception: 'Exception', incertain: 'À vérifier',
-		juste: 'Juste', deja_corrige: 'Déjà corrigé', invalide: 'Invalide'
-	};
+	// A receipt's date as the rest of the panel writes it; one that is missing or malformed is said, not guessed.
+	const quand = (date: unknown) => typeof date === 'string' && /^\d{4}-\d{2}-\d{2}/.test(date) ? jour(date.slice(0, 10)) : 'date inconnue';
 	const corrections = $derived(Object.values(incident.corrections));
 	const recusEnRevue = $derived.by(() => {
 		const groupes = new Map<string, RecuClasse[]>();
@@ -80,49 +80,16 @@
 			<button onclick={() => { if (detailsCorrections) detailsCorrections.open = true; detailsCorrections?.querySelector('summary')?.focus(); }}>Examiner les corrections</button>
 		{:else if peutClore}
 			<button onclick={() => session.clore(incident.id)}>Clore le rappel</button>
+		{:else if incident.statut === 'clos'}
+			<strong class="clos" role="status">Rappel clos</strong>
 		{:else}
 			<button onclick={verifier}>Vérifier l’assistant</button>
 		{/if}
 	</div>
-	<details>
-		<summary>Impact</summary>
-		<dl class="classes" aria-label="Classement des reçus">
-			{#each Object.entries(classes) as [cle, libelle] (cle)}
-				<div><dt>{libelle}</dt><dd>{incident.impact.compteurs[cle as Classement]}</dd></div>
-			{/each}
-			{#if incident.impact.compteurs.doublons}
-				<div><dt>Doublons</dt><dd>{incident.impact.compteurs.doublons}</dd></div>
-			{/if}
-		</dl>
-		{#if incident.impact.recus.length}
-			<ul class="cibles" aria-label="Historique des reçus">
-				{#each incident.impact.recus as { recu, classement, preuve } (recu.id)}
-					<li><strong>{classes[classement]}</strong> · {recu.destinataire} · {recu.date} · {recu.via}<div>{preuve}</div></li>
-				{/each}
-			</ul>
-		{/if}
-		{#if recusApresDecision.length}
-			<h4>Reçus de la session après la décision</h4>
-			<ul class="cibles">
-				{#each recusApresDecision as recu (recu.id)}
-					<li>{recu.valeur_donnee} {fait?.unite} · {recu.id} · {recu.commit}</li>
-				{/each}
-			</ul>
-		{/if}
-	</details>
-	<details>
-		<summary>Analyse intelligente</summary>
-		<p class="trace">Modèle déterministe</p>
-		<p>{rapport.resume}</p>
-		<p>{rapport.explication}</p>
-		{#each rapport.hypotheses as hypothese (hypothese.texte)}
-			<p>{hypothese.texte} {hypothese.verification}</p>
-		{/each}
-	</details>
-	<details bind:this={detailsCorrections}>
+	<details bind:this={detailsCorrections} open>
 		<summary>Corrections</summary>
 		{#if pages.length}
-			<h4>Pages qui disent encore autre chose</h4>
+			<h4>{pages.every((c) => c.etat === 'approuvee') ? 'Pages corrigées' : 'Pages qui disent encore autre chose'}</h4>
 			<ul class="cibles">
 				{#each pages as correction (correction.id)}
 					{#if correction.cible.type === 'page'}
@@ -151,12 +118,12 @@
 						{@const cible = correction.cible}
 						{@const premier = recusParId.get(cible.recus[0])}
 						<li data-testid="correction-destinataire">
-							<strong>{cible.destinataire}</strong> · {cible.recus.length} reçu(s)
-							{#if premier}<p class="trace">A reçu <del>{premier.valeur_donnee} {session.faitChoisi?.unite}</del> · {typeof premier.date === 'string' && premier.date ? jour(premier.date.slice(0, 10)) : 'date inconnue'} · {premier.via}</p>{/if}
+							<strong>{cible.destinataire}</strong> · {pluriel(cible.recus.length, 'reçu')}
+							{#if premier}<p class="trace">A reçu <del>{premier.valeur_donnee} {fait?.unite}</del> · {quand(premier.date)} · {premier.via}</p>{/if}
 							{#if recusEnRevue.has(cible.destinataire)}
 								<ul aria-label="Reçus en revue">
 									{#each recusEnRevue.get(cible.destinataire) ?? [] as { recu, classement, preuve } (recu.id)}
-										<li><strong>{classes[classement]}</strong> · {recu.id} · {preuve}</li>
+										<li><strong>{LIBELLES[classement].court}</strong> · {recu.id} · {preuve}</li>
 									{/each}
 								</ul>
 							{/if}
@@ -168,6 +135,41 @@
 		{/if}
 
 		{#if !corrections.length}<p>Aucune correction à préparer.</p>{/if}
+	</details>
+	<details>
+		<summary>Impact</summary>
+		<dl class="classes" aria-label="Classement des reçus">
+			{#each CLASSEMENTS as classement (classement)}
+				<div><dt>{LIBELLES[classement].court}</dt><dd>{incident.impact.compteurs[classement]}</dd></div>
+			{/each}
+			{#if incident.impact.compteurs.doublons}
+				<div><dt>Doublons</dt><dd>{incident.impact.compteurs.doublons}</dd></div>
+			{/if}
+		</dl>
+		{#if incident.impact.recus.length}
+			<ul class="cibles" aria-label="Historique des reçus">
+				{#each incident.impact.recus as { recu, classement, preuve } (recu.id)}
+					<li><strong>{LIBELLES[classement].court}</strong> · {recu.destinataire} · {quand(recu.date)} · {recu.via}<div>{preuve}</div></li>
+				{/each}
+			</ul>
+		{/if}
+		{#if recusApresDecision.length}
+			<h4>Reçus de la session après la décision</h4>
+			<ul class="cibles">
+				{#each recusApresDecision as recu (recu.id)}
+					<li>{recu.valeur_donnee} {fait?.unite} · {recu.id} · {recu.commit}</li>
+				{/each}
+			</ul>
+		{/if}
+	</details>
+	<details>
+		<summary>Analyse intelligente</summary>
+		<p class="trace">Modèle déterministe</p>
+		<p>{rapport.resume}</p>
+		<p>{rapport.explication}</p>
+		{#each rapport.hypotheses as hypothese}
+			<p>{hypothese.texte} {hypothese.verification}</p>
+		{/each}
 	</details>
 	<details bind:this={detailsVerification}>
 		<summary>Vérification et rapport{session.resultatsVerification.length ? ` · ${session.resultatsVerification.filter((r) => r.ok).length} / ${session.resultatsVerification.length} réussies` : ''}</summary>
@@ -187,8 +189,6 @@
 
 		{#if incident.statut === 'ouvert' && !peutClore}
 			<button class="discret" disabled={enAttente} onclick={() => session.clore(incident.id)}>Clore le rappel</button>
-		{:else if incident.statut === 'clos'}
-			<p>Rappel clos</p>
 		{/if}
 	</details>
 </div>
@@ -206,7 +206,7 @@
 	.verification li[data-ok='false'] { border-left: .2rem solid var(--conflit); }
 	.incident, .valeurs { margin: .35rem 0; }
 	.valeurs del { color: var(--discret); }
-	.valeurs strong { color: var(--accord); }
+	.valeurs strong, .clos { color: var(--accord); }
 	.reparer { background: var(--fond); padding: .9rem; }
 	details { border-top: 1px solid var(--surface-2); padding-top: .5rem; }
 	details { margin: .75rem 0; }

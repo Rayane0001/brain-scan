@@ -44,7 +44,6 @@ test('demo path runs with zero console or uncaught errors', async ({ page }) => 
 	// Repair: pages and people that still carry the old value.
 	await page.getByText('Analyse intelligente', { exact: true }).click();
 	await expect(page.getByText('Modèle déterministe', { exact: true })).toBeVisible();
-	await page.getByText('Corrections', { exact: true }).click();
 	await expect(page.getByText('Texte de secours', { exact: true })).toHaveCount(5);
 	expect(brouillons).toEqual(['personne']);
 	await expect(page.getByTestId('bilan-rappel')).toContainText('3 destinataires uniques');
@@ -173,7 +172,7 @@ test('a session receipt becomes an affected recipient when a decision changes', 
 	await page.getByRole('button', { name: 'Valider le choix' }).click();
 	const correction = page.getByTestId('correction-destinataire').filter({ hasText: 'visiteur' });
 	await expect(correction).toHaveCount(1);
-	await expect(correction).toContainText('1 reçu(s)');
+	await expect(correction).toContainText('1 reçu');
 	await expect(correction).toContainText('2 jours');
 	await expect(correction).toContainText('À approuver');
 	const ancienne = page.waitForResponse((response) =>
@@ -203,7 +202,6 @@ test('les reçus incertains cessent de bloquer après une décision de revue', a
 	await page.getByRole('button', { name: 'Tout approuver' }).click();
 	await page.getByText('Vérification et rapport', { exact: true }).click();
 	await expect(page.getByRole('button', { name: 'Clore le rappel' })).toBeDisabled();
-	await page.getByText('Corrections', { exact: true }).click();
 
 	for (const destinataire of await destinataires.all()) {
 		await expect(destinataire).toContainText('Revue manuelle');
@@ -213,8 +211,8 @@ test('les reçus incertains cessent de bloquer après une décision de revue', a
 	}
 
 	await expect(compteurs).toContainText('0 à réparer');
-	await expect(destinataires.first()).toContainText('À vérifier');
-	await expect(destinataires.last()).toContainText('À vérifier');
+	await expect(destinataires.first()).toContainText('Incertain');
+	await expect(destinataires.last()).toContainText('Incertain');
 	await page.getByRole('button', { name: 'Clore le rappel' }).click();
 	await expect(page.getByText('Rappel clos')).toBeVisible();
 	const fiche = page.getByRole('region', { name: 'Nombre de jours de télétravail par semaine' });
@@ -234,7 +232,6 @@ test('une correction éligible peut être rédigée à nouveau après revue', as
 	await page.getByRole('button', { name: 'Choisir 3 jours' }).click();
 	await page.getByRole('button', { name: 'Valider le choix' }).click();
 	await expect(page.getByText('Texte de secours', { exact: true })).toHaveCount(2);
-	await page.getByText('Corrections', { exact: true }).click();
 	const cible = page.getByTestId('correction-destinataire').first();
 	await cible.getByRole('button', { name: 'Revue manuelle' }).click();
 	await cible.getByRole('button', { name: 'Rédiger à nouveau' }).click();

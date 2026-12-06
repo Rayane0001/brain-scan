@@ -50,11 +50,13 @@
 		if (data.mesure.runs.total.length) {
 			series = [{ ...data.mesure, quand: new Date().toLocaleTimeString('fr-FR') }, ...series];
 		}
+		const n = data.mesure.runs.total.length;
+		const s = n > 1 ? 's' : '';
 		statut = data.mesure.arrete
-			? data.mesure.runs.total.length
-				? `Arrêt demandé. ${data.mesure.runs.total.length} exécution(s) complète(s) conservée(s).`
+			? n
+				? `Arrêt demandé. ${n} exécution${s} complète${s} conservée${s}.`
 				: 'Arrêté avant la première exécution complète.'
-			: `${data.mesure.runs.total.length} exécution(s) terminée(s).`;
+			: `${n} exécution${s} terminée${s}.`;
 		fermerWorker();
 	}
 

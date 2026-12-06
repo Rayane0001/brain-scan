@@ -38,16 +38,16 @@ it('always scopes with corpus (default nordia) and vue, and fails loudly with th
 	expect(() => demanderAnalyse(incident, Array.from({ length: RECUS_ENVOYES_MAX + 1 }, (_, i) => recu('F-a', i)), { f })).toThrow();
 });
 
-it('can attach structural exceptions and correction ids without free-text motifs or propositions', async () => {
+it('can attach structural exceptions without free-text motifs, and nothing the endpoint refuses', async () => {
 	const f = vi.fn<typeof fetch>(async () => Response.json({ mode: 'secours' }));
 	await demanderAnalyse(incident, [recu('F-a')], {
 		avecExceptions: true,
-		corrections: [{ id: 'c1', etat: 'proposee' }],
 		f
 	});
 	const corps = JSON.parse(f.mock.calls[0][1]!.body as string);
 	expect(f.mock.calls[0][0]).toBe('/api/v1/rappel/analyse?corpus=nordia');
 	expect(corps.exceptions).toEqual([{ destinataire: 'Ana', valeur: '30' }]);
 	expect(corps.exceptions[0]).not.toHaveProperty('motif');
-	expect(corps.corrections).toEqual([{ id: 'c1', etat: 'proposee' }]);
+	// The endpoint rejects any field outside its allow-list.
+	expect(Object.keys(corps).sort()).toEqual(['effetLe', 'exceptions', 'fait', 'nature', 'recus', 'valeur', 'valeurPrecedente', 'version']);
 });

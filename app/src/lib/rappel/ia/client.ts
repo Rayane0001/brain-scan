@@ -43,13 +43,8 @@ async function poster<T>(chemin: string, corps: object, portee: PorteeApi, f: ty
 }
 
 export type OptionsAnalyse = PorteeApi & {
-	/**
-	 * When true, send resolution exceptions (destinataire + valeur only).
-	 * Off by default until the analyse endpoint accepts that field on feat/rappel.
-	 */
+	/** When true, send resolution exceptions (destinataire + valeur only). */
 	avecExceptions?: boolean;
-	/** Correction ids / états only — never proposition text (the model must not see it). */
-	corrections?: ReadonlyArray<{ id: string; etat: string }>;
 	sortieInjectee?: unknown;
 	f?: typeof fetch;
 };
@@ -60,12 +55,11 @@ export function demanderAnalyse(
 ): Promise<ReponseAnalyse> {
 	const duFait = recus.filter((r) => r.fait === incident.fait);
 	if (duFait.length > RECUS_ENVOYES_MAX) throw new Error(`Plus de ${RECUS_ENVOYES_MAX} reçus : l’analyse IA porte sur un historique plus court.`);
-	const { corpus, vue, avecExceptions, corrections, f, ...reste } = options;
+	const { corpus, vue, avecExceptions, f, ...reste } = options;
 	return poster('/api/v1/rappel/analyse', {
 		...decision(incident),
 		...(avecExceptions ? { exceptions: exceptionsSansTexte(incident) } : {}),
 		recus: duFait,
-		...(corrections ? { corrections } : {}),
 		...('sortieInjectee' in reste ? { sortieInjectee: reste.sortieInjectee } : {})
 	}, { corpus, vue }, f ?? fetch);
 }

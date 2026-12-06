@@ -3,6 +3,12 @@ import type { Classement, EtatCorrection, Incident, NatureResolution } from '../
 import { progression } from '../workflow.ts';
 import { nombresDe } from './controles.ts';
 
+/** A receipt class as a reader names it: the labels of the evidence shown in the report. */
+const CLASSES: Record<Classement, string> = {
+	errone: 'erroné', perime: 'périmé', exception: 'sous exception', incertain: 'incertain',
+	juste: 'juste', deja_corrige: 'déjà corrigé', invalide: 'invalide'
+};
+
 export type NaturePreuve = 'fait' | 'section' | 'groupe' | 'assistant' | 'recu' | 'dependance';
 /** `ref` is 'fait:<id>' | 'section:<id>' | 'groupe:<classement>' | 'assistant:<via>' | 'recu:<id>' | 'dependance:<noeud>'. */
 export type Preuve = { ref: string; libelle: string; nature: NaturePreuve };
@@ -81,9 +87,9 @@ export function contexteRapport(
 	const refs: Preuve[] = [
 		{ ref: `fait:${fait.id}`, libelle: fait.sujet, nature: 'fait' },
 		...[...new Map(sources.map((s) => [s.ref, s])).values()].map((s) => ({ ref: s.ref, libelle: `${s.page} · ${s.titre}`, nature: 'section' as const })),
-		...groupes.map((g) => ({ ref: g.ref, libelle: `Reçus classés ${g.classement}`, nature: 'groupe' as const })),
+		...groupes.map((g) => ({ ref: g.ref, libelle: `Reçus classés « ${CLASSES[g.classement]} »`, nature: 'groupe' as const })),
 		...assistants.map((a) => ({ ref: a.ref, libelle: `Assistant ${a.via}`, nature: 'assistant' as const })),
-		...nommes.map((r) => ({ ref: r.ref, libelle: `Reçu ${r.classement} · ${r.date ?? 'date inconnue'} · ${r.via}`, nature: 'recu' as const })),
+		...nommes.map((r) => ({ ref: r.ref, libelle: `Reçu ${CLASSES[r.classement]} · ${r.date ?? 'date inconnue'} · ${r.via}`, nature: 'recu' as const })),
 		...dependances.map((d) => ({ ref: d.ref, libelle: d.libelle, nature: 'dependance' as const }))
 	];
 	const contexte: Omit<ContexteRapport, 'nombresAutorises'> = {
@@ -96,7 +102,7 @@ export function contexteRapport(
 		totaux: { recus: impact.recus.length, destinataires: impact.destinataires.length, pagesACorriger: impact.pages.length },
 		groupes, assistants, recus: nommes, dependances, remediation, refs
 	};
-	return { ...contexte, nombresAutorises: nombresDe(JSON.stringify(contexte), String(sources.length)) };
+	return { ...contexte, nombresAutorises: nombresDe(JSON.stringify(contexte), ...[sources, sources.filter((s) => s.decidee), sources.filter((s) => !s.decidee)].map((s) => String(s.length))) };
 }
 
 export const preuvesIncident = (incident: Incident, donnees: Corpus): Preuve[] => contexteRapport(incident, donnees).refs;

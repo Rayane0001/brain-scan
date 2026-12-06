@@ -16,7 +16,8 @@
 		a_rediger: 'À rédiger', proposee: 'À approuver', approuvee: 'Approuvée', envoyee_simulee: 'Envoyée (simulation)',
 		rejetee: 'Rejetée', revue_manuelle: 'En revue manuelle', obsolete: 'Obsolète'
 	} as const;
-	const unite = $derived(source.donnees.faits.find((f) => f.id === incident.fait)?.unite ?? '');
+	const fait = $derived(source.donnees.faits.find((f) => f.id === incident.fait));
+	const unite = $derived(fait?.unite ?? '');
 	const fiche = $derived.by(() => {
 		if (!ligne) return null;
 		const { recu, classement, preuve } = ligne;
@@ -39,8 +40,8 @@
 				['Assistant', texte(recu.via)],
 				['Destinataire (pseudonyme)', texte(recu.destinataire)],
 				['Origine', ORIGINES[recu.origine] ?? null],
-				['Incident', `${incident.id} · décision v${incident.version}`],
-				['Correction', correction ? `${ETATS[correction.etat]} (${correction.id})` : null]
+				['Incident', `${fait?.sujet ?? incident.fait} · décision v${incident.version}`],
+				['Correction', correction ? ETATS[correction.etat] : null]
 			] as [string, string | null][]
 		};
 	});

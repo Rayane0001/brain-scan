@@ -29,7 +29,7 @@ export function parcours(session: Session) {
 		},
 		{
 			temps: 'Choisir',
-			texte: `Un humain choisit la valeur en vigueur : ${choisie}. Rappel montre les documents et les reçus affectés, avec une analyse par modèle déterministe.`,
+			texte: `Un humain choisit la valeur en vigueur : ${choisie}. Tout ce qui porte encore l'ancienne apparaît.`,
 			action: () => session.trancher(cible.id, valeur, 'visiteur', '', undefined, true)
 		},
 		{

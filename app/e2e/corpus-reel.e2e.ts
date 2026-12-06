@@ -88,6 +88,7 @@ test('an unknown brain is a 404, not the demo brain', async ({ page }) => {
 
 test('pasting documents: the page opens, and without a model it says so instead of pretending', async ({ page, request }) => {
 	await page.goto('/coller');
+	await page.waitForLoadState('networkidle');
 	await expect(page.getByRole('heading', { name: 'Collez vos documents.' })).toBeVisible();
 	await expect(page.getByLabel('Vos documents')).toHaveValue(/# Guide du télétravail/);
 	await expect(page.getByRole('alert')).toContainText("L'IA n'est pas branchée");

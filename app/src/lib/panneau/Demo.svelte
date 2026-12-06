@@ -35,10 +35,11 @@
 		if (e.key === 'Escape') onquitter();
 	}
 
-	// The approval step shows its proof, the corrected page, where the panel would go back to its top.
+	// The approval step shows its proof, the corrected pages, where the panel would go back to its top.
+	// Centred on their heading: on a phone the panel is too short to show the whole repair block.
 	$effect(() => {
 		if (i !== etapes.length - 2) return;
-		const id = setTimeout(() => document.querySelector('.reparer')?.scrollIntoView({ block: 'start', behavior: comportement() }), 300);
+		const id = setTimeout(() => document.querySelector('.reparer h4')?.scrollIntoView({ block: 'center', behavior: comportement() }), 300);
 		return () => clearTimeout(id);
 	});
 

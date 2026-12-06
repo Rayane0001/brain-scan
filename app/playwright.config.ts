@@ -18,7 +18,8 @@ export default defineConfig({
 	forbidOnly: !!process.env.CI,
 	reporter: process.env.CI ? 'github' : 'list',
 	// Tests hit the built Worker in local wrangler, the same code that ships to Cloudflare.
-	webServer: { command: `npm run build && npm run preview -- --var RAPPEL_LABO:${labo}`, port, reuseExistingServer: false },
+	// The empty AI variables override a developer's own app/.dev.vars: the suite stays offline and never spends a real key.
+	webServer: { command: `npm run build && npm run preview -- --port ${port} --var RAPPEL_LABO:${labo} --var NVIDIA_API_KEY: --var RAPPEL_IA_BASE_URL:`, port, reuseExistingServer: false },
 	// CI uses the runner's preinstalled Chrome instead of downloading Chromium.
 	use: {
 		baseURL: `http://localhost:${port}`,

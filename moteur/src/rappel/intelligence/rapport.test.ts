@@ -92,6 +92,31 @@ describe('validerRapport rejects', () => {
 		['an approval claim', avec({ explication: 'La page a été modifiée et la correction est approuvée.' }), /exécutée/]
 	])('%s', (_, brut, motif) => rejete(brut, motif));
 
+	it('reads a spelled-out count as its number: allowed when the number is, refused when it is not or when it is a compound', () => {
+		expect(ctx.nombresAutorises).toEqual(expect.arrayContaining(['3', '4']));
+		expect(validerRapport(avec({ resume: 'Trois réponses sur quatre sont fausses.' }), ctx).ok).toBe(true);
+		expect(ctx.nombresAutorises).not.toContain('7');
+		rejete(avec({ resume: 'Sept réponses fausses.' }), /nombre/);
+		rejete(avec({ resume: 'Trois cents réponses fausses.' }), /nombre/);
+		rejete(avec({ resume: 'Quatre-vingts réponses fausses.' }), /nombre/);
+		rejete(avec({ resume: 'Cent trois réponses fausses.' }), /nombre/);
+	});
+
+	it('a negated action claims nothing; the same action stated as done stays refused', () => {
+		for (const resume of ['Aucune correction n’a encore été envoyée ni approuvée.', 'La copie n’aurait pas été mise à jour.']) {
+			expect(validerRapport(avec({ resume }), ctx)).toMatchObject({ ok: true });
+		}
+		rejete(avec({ resume: 'La copie n’est pas à jour. La page a été corrigée.' }), /exécutée : « a ete corrigee »/);
+		rejete(avec({ resume: 'Les copies ont été mises à jour.' }), /exécutée/);
+	});
+	it('accepts a hypothesis in the conditional and says how long an over-long text is', () => {
+		const texte = 'Hypothèse : le wiki serait resté sur l’ancienne valeur.';
+		expect(validerRapport(avec({ hypotheses: [{ ...base.hypotheses[0], texte }] }), ctx).ok).toBe(true);
+		rejete(avec({ resume: 'a'.repeat(401) }), /Résumé trop long : 401 caractères, 400 au plus/);
+		rejete(avec({ hypotheses: [{ ...base.hypotheses[0], texte: `Hypothèse : cela pourrait ${'a'.repeat(400)}` }] }), /hypothèse trop long/);
+		rejete(avec({ resume: 'Environ 280 personnes concernées.' }), /apparaît : 280\./);
+	});
+
 	it('the injected number inside a page never becomes an allowed number', () => {
 		expect(ctx.nombresAutorises).not.toContain('999');
 		rejete(avec({ resume: 'Conserver 999 jours.' }), /nombre/);

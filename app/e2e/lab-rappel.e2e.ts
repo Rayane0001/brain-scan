@@ -11,6 +11,8 @@ test('le lab Rappel génère, analyse, passe ses régressions et rejette une sor
 	page.on('pageerror', (e) => errors.push(e.message));
 
 	const lab = await page.goto('/lab/rappel');
+	// The server already renders the default size: wait for the page to be live before acting on it.
+	await page.waitForLoadState('networkidle');
 	await expect(page).toHaveURL(/\/scan\/rappel\/avance\/scenarios/);
 	expect(lab?.headers()['content-security-policy']).toContain("connect-src 'self'");
 	expect(lab?.headers()['x-content-type-options']).toBe('nosniff');

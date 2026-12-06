@@ -84,11 +84,23 @@ describe('saving and restoring', () => {
 		expect(apres.envois).toEqual(avant.envois);
 		expect(apres.recus.at(-1)).toMatchObject({ origine: 'session' });
 
-		// The answers before the decision are not part of a save: the check says so instead of comparing with nothing.
+		// The answers before the decision are replayed from the saved journal: the check still runs, and the recall can be closed.
 		apres.selectionner(FAIT);
 		apres.verifier();
-		expect(apres.message).toMatch(/instantané avant la décision/);
-		expect(apres.resultatsVerification).toEqual([]);
+		expect(apres.message).toBeNull();
+		expect(apres.resultatsVerification).toHaveLength(donnees.faits.length + 1);
+		expect(apres.resultatsVerification.every((r) => r.ok)).toBe(true);
+	});
+
+	it('does not report a later human decision on another fact as a gap', async () => {
+		const session = creerSession(donnees);
+		await session.trancher(FAIT, '28');
+		await session.trancher('F-teletravail', '3');
+		session.selectionner(FAIT);
+		session.verifier();
+		expect(session.resultatsVerification.filter((r) => !r.ok)).toEqual([]);
+		// A fact nobody touched is still compared with its answer before the decision.
+		expect(session.resultatsVerification.find((r) => r.nom === 'F-plafond-hotel')).toMatchObject({ ok: true, attendu: 'Refus pour conflit' });
 	});
 
 	it('restores the state kept before the tour, Rappel included, and drops a draft still on its way', async () => {
@@ -146,6 +158,33 @@ describe('the history and the AI', () => {
 		expect(etats(second)).toEqual(['approuvee', 'approuvee', 'approuvee', 'approuvee', 'approuvee']);
 		expect(session.faits.find((f) => f.id === FAIT)?.verite).toBe('28');
 		expect(session.noeuds.some((n) => n.id === id)).toBe(true);
+	});
+
+	it('approving a model patch records the text the human saw, and refuses one the passage check rejects', async () => {
+		const session = creerSession(donnees);
+		await session.trancher(FAIT, '28');
+		const page = () => Object.values(incidentsDe(session)[0].corrections).find((c) => c.cible.type === 'page')!;
+		const cible = page().cible as { type: 'page'; section: string };
+		const section = donnees.sections.find((s) => s.id === cible.section)!;
+		const citation = donnees.faits.find((f) => f.id === FAIT)!.enonces.find((e) => e.section === section.id)!.citation;
+		const patch = (propose: string) => ({ section: section.id, commit: section.commit, original: citation, propose });
+		const secours = page().proposition!.texte;
+
+		session.approuverCorrectif(page(), patch(`20 € ou 28 € ${citation.replace(/^\S+ \S+ ?/, '')}`), 'ia');
+		expect(session.message).toMatch(/contrôle du passage/);
+		expect(page()).toMatchObject({ etat: 'proposee', proposition: { texte: secours, mode: 'secours' } });
+
+		session.approuverCorrectif(page(), patch('au plus 28 € le repas'), 'ia');
+		expect(session.message).toBeNull();
+		expect(page()).toMatchObject({ etat: 'approuvee', proposition: { texte: section.texte.replace(citation, 'au plus 28 € le repas'), mode: 'ia' } });
+		expect(session.journal.at(-1)).toMatchObject({ type: 'approbation' });
+
+		// A fallback patch is the draft already in the session: it is approved as it stands.
+		const autre = creerSession(donnees);
+		await autre.trancher(FAIT, '28');
+		const brouillon = Object.values(incidentsDe(autre)[0].corrections).find((c) => c.cible.type === 'page')!;
+		autre.approuverCorrectif(brouillon, patch(citation.replace('20', '28')), 'secours');
+		expect(incidentsDe(autre)[0].corrections[brouillon.id]).toMatchObject({ etat: 'approuvee', proposition: { mode: 'secours' } });
 	});
 
 	it('lets the AI choose alone where allowed, but no repair is approved or sent until a human confirms', async () => {

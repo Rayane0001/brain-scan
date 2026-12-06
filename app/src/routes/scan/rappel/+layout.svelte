@@ -24,7 +24,7 @@
 	const actuel: Bandeau = $derived(bandeau.actuel ?? {
 		genre: avance ? 'simulation' : 'session',
 		source: avance ? 'Scénario synthétique' : data.corpus.nom,
-		incident: avance ? null : incident?.id ?? null,
+		incident: avance || !incident ? null : session.faits.find((f) => f.id === incident.fait)?.sujet ?? incident.fait,
 		version: avance ? null : incident?.version ?? null
 	});
 </script>
@@ -57,7 +57,7 @@
 			<dl class="puces">
 				<div><dt>{actuel?.genre === 'simulation' ? 'Source' : 'Corpus'}</dt><dd>{actuel?.source ?? data.corpus.nom}</dd></div>
 				{#if actuel?.incident}
-					<div><dt>Incident</dt><dd data-testid="contexte-incident">{actuel.incident}{#if actuel.version !== null} · décision v{actuel.version}{/if}</dd></div>
+					<div><dt>Incident</dt><dd data-testid="contexte-incident">{actuel.version === null ? actuel.incident : `${actuel.incident} · décision v${actuel.version}`}</dd></div>
 				{/if}
 				{#if actuel}
 					<div class="genre {actuel.genre}"><dt class="sr">Nature des données</dt><dd data-testid="contexte-genre">{GENRES[actuel.genre]}</dd></div>

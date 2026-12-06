@@ -1,12 +1,12 @@
 <script lang="ts">
 	import { diffMots, diffUnifie, patchSecours } from '@brainscan/moteur/rappel/index.ts';
-	import type { Incident, PatchDocument } from '@brainscan/moteur/rappel/index.ts';
+	import type { Incident, PatchDocument, PropositionCorrection } from '@brainscan/moteur/rappel/index.ts';
 	import type { DonneesCerveau } from '@brainscan/moteur/types.ts';
 	import { demanderCorrectif, type ReponseCorrectif } from './client.ts';
 	import InspecteurConfidentialite from './InspecteurConfidentialite.svelte';
 	import ModeIA from './ModeIA.svelte';
 
-	let { incident, donnees, section: sectionId, corpus = null, vue = null, avance = false, onapprouver }: {
+	let { incident, donnees, section: sectionId, corpus = null, vue = null, avance = false, approuvee = false, onapprouver }: {
 		incident: Incident;
 		donnees: Pick<DonneesCerveau, 'faits' | 'sections'>;
 		section: string;
@@ -14,15 +14,16 @@
 		corpus?: string | null;
 		vue?: string | null;
 		avance?: boolean;
-		/** The approved proposal. Approving never writes to the source document. */
-		onapprouver?: (patch: PatchDocument) => void;
+		/** The correction of this page is already approved in the session. */
+		approuvee?: boolean;
+		/** Approves the correction; absent when it cannot be approved here (closed incident, unconfirmed AI choice). Never writes to the source document. */
+		onapprouver?: (patch: PatchDocument, mode: PropositionCorrection['mode']) => void;
 	} = $props();
 
 	const section = $derived(donnees.sections.find((s) => s.id === sectionId));
 	const fait = $derived(donnees.faits.find((f) => f.id === incident.fait));
 	const local = $derived(section && fait ? patchSecours(section, incident.resolution, fait) : { refus: 'Page ou fait introuvable dans ce corpus.' });
 	let reponse = $state.raw<ReponseCorrectif | null>(null);
-	let approuve = $state.raw<PatchDocument | null>(null);
 	let enCours = $state(false);
 	let echec = $state<string | null>(null);
 	let injection = $state('');
@@ -30,7 +31,6 @@
 		void incident.id;
 		void sectionId;
 		reponse = null;
-		approuve = null;
 		echec = null;
 	});
 
@@ -40,7 +40,6 @@
 	async function proposer(sortieInjectee?: unknown) {
 		enCours = true;
 		echec = null;
-		approuve = null;
 		try {
 			if (!section || !('patch' in local)) throw new Error('refus' in local ? local.refus : 'Page introuvable.');
 			reponse = await demanderCorrectif(incident, sectionId, {
@@ -93,11 +92,11 @@
 			{#if section}<pre>{diffUnifie(patch, section)}</pre>{/if}
 		</details>
 		<footer>
-			{#if approuve}
+			{#if approuvee}
 				<p class="approuve" role="status">Approuvé — la page source n’est pas modifiée.</p>
-				<button class="primaire" onclick={() => exporter(approuve!)}>Exporter le correctif (.diff)</button>
+				<button class="primaire" onclick={() => exporter(patch)}>Exporter le correctif (.diff)</button>
 			{:else}
-				<button class="primaire" onclick={() => { approuve = patch; onapprouver?.(patch); }}>Approuver la proposition</button>
+				{#if onapprouver}<button class="primaire" onclick={() => onapprouver(patch, reponse?.mode ?? 'secours')}>Approuver la proposition</button>{/if}
 				<button class="discret" disabled={enCours} onclick={() => proposer()}>{enCours ? 'Proposition en cours…' : 'Proposer avec l’IA'}</button>
 			{/if}
 		</footer>
