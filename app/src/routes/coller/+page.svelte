@@ -1,6 +1,7 @@
 <script lang="ts">
 	import type { DonneesCerveau } from '@brainscan/moteur/types.ts';
 	import Logo from '#lib/Logo.svelte';
+	import { textePdf } from '#lib/pdf.ts';
 	import { page } from '$app/state';
 	import Resultat from './Resultat.svelte';
 	import type { PageProps } from './$types';
@@ -33,13 +34,18 @@ Les notes de frais sont remboursées sous 45 jours. Le plafond d'un repas est de
 	/** Dropped or chosen files become pages: one « # name » heading each, unless the file already starts with its own. */
 	async function lire(fichiers: FileList | null | undefined) {
 		if (!fichiers?.length) return;
-		const pages = await Promise.all(
-			[...fichiers].map(async (f) => {
-				const contenu = (await f.text()).trim();
-				return contenu.startsWith('# ') ? contenu : `# ${f.name.replace(/\.[^.]+$/, '')}\n${contenu}`;
-			})
-		);
-		texte = pages.join('\n\n');
+		erreur = null;
+		try {
+			const pages = await Promise.all(
+				[...fichiers].map(async (f) => {
+					const contenu = (/\.pdf$/i.test(f.name) ? await textePdf(f) : await f.text()).trim();
+					return contenu.startsWith('# ') ? contenu : `# ${f.name.replace(/\.[^.]+$/, '')}\n${contenu}`;
+				})
+			);
+			texte = pages.join('\n\n');
+		} catch (e) {
+			erreur = e instanceof Error ? e.message : String(e);
+		}
 	}
 
 	/** A pasted page has no address: its source link opens the page as it was pasted, in plain text (never run as HTML). */
@@ -99,7 +105,7 @@ Les notes de frais sont remboursées sous 45 jours. Le plafond d'un repas est de
 			></textarea>
 			<p class="note" id="taille">
 				<span class={{ trop }}>{texte.length.toLocaleString('fr-FR')} / {MAX.toLocaleString('fr-FR')} caractères</span> ·
-				<label class="fichiers">ou déposez vos fichiers .md / .txt<input type="file" multiple accept=".md,.markdown,.txt,text/plain,text/markdown" onchange={(e) => lire(e.currentTarget.files)} /></label>
+				<label class="fichiers">ou déposez vos fichiers .pdf / .md / .txt<input type="file" multiple accept=".pdf,.md,.markdown,.txt,application/pdf,text/plain,text/markdown" onchange={(e) => lire(e.currentTarget.files)} /></label>
 			</p>
 			<p class="note">
 				Un cas réel :
