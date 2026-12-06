@@ -71,7 +71,8 @@
 			<button class="discret fermer" onclick={() => session.selectionner(null)}>Fermer</button>
 		</div>
 
-		<p class="statut">
+		<!-- The state first, in its colour: what this fact needs from a human, before any detail. -->
+		<p class={['statut', conflit ? 'conflit' : fait.verite !== null && etat === 'desynchronise' ? 'desynchronise' : 'accorde']}>
 			{#if conflit}
 				<strong class="conflit"><Marque etat="conflit" /> Valeur à choisir</strong>
 				{fait.enonces.length} pages, {versions.length} valeurs différentes.
@@ -147,12 +148,13 @@
 				{@const ecartee = fait.verite !== null && version.valeur !== fait.verite}
 				<article class={{ conflit, ecartee }}>
 					<p class="valeur">
-						<span>{version.valeur} {fait.unite}</span>
+						<span><b>{version.valeur}</b> {fait.unite}</span>
 						{#if ecartee}<small>écartée</small>{:else if fait.verite !== null}<small>retenue</small>{/if}
 					</p>
-					{#if version.donnee}
-						<p class="trace">Déjà donnée {version.donnee} fois par une IA</p>
-					{/if}
+					<!-- Always there, so the two columns line up: what a wrong value has already cost is the reason to choose. -->
+					<p class={['trace', { risque: version.donnee && (conflit || ecartee) }]}>
+						{version.donnee ? `Déjà donnée ${version.donnee} fois par une IA` : 'Jamais donnée par une IA'}
+					</p>
 					<!-- Before the passages: the choice stays on screen without scrolling, the evidence sits right under it. -->
 					{#if conflit && enAttente === null}
 						<button onclick={() => (choix = { fait: fait.id, valeur: version.valeur })}>
@@ -194,11 +196,24 @@
 		margin: 0.4rem 0;
 	}
 	.statut {
-		margin: 0.4rem 0 0.9rem;
+		margin: 0.6rem 0 0.9rem;
+		padding: 0.6rem 0.75rem 0.65rem;
+		background: color-mix(in srgb, var(--ton) 9%, transparent);
+		box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--ton) 45%, transparent);
+	}
+	.statut.conflit {
+		--ton: var(--conflit);
+	}
+	.statut.desynchronise {
+		--ton: var(--reparer);
+	}
+	.statut.accorde {
+		--ton: var(--accord);
 	}
 	.statut strong {
-		margin-right: 0.3em;
-		font: 700 0.75rem/1.2 var(--mono);
+		display: block;
+		margin-bottom: 0.25rem;
+		font: 700 0.8rem/1.2 var(--mono);
 		letter-spacing: 0.1em;
 		text-transform: uppercase;
 		white-space: nowrap;
@@ -247,7 +262,27 @@
 		align-items: baseline;
 		gap: 0.1rem 0.6rem;
 		margin: 0;
-		font: 700 1.7rem/1.1 var(--mono);
+		font: 600 0.95rem/1.2 var(--mono);
+	}
+	/* The number is what gets compared: it is the largest thing in the box, its unit follows quietly. */
+	.valeur b {
+		font-size: 2.4rem;
+		line-height: 1;
+		letter-spacing: -0.02em;
+	}
+	.risque {
+		align-self: start;
+		padding: 0.15rem 0.5rem;
+		font-weight: 600;
+		color: var(--conflit);
+		box-shadow: inset 0 0 0 1px var(--conflit);
+	}
+	.ecartee .risque {
+		color: var(--reparer);
+		box-shadow: inset 0 0 0 1px var(--reparer);
+	}
+	article > button {
+		width: 100%;
 	}
 	.ecartee .valeur span {
 		text-decoration: line-through;

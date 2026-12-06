@@ -148,7 +148,10 @@ describe('graphe et analyses', () => {
 		const y = new Map(v.noeuds.map((n) => [n.id, n.y]));
 		expect(((y.get('assistant:a') as number) - (y.get('assistant:b') as number)) *
 			((y.get('groupe:b') as number) - (y.get('groupe:a') as number))).toBeGreaterThan(0);
-		expect(v.noeuds.every((n) => n.x + 14 + Math.min(n.libelle.length, 26) * 7 <= v.largeur)).toBe(true);
+		// Every card fits in the drawing, and the columns leave room between them for the links.
+		expect(v.noeuds.every((n) => n.x + v.carte <= v.largeur)).toBe(true);
+		const xs = [...new Set(v.noeuds.map((n) => n.x))].sort((a, b) => a - b);
+		expect(xs[1] - xs[0]).toBeGreaterThan(v.carte + 40);
 	});
 
 	it('analyse par verdict, source, assistant, fait, mois et statut avec les totaux du moteur', () => {

@@ -79,7 +79,7 @@
 			{@const section = c.cible.type === 'page' ? session.donnees.sections.find((s) => c.cible.type === 'page' && s.id === c.cible.section) : null}
 			<div class="correction">
 				{#if section}<a href={section.url} target="_blank" rel="noreferrer">{section.page} · {section.titre}</a>{:else}<strong>{cibleCorrection(c)}</strong>{/if}
-				<CorrectionRappel {session} correction={c} faitId={incident.fait} lectureSeule={!ouvert || !!aConfirmer} />
+				<CorrectionRappel {session} correction={c} faitId={incident.fait} lectureSeule={!ouvert || !!aConfirmer} deplie />
 				{#if section}
 					<details>
 						<summary>Voir le diff du document</summary>

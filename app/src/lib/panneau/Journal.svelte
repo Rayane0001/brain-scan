@@ -1,4 +1,5 @@
 <script lang="ts">
+	import Repli from './Repli.svelte';
 	import type { Entree, Session } from './session.svelte.ts';
 
 	// Every change, newest first: who, when, why. Each line opens its subject; an entry can be undone alone while nothing
@@ -12,8 +13,7 @@
 	const pluriel = (n: number, mot: string) => `${n} ${mot}${n > 1 ? 's' : ''}`;
 </script>
 
-<section aria-labelledby="titre-journal">
-	<h2 class="etiquette" id="titre-journal">Historique · {session.journal.length}</h2>
+<Repli id="titre-journal" titre="Historique · {session.journal.length}">
 	<ol>
 		{#each session.journal.toReversed() as d, i (d.id)}
 			<li class={`j-${d.type}`}>
@@ -69,7 +69,7 @@
 			</li>
 		{/each}
 	</ol>
-</section>
+</Repli>
 
 <style>
 	ol {

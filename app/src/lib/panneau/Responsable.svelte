@@ -29,7 +29,7 @@
 			{#if equipes.length}
 				{conflit ? 'À choisir par' : 'À vérifier par'} : <b>{enumerer(equipes)}</b>{equipes.length > 1 ? ', ensemble' : ''}.
 				{#if transmis}
-					<span class="ok">Transmis</span> · <a href="#envois">voir le message</a>
+					<span class="ok">Transmis</span> · <a href="#envois" onclick={() => document.querySelector('#envois details')?.setAttribute('open', '')}>voir le message</a>
 				{:else}
 					<button class="lien" onclick={() => session.transmettre(fait.id)}>Passer au responsable</button>
 				{/if}
@@ -49,7 +49,7 @@
 		padding: 0.5rem 0.75rem 0.6rem;
 		font-size: 0.9rem;
 		background: var(--fond);
-		border-inline-start: 4px solid var(--reparer);
+		box-shadow: inset 0 0 0 1px var(--surface-2);
 	}
 	p {
 		margin: 0;

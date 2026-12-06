@@ -17,9 +17,11 @@
 
 	{#if avanceOuvert}
 		<div class="mode" role="group" aria-label="Mode">
-			<a href={lien('/scan/rappel', page.url)} aria-current={avance ? undefined : 'true'}>Opérationnel</a>
-			<a href={lien('/scan/rappel/avance/scenarios', page.url)} aria-current={avance ? 'true' : undefined} data-testid="mode-avance">Avancé</a>
+			<a href={lien('/scan/rappel', page.url)} aria-current={avance ? undefined : 'true'}>Ma session</a>
+			<a href={lien('/scan/rappel/avance/scenarios', page.url)} aria-current={avance ? 'true' : undefined} data-testid="mode-avance">Laboratoire</a>
 		</div>
+		<!-- Two worlds that must not be confused: what the visitor really decided, and made-up data to stress the engine. -->
+		<p class="aide">{avance ? 'Données simulées, pour éprouver le moteur.' : 'Vos décisions prises dans le scan.'}</p>
 	{/if}
 
 	{#snippet groupe(titre: string, rubriques: Rubrique[])}
@@ -31,9 +33,9 @@
 		</ul>
 	{/snippet}
 	{#if avance && avanceOuvert}
-		{@render groupe('Laboratoire · développeur', AVANCE)}
+		{@render groupe('Laboratoire', AVANCE)}
 	{:else}
-		{@render groupe('Opérationnel', OPERATIONNEL)}
+		{@render groupe('Ma session', OPERATIONNEL)}
 	{/if}
 
 	<a class="retour" href={lien('/scan', page.url, { incident: null })}>Retour au Brain Scan</a>
@@ -60,6 +62,7 @@
 	.mode { display: grid; grid-template-columns: 1fr 1fr; padding: 0.2rem; background: var(--fond); border-radius: 999px; }
 	.mode a { padding: 0.45rem 0; font-size: 0.82rem; text-align: center; color: var(--discret); text-decoration: none; border-radius: 999px; }
 	.mode a[aria-current] { color: var(--fond); background: var(--encre); font-weight: 600; }
+	.aide { margin: -0.7rem 0 0; padding: 0 0.6rem; font-size: 0.78rem; line-height: 1.35; color: var(--discret); }
 	.titre { margin: 0 0 -0.6rem; padding: 0 0.6rem; font: 600 0.66rem var(--police-code); letter-spacing: 0.1em; text-transform: uppercase; color: var(--neutre); }
 	ul { display: grid; gap: 0.15rem; }
 	ul a {

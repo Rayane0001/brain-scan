@@ -25,8 +25,7 @@ test('the real GitLab handbook: from its contradiction to a sourced answer', asy
 	await page.getByLabel('Motif (facultatif)').fill('La politique de frais fait foi');
 	await page.getByRole('button', { name: 'Valider le choix' }).click();
 	await expect(compteurs).toContainText('1 à réparer');
-	await expect(page.getByText('Aucun reçu enregistré pour cette décision.')).toBeVisible();
-	await expect(page.getByTestId('bilan-rappel')).toContainText('0 reçu affecté');
+	await expect(page.getByTestId('bilan-rappel')).toHaveText('1 page à corriger · 0 personne à prévenir');
 
 	await page.getByRole('button', { name: 'Tout approuver' }).click();
 	await expect(compteurs).toContainText('11 accordés');
@@ -59,17 +58,19 @@ test("the hackathon's own documents: the tour goes from the contradiction to the
 	const demo = page.getByRole('region', { name: 'Mode démo' });
 	const compteurs = page.getByTestId('compteurs');
 
-	await page.keyboard.press('ArrowRight');
 	await expect(compteurs).toContainText('3 en conflit');
 	await page.keyboard.press('ArrowRight');
-	await expect(demo).toContainText('3 / 6');
+	await expect(demo).toContainText('2 / 6');
 	await expect(page.getByTestId('reponse')).toContainText('Je ne réponds pas');
 	// The refusal names who decides: the organisers publish all four documents.
 	await expect(page.getByTestId('reponse')).toContainText('À choisir par : Organisation');
 	await page.keyboard.press('ArrowRight');
 	await expect(demo).toContainText("page d'équipe");
 	await page.keyboard.press('ArrowRight');
-	await expect(demo).toContainText('la page fautive est corrigée');
+	await expect(demo).toContainText("Le code vérifie que l'ancienne valeur n'y est plus");
+	// No answer was logged on this brain: the recall step says so instead of inventing people.
+	await page.keyboard.press('ArrowRight');
+	await expect(demo).toContainText('personne à prévenir');
 	await page.keyboard.press('ArrowRight');
 	await expect(demo).toContainText('6 / 6');
 	await expect(page.getByTestId('reponse')).toContainText("page d'équipe");
@@ -101,7 +102,7 @@ test('pasting documents: the page opens, and without a model it says so instead 
 	await expect(page.getByLabel('Vos documents')).toHaveValue('# frais\nPlafond repas : 25 €.\n\n# FAQ\nPlafond repas : 30 €.');
 	await expect(page.getByText(/\/ 20\s000 caractères/)).toBeVisible();
 	// The real case fills the box with the two texts the tribunal compared.
-	await page.getByRole('button', { name: "le chatbot d'Air Canada contre sa propre page" }).click();
+	await page.getByRole('button', { name: 'Cas réel : Air Canada' }).click();
 	await expect(page.getByLabel('Vos documents')).toHaveValue(/within 90 days[\s\S]*does not apply to requests/);
 	const reponse = await request.post('/api/scan', { data: { texte: '# A\nPlafond : 25 €.' } });
 	expect(reponse.status()).toBe(503);
@@ -167,6 +168,8 @@ test("the hackathon's brain answers outside AIs too: the pitch's addresses work,
 	expect(texte).toContain('https://vca.euratechnologies.com/');
 	expect(texte).not.toMatch(/https?:\/\/[^\s]*https:/);
 	await page.goto('/connecter?corpus=vca');
+	// The page's styles now come with its HTML: it is drawn before its scripts have taken over the buttons.
+	await page.waitForLoadState('networkidle');
 	await expect(page.getByRole('button', { name: /Jury et battles/ })).toBeVisible();
 	await page.getByRole('button', { name: /Jury et battles/ }).click();
 	await page.getByRole('button', { name: 'Essayer ici' }).click();

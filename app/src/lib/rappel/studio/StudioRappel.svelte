@@ -13,6 +13,7 @@
 	import Bibliotheque from './Bibliotheque.svelte';
 	import { preparerExportScenario } from './echange.ts';
 	import { formulaireDepuisScenario } from './scenario.ts';
+	import { pluriel } from '../centre/libelles.ts';
 
 	let { lab }: { lab: Lab } = $props();
 	const initial = BIBLIOTHEQUE[0];
@@ -70,10 +71,12 @@
 		viderResultats();
 	}
 
-	async function previsualiser(event: Event) {
-		const input = event.currentTarget as HTMLInputElement;
-		const fichier = input.files?.[0];
+	let survol = $state(false);
+	// A file picked or dropped: read and checked first, loaded only once the visitor has seen what it holds.
+	async function lire(fichier: File | undefined, input?: HTMLInputElement) {
+		survol = false;
 		if (!fichier) return;
+		messageExport = null;
 		nomFichier = fichier.name;
 		attente = null;
 		erreursImport = [];
@@ -84,7 +87,7 @@
 		} catch (e) {
 			erreursImport = [`Lecture impossible : ${e instanceof Error ? e.message : String(e)}`];
 		} finally {
-			input.value = '';
+			if (input) input.value = '';
 		}
 	}
 
@@ -116,6 +119,14 @@
 			lab.analyser();
 			if (!lab.erreurImpact) lab.ouvrir();
 		}
+	}
+
+	// One click from a checked file to its result: receipts in the file are analysed as they are, otherwise a set is generated.
+	async function chargerEtAnalyser() {
+		const avecRecus = !!attente?.recus.length;
+		confirmerImport();
+		if (avecRecus) await montrerResultat();
+		else await lancerImport();
 	}
 
 	async function montrerResultat() {
@@ -187,13 +198,13 @@
 
 <article class="ui exploration studio" aria-labelledby="studio-titre">
 	<header>
-		<p class="etiquette">Mode avancé · simulation locale</p>
+		<p class="etiquette">Laboratoire · données simulées</p>
 		<h1 id="studio-titre">Studio de scénarios</h1>
-		<p>Rejouez une décision sur des reçus reproductibles, puis suivez chaque résultat du moteur.</p>
+		<p>Choisissez un cas et lancez : le moteur fabrique des réponses d’IA fictives, puis montre quoi corriger et qui prévenir.</p>
 	</header>
 
 	<section aria-labelledby="bibliotheque-titre">
-		<div class="section-tete"><h2 id="bibliotheque-titre">Bibliothèque · 6 cas indépendants</h2><button class="discret" onclick={exporter} disabled={!scenarioActif}>Exporter JSON</button></div>
+		<h2 id="bibliotheque-titre">Choisir un cas</h2>
 		{#if !importee}
 			<Bibliotheque actif={modeleId} onchoisir={choisirModele} />
 			{#if formulaire}
@@ -228,19 +239,29 @@
 	</section>
 
 	<section aria-labelledby="echange-titre" class="echange">
-		<h2 id="echange-titre">Importer un scénario</h2>
-		<label class="fichier">Choisir un fichier JSON
-			<input type="file" accept="application/json,.json" onchange={previsualiser} />
-		</label>
+		<h2 id="echange-titre">Ou votre propre scénario</h2>
+		<div class="fichiers">
+			<label class="depot" class:survol
+				ondragover={(e) => { e.preventDefault(); survol = true; }} ondragleave={() => (survol = false)}
+				ondrop={(e) => { e.preventDefault(); void lire(e.dataTransfer?.files[0]); }}>
+				<b>Déposez un fichier JSON</b>
+				<span>ou cliquez pour le choisir</span>
+				<input class="sr" type="file" accept="application/json,.json" onchange={(e) => void lire(e.currentTarget.files?.[0], e.currentTarget)} />
+			</label>
+			<button class="discret" onclick={exporter} disabled={!scenarioActif}>Télécharger le cas affiché comme modèle</button>
+		</div>
 		{#if erreursImport.length}
 			<ul role="alert">{#each erreursImport as erreur, i (i)}<li>{erreur}</li>{/each}</ul>
 		{/if}
 		{#if attente}
 			<div class="apercu" role="status">
 				<h3>Aperçu · {nomFichier}</h3>
-				<p>{attente.donnees.faits.length} faits · {attente.donnees.sections.length} sources · {attente.recus.length} reçus inclus</p>
+				<p>{pluriel(attente.donnees.faits.length, 'fait')} · {pluriel(attente.donnees.sections.length, 'page')} · {attente.recus.length ? pluriel(attente.recus.length, 'réponse') : 'réponses à générer'}</p>
 				<p>Décision : {attente.resolution.valeur} · {attente.resolution.nature} · {attente.resolution.decideLe}</p>
-				<button onclick={confirmerImport}>Charger ce scénario</button>
+				<div class="actions">
+					<button onclick={() => void chargerEtAnalyser()}>Charger et analyser</button>
+					<button class="discret" onclick={() => (attente = null)}>Annuler</button>
+				</div>
 			</div>
 		{/if}
 		{#if messageExport}<p class="note" role="status">{messageExport}</p>{/if}
@@ -248,8 +269,16 @@
 	</section>
 
 	{#if impact && source}
+		{@const c = impact.compteurs}
 		<section aria-labelledby="studio-resultat" id="studio-resultat">
-			<h2 id="studio-resultat">Résultat · {impact.recus.length.toLocaleString('fr-FR')} reçus</h2>
+			<h2 id="studio-resultat">Résultat</h2>
+			<!-- The whole outcome in one sentence, before any chart. -->
+			<p class="bilan" data-testid="bilan-simulation">
+				Sur {impact.recus.length.toLocaleString('fr-FR')} réponses rejouées :
+				<b class="faux">{c.errone.toLocaleString('fr-FR')} fausses, à corriger</b> ·
+				<b class="bon">{(c.juste + c.perime + c.exception + c.deja_corrige).toLocaleString('fr-FR')} à laisser</b> ·
+				<b>{(c.incertain + c.invalide).toLocaleString('fr-FR')} à relire par un humain</b>.
+			</p>
 			<Onglets libelle="Résultat du scénario" bind:actif={onglet} onglets={ongletsResultat}>
 				{#snippet children(actif)}
 					{#if actif === 'impact'}<ImpactIntelligence {source} />
@@ -272,8 +301,13 @@
 	.personnaliser { border-top: 1px solid var(--surface-2); padding-top: 0.7rem; }
 	.personnaliser summary { cursor: pointer; min-height: 2.5rem; display: flex; align-items: center; }
 	.echange { border-top: 1px solid var(--surface-2); padding-top: 1rem; }
-	.fichier { display: grid; gap: 0.35rem; max-width: 28rem; }
-	.fichier input { min-height: 2.75rem; }
+	.fichiers { display: flex; flex-wrap: wrap; align-items: center; gap: 0.8rem; }
+	.depot { display: grid; gap: 0.15rem; min-width: min(100%, 18rem); padding: 0.9rem 1.2rem; text-align: center; cursor: pointer; border: 1px dashed var(--neutre); }
+	.depot span { font-size: 0.85rem; color: var(--discret); }
+	.depot:hover, .depot.survol, .depot:focus-within { border-color: var(--accord); background: var(--fond); }
+	.bilan { font-size: 1.05rem; line-height: 1.5; }
+	.bilan .faux { color: var(--conflit); }
+	.bilan .bon { color: var(--accord); }
 	.apercu { display: grid; gap: 0.55rem; padding: 0.9rem; background: var(--fond); box-shadow: inset 0 0 0 1px var(--surface-2); }
 	.apercu h3 { font-size: 0.95rem; }
 	.note { color: var(--discret); font-size: 0.85rem; }

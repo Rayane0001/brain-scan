@@ -7,7 +7,9 @@
 	let { incident, source, maxGroupes = 8 }: { incident: Incident; source: SourceRappel; maxGroupes?: number } = $props();
 
 	const graphe = $derived(grapheImpact(incident.impact, source.donnees, { maxGroupes }));
-	const vue = $derived(disposer(graphe));
+	// Laid out to the room there is: names keep their size, and a wide screen needs no sideways scroll.
+	let largeurCadre = $state(0);
+	const vue = $derived(disposer(graphe, Math.max(960, largeurCadre || 1200)));
 	let mode = $state<'graphe' | 'liste'>('graphe');
 	let choisiManuellement = false;
 	let choisi = $state<string | null>(null);
@@ -36,7 +38,20 @@
 			? (incident.impact.pages.some((p) => `section:${p.section}` === n.id) ? 'var(--conflit)' : 'var(--accord)') : 'var(--neutre)';
 	// Groups read as the verdict's plain words; the engine code stays in the evidence panel.
 	const nomDe = (n: NoeudImpact) => (n.genre === 'groupe_recus' && n.classement ? `${LIBELLES[n.classement].court} · ${n.via}` : n.libelle);
-	const court = (t: string, n = 26) => (t.length > n ? `${t.slice(0, n - 1)}…` : t);
+	const court = (t: string, n: number) => (t.length > n ? `${t.slice(0, n - 1)}…` : t);
+	// On a card the link already says which assistant, and the count sits on the right: the name keeps what is left to say.
+	const nomCarte = (n: NoeudImpact) =>
+		n.genre === 'groupe_recus' && n.classement ? LIBELLES[n.classement].court : n.genre === 'groupe_destinataires' ? 'Autres personnes' : n.libelle;
+	// A name takes two lines at most, cut between words; what still does not fit ends in an ellipsis.
+	const lignes = (n: NoeudImpact) => {
+		// What fits in a card at 13 px, less the count on its right when there is one.
+		const max = Math.floor((vue.carte - (n.compte !== undefined ? 66 : 26)) / 7);
+		const mots = nomCarte(n).split(' ');
+		let une = '';
+		while (mots.length && (une + ' ' + mots[0]).trim().length <= max) une = (une + ' ' + mots.shift()).trim();
+		if (!une) return [court(nomCarte(n), max)];
+		return mots.length ? [une, court(mots.join(' '), max)] : [une];
+	};
 	const choisir = (id: string) => (choisi = choisi === id ? null : id);
 	const choisirMode = (valeur: 'graphe' | 'liste') => {
 		choisiManuellement = true;
@@ -62,10 +77,10 @@
 			<button class="discret" aria-pressed={mode === 'liste'} onclick={() => choisirMode('liste')}>Liste accessible</button>
 		</div>
 		<ul class="legende" aria-label="Légende des liens">
-			{#each Object.entries(NATURES) as [nature, { libelle, trait }] (nature)}
-				<li class:absent={!natures.has(nature as NatureLien)}>
+			{#each Object.entries(NATURES).filter(([nature]) => natures.has(nature as NatureLien)) as [nature, { libelle, trait }] (nature)}
+				<li>
 					<svg width="28" height="8" aria-hidden="true"><line x1="1" y1="4" x2="27" y2="4" stroke={COULEURS[nature as NatureLien]} stroke-width="2" stroke-dasharray={trait} /></svg>
-					{libelle}{#if !natures.has(nature as NatureLien)}<span class="sr"> (aucun ici)</span>{/if}
+					{libelle}
 				</li>
 			{/each}
 		</ul>
@@ -73,8 +88,11 @@
 
 	{#if mode === 'graphe'}
 		<p class="trace defiler">Faites défiler le graphe horizontalement, ou passez à la liste.</p>
-		<div class="cadre">
+		<div class="cadre" bind:clientWidth={largeurCadre}>
 			<svg viewBox="0 0 {vue.largeur} {vue.hauteur}" style:min-width="{vue.largeur}px" role="group" aria-label="Graphe d’impact : fait, sources, assistants, reçus, destinataires">
+				<g aria-hidden="true">
+					{#each vue.colonnes as c (c.x)}<text class="colonne" x={c.x} y="24">{c.titre}</text>{/each}
+				</g>
 				<g class="liens" aria-hidden="true">
 					{#each vue.liens as l (l.source + l.cible + l.nature)}
 						<path d={l.d} stroke={COULEURS[l.nature]} stroke-dasharray={NATURES[l.nature].trait}
@@ -82,6 +100,7 @@
 					{/each}
 				</g>
 				{#each vue.noeuds as n (n.id)}
+					{@const [une, deux] = lignes(n)}
 					<g class="noeud" class:eteint={voisins && !voisins.has(n.id)} class:choisi={choisi === n.id}
 						transform="translate({n.x} {n.y})" role="button" tabindex="0" aria-pressed={choisi === n.id}
 						aria-label="{GENRES[n.genre]} : {nomDe(n)}{n.compte !== undefined ? `, ${n.compte}` : ''}"
@@ -89,9 +108,11 @@
 						onpointerenter={() => (survole = n.id)} onpointerleave={() => (survole = null)}
 						onfocus={() => (survole = n.id)} onblur={() => (survole = null)}>
 						<title>{nomDe(n)}</title>
-						<circle r={n.genre === 'fait' ? 11 : 8} fill={teinte(n)} />
-						<text x="14" y="-2">{court(nomDe(n))}</text>
-						<text x="14" y="12" class="sous">{GENRES[n.genre]}{n.compte !== undefined ? ` · ${n.compte.toLocaleString('fr-FR')}` : ''}</text>
+						<rect class="carte" y="-20" width={vue.carte} height="40" rx="6" />
+						<rect y="-20" width="5" height="40" rx="2" fill={teinte(n)} />
+						<text x="15" y={deux ? -3 : 4.5} class:fait={n.genre === 'fait'}>{une}</text>
+						{#if deux}<text x="15" y="13" class:fait={n.genre === 'fait'}>{deux}</text>{/if}
+						{#if n.compte !== undefined}<text class="compte" x={vue.carte - 10} y="4.5" text-anchor="end">{n.compte.toLocaleString('fr-FR')}</text>{/if}
 					</g>
 				{/each}
 			</svg>
@@ -121,7 +142,7 @@
 			<dl>{#each preuve.lignes as [k, v] (k)}<dt>{k}</dt><dd>{v}</dd>{/each}</dl>
 			{#each preuve.citations as c, i (i)}<blockquote>« {c.texte} » <cite>{c.source}</cite></blockquote>{/each}
 		{:else}
-			<p class="trace">Choisissez un élément pour voir sur quoi il repose. Seuls les liens présents dans les données sont dessinés.</p>
+			<p class="trace">Cliquez un élément pour voir sur quoi il repose.</p>
 		{/if}
 	</aside>
 </div>
@@ -133,15 +154,17 @@
 	.barre-outils { display: flex; flex-wrap: wrap; gap: 0.6rem 1.2rem; align-items: center; justify-content: space-between; }
 	.legende { display: flex; flex-wrap: wrap; gap: 0.3rem 1rem; font-size: 0.78rem; color: var(--discret); }
 	.legende li { display: inline-flex; align-items: center; gap: 0.4rem; }
-	.legende li.absent { opacity: 0.45; }
 	.cadre { overflow-x: auto; border-radius: 0.75rem; background: var(--fond); box-shadow: inset 0 0 0 1px var(--surface-2); }
 	svg[role='group'] { display: block; width: 100%; min-width: 720px; height: auto; }
 	path { fill: none; stroke-width: 1.6; opacity: 0.75; }
 	.noeud { cursor: pointer; outline: none; }
+	.colonne { fill: var(--discret); font: 600 11px var(--police-code); letter-spacing: 0.08em; text-transform: uppercase; }
 	.noeud text { fill: var(--encre); font: 500 13px var(--police-texte); }
-	.noeud text.sous { fill: var(--discret); font: 400 10.5px var(--police-code); }
-	.noeud circle { stroke: var(--fond); stroke-width: 2; }
-	.noeud:focus-visible circle, .noeud.choisi circle { stroke: var(--encre); stroke-width: 3; }
+	.noeud text.fait { font-weight: 700; }
+	.noeud text.compte { fill: var(--discret); font: 600 12px var(--police-code); }
+	.carte { fill: var(--surface); stroke: var(--surface-2); }
+	.noeud:hover .carte { stroke: var(--neutre); }
+	.noeud:focus-visible .carte, .noeud.choisi .carte { stroke: var(--encre); stroke-width: 2; }
 	.eteint { opacity: 0.25; }
 	@media (prefers-reduced-motion: no-preference) {
 		path, .noeud { transition: opacity 0.15s; }

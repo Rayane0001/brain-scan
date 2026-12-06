@@ -1,6 +1,7 @@
 <script lang="ts">
 	import { couper, nommer } from '#lib/assistant/reparation.ts';
 	import { enumerer } from '#lib/responsables.ts';
+	import Repli from './Repli.svelte';
 	import type { Session } from './session.svelte.ts';
 
 	// The outbox: what an approval sets in motion. Nothing leaves the browser and no document is touched:
@@ -43,12 +44,11 @@
 	}
 </script>
 
-<section id="envois" aria-labelledby="titre-envois">
+<Repli id="titre-envois" ancre="envois" titre="Boîte d'envoi · simulée">
 	<div class="tete">
-		<h2 class="etiquette" id="titre-envois">Boîte d'envoi · simulée</h2>
+		<p class="trace">Rien n'est envoyé : voici ce qui partirait.</p>
 		<button class="discret fermer" onclick={copier} onblur={() => (copie = false)}>{copie ? 'Copié' : 'Copier le bilan'}</button>
 	</div>
-	<p class="trace">Rien n'est envoyé et aucun document n'est modifié : voici ce qui partirait.</p>
 	{#if refuse}<p role="alert">Le navigateur a refusé l'accès au presse-papiers.</p>{/if}
 
 	{#if session.transmissions.length}
@@ -89,14 +89,11 @@
 			{/each}
 		</ul>
 	{/if}
-</section>
+</Repli>
 
 <style>
 	.tete {
 		align-items: center;
-	}
-	.trace {
-		margin: 0.3rem 0 0;
 	}
 	h3:not(.etiquette) {
 		margin-top: 1.1rem;

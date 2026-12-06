@@ -18,7 +18,7 @@
 
 <header class="vue-tete">
 	<h1>Vue d’ensemble</h1>
-	<p class="chapeau">Suivez les décisions et les réparations de votre session Brain Scan.</p>
+	<p class="chapeau">Chaque contradiction tranchée dans le scan ouvre un incident : qui a reçu l’ancienne valeur, quoi corriger.</p>
 </header>
 <div class="metriques">
 	<Metrique valeur={ouverts.length} libelle="Incidents ouverts" ton="conflit" href={lien('/scan/rappel/incidents', page.url)} />
@@ -32,7 +32,8 @@
 		<a class="bouton" href={lien('/scan/rappel/incidents', page.url, { incident: dernier.id })}>Ouvrir l’incident</a>
 	</section>
 {:else}
-	<Etat genre="vide" titre="Aucun incident dans cette session">
-		<a href={lien('/scan', page.url, { incident: null })}>Trancher une contradiction dans Brain Scan</a>
+	<Etat genre="vide" titre="Aucun incident pour l’instant">
+		<p>Tranchez une contradiction dans le scan : l’incident s’ouvre ici tout seul.</p>
+		<a class="bouton" href={lien('/scan', page.url, { incident: null })}>Trancher une contradiction</a>
 	</Etat>
 {/if}

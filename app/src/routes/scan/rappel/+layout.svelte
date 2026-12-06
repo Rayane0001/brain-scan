@@ -50,7 +50,7 @@
 				<ol>
 					<li><a href={lien('/scan', page.url, { incident: null })}>Brain Scan</a></li>
 					<li><a href={lien('/scan/rappel', page.url)}>Rappel</a></li>
-					{#if avance}<li><span>Avancé</span></li>{/if}
+					{#if avance}<li><span>Laboratoire</span></li>{/if}
 					{#if ici && ici.chemin !== '/scan/rappel'}<li><span aria-current="page">{ici.libelle}</span></li>{/if}
 				</ol>
 			</nav>

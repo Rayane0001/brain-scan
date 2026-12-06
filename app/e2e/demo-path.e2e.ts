@@ -44,17 +44,20 @@ test('demo path runs with zero console or uncaught errors', async ({ page }) => 
 	// Repair: pages and people that still carry the old value.
 	await page.getByText('Analyse intelligente', { exact: true }).click();
 	await expect(page.getByText('Modèle déterministe', { exact: true })).toBeVisible();
-	await expect(page.getByText('Texte de secours', { exact: true })).toHaveCount(5);
+	// A fallback is said where it is news (the model did not write the 3 messages), not on the 2 routine page swaps.
+	await expect(page.locator('[data-testid="brouillon-correction"][data-mode="secours"]')).toHaveCount(5);
+	await expect(page.getByText('Texte de secours')).toHaveCount(3);
 	expect(brouillons).toEqual(['personne']);
-	await expect(page.getByTestId('bilan-rappel')).toContainText('3 destinataires uniques');
+	await expect(page.getByTestId('bilan-rappel')).toHaveText('2 pages à corriger · 3 personnes à prévenir');
 	await page.getByRole('button', { name: 'Tout approuver' }).click();
-	await expect(page.getByText('Correction approuvée — page non modifiée', { exact: true })).toHaveCount(2);
+	await expect(page.locator('h4.pages + ul .etat[data-etat="approuvee"]')).toHaveCount(2);
 	await expect(source).toContainText('à réparer');
 	await expect(compteurs).toContainText('1 à réparer');
 	await page.getByRole('button', { name: 'Envoyer les approuvées (simulé)' }).click();
 	await expect(compteurs).toContainText('8 accordés');
 	await expect(compteurs).toContainText('0 à réparer');
 	// What was approved shows where it would go: to the owners of the pages, and to the people.
+	await page.locator('#envois summary').click();
 	await expect(page.getByRole('heading', { name: 'Aux responsables des pages · 2' })).toBeVisible();
 
 	await page.getByRole('button', { name: 'Vérifier l’assistant' }).click();
@@ -94,29 +97,6 @@ test('a first visit is welcomed once, and the welcome leads into the tour', asyn
 	await page.reload();
 	await page.waitForLoadState('networkidle');
 	await expect(accueil).toBeHidden();
-});
-
-test('the landing plays the journey on the brain as it scrolls, then leads to the demo', async ({ page }) => {
-	const errors: string[] = [];
-	page.on('console', (m) => m.type() === 'error' && errors.push(m.text()));
-	page.on('pageerror', (e) => errors.push(e.message));
-
-	await page.goto('/');
-	await page.waitForLoadState('networkidle');
-	await expect(page.getByRole('heading', { level: 1 })).toHaveText('Votre entreprise se contredit.');
-	// Dark only: "dark light" let Brave's night mode repaint the page (light background, invisible text).
-	expect(await page.evaluate(() => getComputedStyle(document.documentElement).colorScheme)).toBe('dark only');
-	const fait = page.getByRole('button', { name: /Plafond repas en déplacement/ });
-	await expect(fait).toContainText('en conflit');
-
-	await page.getByRole('heading', { name: /Réparé/ }).scrollIntoViewIfNeeded();
-	await expect(fait).toContainText('accordé');
-	await expect(page.getByRole('link', { name: 'Politique de frais, Repas en déplacement' })).toHaveAttribute('href', '/nordia/politique-de-frais#repas-en-deplacement');
-
-	await page.getByRole('link', { name: 'Lancer la démo' }).last().click();
-	await expect(page).toHaveURL('/scan?demo');
-	await expect(page.getByRole('region', { name: 'Mode démo' })).toBeVisible();
-	expect(errors).toEqual([]);
 });
 
 test('an external AI can query a view of the brain', async ({ request }) => {
@@ -231,7 +211,7 @@ test('une correction éligible peut être rédigée à nouveau après revue', as
 	await page.getByRole('group', { name: /Cerveau/ }).getByRole('button', { name: /Jours de télétravail par semaine/ }).click();
 	await page.getByRole('button', { name: 'Choisir 3 jours' }).click();
 	await page.getByRole('button', { name: 'Valider le choix' }).click();
-	await expect(page.getByText('Texte de secours', { exact: true })).toHaveCount(2);
+	await expect(page.locator('[data-testid="brouillon-correction"][data-mode="secours"]')).toHaveCount(2);
 	const cible = page.getByTestId('correction-destinataire').first();
 	await cible.getByRole('button', { name: 'Revue manuelle' }).click();
 	await cible.getByRole('button', { name: 'Rédiger à nouveau' }).click();
@@ -274,24 +254,35 @@ test('demo mode plays the whole journey from the keyboard', async ({ page }) => 
 	await page.goto('/scan?demo');
 	await page.waitForLoadState('networkidle');
 	const demo = page.getByRole('region', { name: 'Mode démo' });
-	await expect(demo).toContainText('1 / 6');
+	await expect(demo).toContainText(/Détecter\s*1 \/ 6/);
 
-	for (const etape of [2, 3, 4, 5, 6]) {
+	// The whole product in six words, the recall included; each step puts its own proof on screen.
+	const temps = ['Analyser', 'Décider', 'Corriger', 'Rappeler', 'Vérifier'];
+	for (const [i, nom] of temps.entries()) {
 		await page.keyboard.press('ArrowRight');
-		await expect(demo).toContainText(`${etape} / 6`);
+		await expect(demo).toContainText(new RegExp(`${nom}\\s*${i + 2} / 6`));
+		// A film: the fact sheet shows each step's result and no control, so it never runs ahead of the caption.
+		await expect(page.locator('#fiche')).toBeVisible();
+		await expect(page.locator('#fiche button:visible')).toHaveCount(0);
+		if (nom === 'Analyser') await expect(page.getByTestId('reponse')).toContainText('Je ne réponds pas');
+		if (nom === 'Corriger') await expect(page.getByRole('heading', { name: 'Pages corrigées' })).toBeInViewport();
+		if (nom === 'Rappeler') await expect(demo).toContainText('3 personnes avaient reçu');
+		// The caption also draws what the step produced: here the choice, value by value.
+		if (nom === 'Décider') await expect(demo.locator('.sortie')).toHaveText(/28\s€\s*Retenue\s*20\s€\s*Écartée/);
 	}
 
 	// One step back replays the journey up to that step, then forward again.
 	await page.keyboard.press('ArrowLeft');
 	await expect(demo).toContainText('5 / 6');
 	await expect(page.getByTestId('reponse')).toBeHidden();
-	// The approval step shows its proof on screen: the corrected pages.
-	await expect(page.getByRole('heading', { name: 'Pages corrigées' })).toBeInViewport();
+	// The recall step shows its proof on screen: the people who got the fix.
+	await expect(page.getByRole('heading', { name: 'Personnes prévenues' })).toBeInViewport();
 	await page.keyboard.press('ArrowRight');
 	await expect(demo).toContainText('6 / 6');
 	await expect(page.getByTestId('compteurs')).toContainText('8 accordés');
 	await expect(page.getByTestId('reponse')).toContainText('28 €');
-	await expect(page.getByText("Boîte d'envoi")).toBeVisible();
+	// The caption guides: the panel keeps only what the step shows.
+	await expect(page.locator('#envois')).toHaveCount(0);
 	await expect(page.getByText(/Vérification et rapport · 13 \/ 13 réussies/)).toBeVisible();
 	expect(tentativesIA).toEqual([]);
 

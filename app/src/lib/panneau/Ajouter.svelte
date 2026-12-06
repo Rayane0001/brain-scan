@@ -1,5 +1,6 @@
 <script lang="ts">
 	import { DES_DOCUMENTS, type TypeNoeud } from '@brainscan/moteur/types.ts';
+	import Repli from './Repli.svelte';
 	import { TYPES } from './types-noeud.ts';
 	import type { Session } from './session.svelte.ts';
 
@@ -9,8 +10,7 @@
 	const choix = (Object.keys(TYPES) as TypeNoeud[]).filter((t) => !DES_DOCUMENTS.includes(t));
 </script>
 
-<section aria-labelledby="titre-ajouter">
-	<h2 class="etiquette" id="titre-ajouter">Ajouter au cerveau</h2>
+<Repli id="titre-ajouter" titre="Ajouter au cerveau">
 	<form
 		onsubmit={(e) => {
 			e.preventDefault();
@@ -28,9 +28,9 @@
 			<input id="nom-noeud" name="nom" required pattern=".*\S.*" maxlength="80" placeholder="ex. Responsable paie, Marché PME" />
 			<button>Ajouter</button>
 		</div>
-		<p class="trace">Les liens avec l'existant sont proposés d'après les mots partagés ; vous validez chacun.</p>
+		<p class="trace">Les liens proposés restent à valider.</p>
 	</form>
-</section>
+</Repli>
 
 <style>
 	form {

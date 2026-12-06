@@ -6,7 +6,8 @@
 	import type { Session } from './session.svelte.ts';
 
 	// The built-in assistant. It never writes a value itself: it shows what the engine returns.
-	let { session }: { session: Session } = $props();
+	// `lecture`: the tour asks the questions itself; only the answer shows.
+	let { session, lecture = false }: { session: Session; lecture?: boolean } = $props();
 
 	let question = $state('');
 	const exemple = $derived(session.faits[0] ? `${session.faits[0].sujet} ?` : null);
@@ -18,7 +19,8 @@
 	}
 </script>
 
-<section aria-label="Assistant">
+<section aria-label="Assistant" hidden={lecture && !session.echange && !session.attente}>
+	{#if !lecture}
 	<form
 		onsubmit={(e) => {
 			e.preventDefault();
@@ -31,17 +33,13 @@
 			<button class={{ discret: !question.trim() }} disabled={session.attente}>Demander</button>
 		</div>
 	</form>
-	<!-- Until the first answer shows it by example. -->
-	{#if !session.echange && !session.attente}
-		<p class="trace">Il répond avec la valeur des documents et sa source, ou refuse si les pages se contredisent.</p>
-	{/if}
-
 	{#if exemple && !session.echange && !session.attente && !session.selection}
 		<!-- Shown while nothing else is going on: a ready-made question, so trying the assistant takes one tap. -->
 		<p class="exemple">
 			Essayez :
 			<button type="button" onclick={() => poser(exemple)}>{exemple}</button>
 		</p>
+	{/if}
 	{/if}
 
 	<div aria-live="polite">
@@ -74,7 +72,7 @@
 					{:else if 'refus' in reponse}
 						<p>
 							<strong><Marque etat="conflit" /> Je ne réponds pas :</strong>
-							{reponse.enonces.length} pages se contredisent sur ce point. Choisissez d'abord la bonne valeur.
+							{reponse.enonces.length} pages se contredisent.
 						</p>
 						{#if equipes.length}<p>À choisir par : {enumerer(equipes)}.</p>{/if}
 					{:else}

@@ -18,7 +18,8 @@
 	import type { Session } from './session.svelte.ts';
 
 	// `connecter`: where to plug an AI into this brain; a pasted brain lives in the tab only and has none.
-	let { session, accueil = false, persister = false, corpus, laboAutorise = false, connecter }: { session: Session; accueil?: boolean; persister?: boolean; corpus?: string; laboAutorise?: boolean; connecter?: string } = $props();
+	// `demo`: the tour is playing. Its caption guides, so the panel keeps only what the step shows.
+	let { session, accueil = false, persister = false, corpus, laboAutorise = false, connecter, demo = false }: { session: Session; accueil?: boolean; persister?: boolean; corpus?: string; laboAutorise?: boolean; connecter?: string; demo?: boolean } = $props();
 
 	const compteurs = $derived(
 		(
@@ -73,7 +74,7 @@
 	};
 </script>
 
-<aside class="ui" id="panneau" tabindex="-1" onfocusin={(e) => (dernier = e.target as Element)} {@attach cadrer} {@attach garderFocus}>
+<aside class={['ui', { film: demo }]} id="panneau" tabindex="-1" onfocusin={(e) => (dernier = e.target as Element)} {@attach cadrer} {@attach garderFocus}>
 	<p class="compteurs" data-testid="compteurs">
 		{#each compteurs as { etat, n, nom } (etat)}
 			<span class={etat}>
@@ -87,14 +88,18 @@
 		{/each}
 	</p>
 
-	<Guide {session} secondaire={accueil} {connecter} />
-	<Demander {session} />
-	{#if session.modele}<Agent {session} />{/if}
+	<!-- The tour is a film: its caption drives. The panel shows each step's result and takes no click,
+	     so what is on screen can never run ahead of the step, or away from it. -->
+	<div inert={demo}>
+	{#if !demo}<Guide {session} secondaire={accueil} {connecter} />{/if}
+	<Demander {session} lecture={demo} />
+	{#if session.modele && !demo}<Agent {session} />{/if}
 
 	{#if session.message}<p class="erreur" role="alert">{session.message}</p>{/if}
 	{#if session.faitChoisi}{#key session.faitChoisi.id}<Fiche {session} {corpus} {laboAutorise} />{/key}{/if}
 	{#if session.noeudChoisi}<Noeud {session} />{/if}
 	{#if !session.faitChoisi}<Faits {session} />{/if}
+	{#if !demo}
 	{#if !session.selection}<Ajouter {session} />{/if}
 	{#if session.suivi.signalements.length || session.suivi.sansReponse.length}<Suivi {session} />{/if}
 	{#if session.journal.length}<Journal {session} />{/if}
@@ -102,16 +107,15 @@
 
 	<footer>
 		<p class="trace">
-			{#if session.donnees.fictif}Entreprise et données fictives.{/if}
+			{#if session.donnees.fictif}Données fictives.{/if}
 			{#if session.donnees.source}
 				{@const s = session.donnees.source}
 				Données réelles : <a href={s.url} target="_blank" rel="noreferrer">{s.nom}</a>, licence {s.licence}.
 			{/if}
 			{#if session.modele}
-				Modèle d'IA branché : {session.modele}, appelé seulement quand la recherche ne trouve rien. La valeur ne vient
-				jamais de lui.
+				IA branchée : {session.modele}. La valeur ne vient jamais d'elle.
 			{:else}
-				Aucun modèle d'IA branché : l'assistant trouve par mots-clés.
+				Aucune IA branchée : recherche par mots-clés.
 			{/if}
 		</p>
 		{#if usage.questions}
@@ -120,11 +124,14 @@
 				sans appeler de modèle · {usage.jetons} token{usage.jetons > 1 ? 's' : ''} dépensé{usage.jetons > 1 ? 's' : ''}.
 			</p>
 		{/if}
+		{#if connecter}<a href={connecter}>Connecter une IA à ce cerveau</a>{/if}
 		<Sauvegarde {session} {persister} />
 		<button class="discret" onclick={remettre} onblur={() => (arme = false)}>
 			{arme ? 'Confirmer : tout effacer' : 'Remettre à zéro'}
 		</button>
 	</footer>
+	{/if}
+	</div>
 </aside>
 
 <style>
@@ -135,6 +142,10 @@
 		overscroll-behavior: contain;
 		background: var(--surface);
 		border-left: 1px solid var(--surface-2);
+	}
+	.film :global(:is(#fiche, #noeud) :is(button, form, .actions)),
+	.film :global(.reparer > details:not([open], .controle)) {
+		display: none;
 	}
 	.compteurs {
 		position: sticky;

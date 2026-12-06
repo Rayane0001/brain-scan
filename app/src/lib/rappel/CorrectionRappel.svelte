@@ -1,43 +1,46 @@
 <script lang="ts">
 	import type { Correction, EtatCorrection } from '@brainscan/moteur/rappel/index.ts';
 	import { couper } from '#lib/assistant/reparation.ts';
+	import { ROUTINE } from '../panneau/rappel.svelte.ts';
 	import type { Session } from '../panneau/session.svelte';
 
-	let { correction, session, faitId, lectureSeule = false }: { correction: Correction; session: Session; faitId?: string; lectureSeule?: boolean } = $props();
+	// `deplie`: the message to a person is open; the panel keeps it folded, three near-identical letters are a wall.
+	let { correction, session, faitId, lectureSeule = false, deplie = false }: { correction: Correction; session: Session; faitId?: string; lectureSeule?: boolean; deplie?: boolean } = $props();
 	const etats: Record<EtatCorrection, string> = {
 		a_rediger: 'Rédaction en cours', proposee: 'À approuver', approuvee: 'Approuvée',
 		envoyee_simulee: 'Envoi simulé', rejetee: 'Rejetée', revue_manuelle: 'Revue manuelle', obsolete: 'Obsolète'
 	};
-	const modes = { ia: 'Rédigé par l’IA', secours: 'Texte de secours', injecte: 'Texte injecté' };
+	const modes = { ia: 'rédigé par l’IA', secours: 'texte de secours', injecte: 'texte injecté' };
+	// A text that is not the model's is said only when that is news: a fallback after a failure, not the routine swap.
+	const raison = $derived(ROUTINE.includes(session.raisons[correction.id]) ? '' : session.raisons[correction.id]);
+	const origine = $derived(correction.proposition && (correction.proposition.mode !== 'secours' || raison) ? modes[correction.proposition.mode] : null);
 	const estPage = $derived(correction.cible.type === 'page');
 	const fait = $derived(faitId ? session.faits.find((f) => f.id === faitId) : session.faitChoisi);
 	const editable = $derived(!lectureSeule && (correction.etat === 'a_rediger' || correction.etat === 'proposee' ||
 		correction.etat === 'revue_manuelle' || (!estPage && correction.etat === 'approuvee')));
-	const titre = $derived(correction.etat === 'approuvee' && estPage
-		? 'Correction approuvée — page non modifiée' : etats[correction.etat]);
 	let rejette = $state(false);
 	let motif = $state('');
 </script>
 
-<p class="etat">{titre}</p>
+<p class="etat" data-etat={correction.etat}>{etats[correction.etat]}{#if origine}<span class="mode"> · {origine}</span>{/if}</p>
+{#if raison}<p class="raison">{raison}</p>{/if}
 {#if correction.proposition}
-	<div class="brouillon" data-testid="brouillon-correction">
-		<p class="mode">{modes[correction.proposition.mode]}</p>
-		{#if session.raisons[correction.id]}<p class="raison">{session.raisons[correction.id]}</p>{/if}
-		<p><strong>{correction.proposition.objet}</strong></p>
+	<div class="brouillon" data-testid="brouillon-correction" data-mode={correction.proposition.mode}>
 		{#if correction.cible.type === 'page' && fait?.verite}
 			{@const section = correction.cible.section}
 			{@const [avant, valeur, apres] = couper(correction.proposition.texte, fait.verite)}
-			<blockquote class="texte">{avant}<mark>{valeur}</mark>{apres}</blockquote>
+			<blockquote class="texte">{avant}{#if valeur}<mark>{valeur}</mark>{/if}{apres}</blockquote>
 			{#if session.corrections.some((c) => c.section.id === section && c.valide)}
-				<p class="trace">Vérifié par le code : la valeur décidée y est, l’ancienne n’y est plus.</p>
+				<p class="trace">✓ Vérifié par le code</p>
 			{/if}
 		{:else}
-			<p class="texte">{correction.proposition.texte}</p>
+			<details open={deplie}>
+				<summary>Lire le message</summary>
+				<p><strong>{correction.proposition.objet}</strong></p>
+				<p class="texte">{correction.proposition.texte}</p>
+			</details>
 		{/if}
 	</div>
-{:else if session.raisons[correction.id]}
-	<p class="raison">{session.raisons[correction.id]}</p>
 {/if}
 {#if editable}
 	<div class="actions">
@@ -83,9 +86,12 @@
 
 <style>
 	p { margin: 0.25rem 0; }
-	.etat { color: var(--accord); font-weight: 650; }
-	.brouillon { border-left: 2px solid var(--reparer); padding: 0.25rem 0.65rem; }
-	.mode { color: var(--reparer); font-size: 0.88rem; font-weight: 700; }
+	.etat { color: var(--reparer); font: 700 0.75rem/1.2 var(--mono); letter-spacing: 0.08em; text-transform: uppercase; }
+	.etat[data-etat='approuvee'], .etat[data-etat='envoyee_simulee'] { color: var(--accord); }
+	.mode { color: var(--discret); }
+	.brouillon { border-left: 2px solid var(--surface-2); padding: 0.1rem 0.65rem; }
+	blockquote { margin: 0.2rem 0; }
+	summary { cursor: pointer; color: var(--discret); font-size: 0.88rem; }
 	.raison { font-size: 0.88rem; }
 	.texte { white-space: pre-line; overflow-wrap: anywhere; }
 	.actions, form { display: flex; flex-wrap: wrap; align-items: center; gap: .35rem; margin-top: .5rem; }

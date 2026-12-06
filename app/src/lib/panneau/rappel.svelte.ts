@@ -35,6 +35,8 @@ export type ContexteRappel = {
 export const registreVide = (): RegistreRappel => ({ incidents: {}, journal: [] });
 /** Who the journal writes for a change the AI applied alone, under the visitor's permission. */
 export const PAR_IA = 'IA';
+/** Why a text is not a model's when nothing went wrong: no model plugged, or a value swapped in place. Not worth a line on screen. */
+export const ROUTINE = ['Modèle déterministe de la démonstration.', 'Remplacement mécanique.'];
 const A_CONFIRMER = 'Valeur choisie par l’IA : un humain doit la confirmer avant toute correction.';
 const couvert = new Set(['juste', 'perime', 'exception', 'deja_corrige']);
 const messageErreur = (erreur: unknown) => (erreur instanceof Error ? erreur.message : String(erreur));
@@ -158,7 +160,7 @@ export function creerRappel(ctx: ContexteRappel) {
 		try {
 			const contexte = contexteCorrection(incident.impact, incident.resolution, 'personne', donnees);
 			const brouillon = horsLigne
-				? { proposition: { ...rendre(secours(contexte), contexte), mode: 'secours' as const }, raison: 'Modèle déterministe de la démonstration.' }
+				? { proposition: { ...rendre(secours(contexte), contexte), mode: 'secours' as const }, raison: ROUTINE[0] }
 				: await redigerPersonne(incident, donnees, corpus);
 			if (!encoreActif()) return;
 			for (const c of aRediger) {
@@ -216,7 +218,7 @@ export function creerRappel(ctx: ContexteRappel) {
 			return;
 		}
 		if (agir({ type: 'proposer', id: c.id, proposition })) {
-			raisons = { ...raisons, [c.id]: proposition.mode === 'secours' ? raison ?? 'Remplacement mécanique.' : '' };
+			raisons = { ...raisons, [c.id]: proposition.mode === 'secours' ? raison ?? ROUTINE[1] : '' };
 		}
 	}
 

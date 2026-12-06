@@ -35,7 +35,6 @@
 
 <div class="actions">
 	<button onclick={() => { lab.lancer(); onlance?.(); }} data-testid="lancer">Lancer la simulation</button>
-	<span class="discret-texte">Construit le scénario, génère les réponses, analyse l’impact et ouvre l’incident simulé.</span>
 </div>
 {#if erreurs.length}
 	<ul role="alert">{#each erreurs as e (e)}<li>{e}</li>{/each}</ul>

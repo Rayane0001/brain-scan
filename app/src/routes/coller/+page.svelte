@@ -16,16 +16,18 @@ Air Canada offers reduced bereavement fares if you need to travel because of an 
 # Page « Bereavement travel » d'Air Canada (résumée au §17 de la décision)
 The bereavement policy does not apply to requests for bereavement consideration after travel has been completed.`;
 	// An invented example, so the box is never empty: the visitor replaces it with their own pages.
-	// ?cas=air-canada opens on the real case (the pitch links here).
-	let texte = $state(page.url.searchParams.get('cas') === 'air-canada' ? AIR_CANADA : `# Guide du télétravail
+	const EXEMPLE = `# Guide du télétravail
 Chaque salarié peut télétravailler 2 jours par semaine. Le matériel est commandé sur le portail interne.
 
 # FAQ des nouveaux arrivants
 Combien de jours à distance ? Jusqu'à 3 jours par semaine. Les notes de frais sont remboursées sous 30 jours.
 
 # Politique de frais
-Les notes de frais sont remboursées sous 45 jours. Le plafond d'un repas est de 25 €.`);
+Les notes de frais sont remboursées sous 45 jours. Le plafond d'un repas est de 25 €.`;
+	// ?cas=air-canada opens on the real case (the landing and the pitch link here).
+	let texte = $state(page.url.searchParams.get('cas') === 'air-canada' ? AIR_CANADA : EXEMPLE);
 	let attente = $state(false);
+	let survol = $state(false);
 	let erreur = $state<string | null>(null);
 	let donnees = $state.raw<DonneesCerveau | null>(null);
 	// The last scan survives a reload, or a phone dropping the tab in the background; closing the tab forgets it. Never sent anywhere.
@@ -103,36 +105,66 @@ Les notes de frais sont remboursées sous 45 jours. Le plafond d'un repas est de
 		{#key donnees}<Resultat {donnees} modele={data.ia} />{/key}
 	{:else}
 		<form class="ui" onsubmit={scanner}>
-			<h2>Collez vos documents.</h2>
-			<p>Deux pages ou plus, un titre <code># Nom</code> par page. L'IA relève les règles, le code vérifie chaque citation mot pour mot, et les pages qui se contredisent s'allument.</p>
-			<textarea
-				bind:value={texte}
-				rows="14"
-				aria-label="Vos documents"
-				aria-describedby="taille"
-				required
-				ondragover={(e) => e.preventDefault()}
+			<div class="intro">
+				<h2>Collez vos documents.</h2>
+				<p class="chapo">Deux pages ou plus : Brain Scan montre où elles se contredisent.</p>
+			</div>
+
+			<!-- The whole box takes a drop, so a file let go over the text lands too. -->
+			<div
+				class={['saisie', { survol }]}
+				role="group"
+				aria-label="Vos pages"
+				ondragover={(e) => {
+					e.preventDefault();
+					survol = true;
+				}}
+				ondragleave={() => (survol = false)}
 				ondrop={(e) => {
 					e.preventDefault();
+					survol = false;
 					lire(e.dataTransfer?.files);
 				}}
-			></textarea>
-			<p class="note" id="taille">
-				<span class={{ trop }}>{texte.length.toLocaleString('fr-FR')} / {MAX.toLocaleString('fr-FR')} caractères</span> ·
-				<label class="fichiers">ou déposez vos fichiers .pdf / .md / .txt<input type="file" multiple accept=".pdf,.md,.markdown,.txt,application/pdf,text/plain,text/markdown" onchange={(e) => lire(e.currentTarget.files)} /></label>
-			</p>
-			<p class="note">
-				Un cas réel :
-				<button type="button" class="lien" onclick={() => (texte = AIR_CANADA)}>le chatbot d'Air Canada contre sa propre page</button>
-				(<a href="https://www.canlii.org/en/bc/bccrt/doc/2024/2024bccrt149/2024bccrt149.html" target="_blank" rel="noreferrer">décision 2024 BCCRT 149</a>).
-			</p>
-			{#if !data.ia}
-				<p role="alert">L'IA n'est pas branchée sur ce serveur : la lecture de nouveaux documents est indisponible.</p>
-			{:else}
-				<button disabled={attente || trop}>{attente ? `L'IA lit vos documents… (${Math.ceil(texte.length / 7000) * 6} s environ)` : 'Scanner'}</button>
-			{/if}
-			{#if erreur}<p role="alert">{erreur}</p>{/if}
-			<p class="note">Rien n'est gardé sur nos serveurs : le texte part à l'IA le temps de la lecture, les adresses e-mail en sont retirées avant. Le résultat reste dans cet onglet jusqu'à sa fermeture.</p>
+			>
+				<label class="depot">
+					<strong>Glissez ou déposez vos fichiers ici</strong>
+					<span>.pdf · .md · .txt</span>
+					<input type="file" multiple accept=".pdf,.md,.markdown,.txt,application/pdf,text/plain,text/markdown" onchange={(e) => lire(e.currentTarget.files)} />
+				</label>
+				<div class="exemples">
+					<span>Ou partez d’un exemple :</span>
+					<button type="button" class="discret" aria-pressed={texte === EXEMPLE} onclick={() => (texte = EXEMPLE)}>Exemple inventé</button>
+					<button type="button" class="discret" aria-pressed={texte === AIR_CANADA} onclick={() => (texte = AIR_CANADA)}>Cas réel : Air Canada</button>
+				</div>
+				<textarea bind:value={texte} rows="13" aria-label="Vos documents" aria-describedby="taille" required></textarea>
+				<p class="note" id="taille">
+					<span class={{ trop }}>{texte.length.toLocaleString('fr-FR')} / {MAX.toLocaleString('fr-FR')} caractères</span>
+					· un titre <code># Nom</code> par page
+				</p>
+				{#if !data.ia}
+					<p role="alert">L'IA n'est pas branchée sur ce serveur : la lecture de nouveaux documents est indisponible.</p>
+				{:else}
+					<button class="scanner" disabled={attente || trop}>
+						{attente ? `L'IA lit vos documents… (${Math.ceil(texte.length / 7000) * 6} s environ)` : 'Trouver les contradictions'}
+					</button>
+				{/if}
+				{#if erreur}<p role="alert">{erreur}</p>{/if}
+			</div>
+
+			<div class="suite">
+				<ol>
+					<li><b>1</b> L’IA relève les règles.</li>
+					<li><b>2</b> Le code vérifie chaque citation, mot pour mot.</li>
+					<li><b>3</b> Les pages qui se contredisent s’allument.</li>
+				</ol>
+				<p class="note">
+					Rien n'est gardé sur nos serveurs : le texte part à l'IA le temps de la lecture, les adresses e-mail en sont retirées avant.
+					Le résultat reste dans cet onglet jusqu'à sa fermeture.
+				</p>
+				<p class="note">
+					Le cas réel : <a href="https://www.canlii.org/en/bc/bccrt/doc/2024/2024bccrt149/2024bccrt149.html" target="_blank" rel="noreferrer">Moffatt v. Air Canada, 2024 BCCRT 149</a>.
+				</p>
+			</div>
 		</form>
 	{/if}
 </main>
@@ -166,59 +198,81 @@ Les notes de frais sont remboursées sous 45 jours. Le plafond d'un repas est de
 		color: var(--accord);
 		text-decoration: none;
 	}
+
+	/* What it is on the left, the box to fill on the right; on a phone the box comes straight after the title. */
 	form {
 		box-sizing: border-box;
-		width: min(46rem, 100%);
+		display: grid;
+		grid-template: 'intro saisie' auto 'suite saisie' 1fr / minmax(0, 5fr) minmax(0, 7fr);
+		gap: 2rem 4rem;
+		align-content: start;
+		width: min(78rem, 100%);
 		margin: 0 auto;
-		padding: 1.2rem 1rem 3rem;
+		padding: clamp(1.5rem, 5vw, 4rem) clamp(1rem, 4vw, 3rem) 4rem;
+	}
+	.intro {
+		grid-area: intro;
+	}
+	.saisie {
+		grid-area: saisie;
+	}
+	.suite {
+		grid-area: suite;
 	}
 	h2 {
-		margin: 1.2rem 0 0.4rem;
-		font-size: clamp(2rem, 6vw, 3.2rem);
-		line-height: 1.05;
-		letter-spacing: -0.02em;
-		color: var(--accord);
+		margin: 0 0 1rem;
+		font-size: clamp(2.2rem, 3.6vw, 3.25rem);
+		line-height: 1.02;
+		letter-spacing: -0.035em;
 	}
-	textarea {
-		display: block;
-		box-sizing: border-box;
-		width: 100%;
-		margin: 1rem 0 0.5rem;
-		padding: 0.8rem;
-		font: 0.9rem/1.5 var(--mono);
-		color: var(--encre);
+	.chapo {
+		margin: 0;
+		max-width: 34ch;
+		font-size: 1.15rem;
+		line-height: 1.5;
+	}
+
+	.saisie {
+		display: grid;
+		gap: 0.9rem;
+		padding: 1.25rem;
 		background: var(--surface);
 		border: 1px solid var(--surface-2);
+		border-radius: var(--rayon);
 	}
-	.note {
-		font-size: 0.85rem;
+	.saisie.survol {
+		border-color: var(--accord);
+	}
+	.depot {
+		position: relative;
+		display: grid;
+		justify-items: center;
+		gap: 0.2rem;
+		margin: 0;
+		padding: 1.4rem 1rem;
+		text-align: center;
+		border: 1px dashed var(--discret);
+		border-radius: var(--rayon);
+		cursor: pointer;
+	}
+	.depot strong {
+		font-size: 1.05rem;
+	}
+	.depot span {
+		font: 600 0.8rem/1.3 var(--mono);
+		letter-spacing: 0.06em;
 		color: var(--discret);
 	}
-	.trop {
-		color: var(--conflit);
-	}
-	button.lien {
-		all: unset;
+	.survol .depot {
+		border-color: var(--accord);
 		color: var(--accord);
-		text-decoration: underline;
-		cursor: pointer;
 	}
-	button.lien:focus-visible {
-		outline: 2px solid var(--accord);
-		outline-offset: 2px;
-	}
-	.fichiers {
-		position: relative;
-		color: var(--accord);
-		text-decoration: underline;
-		cursor: pointer;
-	}
-	.fichiers:focus-within {
+	.depot:focus-within {
 		outline: 2px solid var(--accord);
 		outline-offset: 2px;
 	}
 	/* Hidden but focusable; the label takes the clicks. */
-	.fichiers input {
+	.depot input {
 		position: absolute;
 		inset: 0;
 		pointer-events: none;
@@ -226,8 +280,84 @@ Les notes de frais sont remboursées sous 45 jours. Le plafond d'un repas est de
 		height: 1px;
 		opacity: 0;
 	}
-	[role='alert'] {
+	.exemples {
+		display: flex;
+		flex-wrap: wrap;
+		align-items: center;
+		gap: 0.5rem;
+		font-size: 0.9rem;
+		color: var(--discret);
+	}
+	.exemples button {
+		min-height: 2.25rem;
+		padding-block: 0.3rem;
+		font-size: 0.85rem;
+	}
+	textarea {
+		display: block;
+		box-sizing: border-box;
+		width: 100%;
+		padding: 0.8rem;
+		font: 0.9rem/1.5 var(--mono);
+		color: var(--encre);
+		background: var(--fond);
+		border: 1px solid var(--surface-2);
+		border-radius: 0.6rem;
+		resize: vertical;
+	}
+	.scanner {
+		min-height: 3.5rem;
+		font-size: 1.05rem;
+	}
+	.note {
+		margin: 0;
+		font-size: 0.85rem;
+		line-height: 1.5;
+		color: var(--discret);
+	}
+	.trop {
 		color: var(--conflit);
+	}
+	[role='alert'] {
+		margin: 0;
+		color: var(--conflit);
+	}
+
+	.suite {
+		display: grid;
+		align-content: start;
+		gap: 1rem;
+	}
+	.suite ol {
+		display: grid;
+		gap: 0.75rem;
+		margin: 0 0 0.5rem;
+		padding: 0;
+		list-style: none;
+	}
+	.suite li {
+		display: flex;
+		align-items: center;
+		gap: 0.75rem;
+		font-weight: 600;
+	}
+	.suite b {
+		display: grid;
+		place-items: center;
+		flex: none;
+		width: 2rem;
+		height: 2rem;
+		font: 700 0.95rem/1 var(--mono);
+		color: var(--fond);
+		background: var(--accord);
+		border-radius: 50%;
+	}
+
+	@media (max-width: 60rem) {
+		form {
+			grid-template: 'intro' 'saisie' 'suite' / minmax(0, 1fr);
+			gap: 1.5rem;
+		}
 	}
 	@media (max-width: 760px) {
 		main.scanne {
@@ -236,9 +366,15 @@ Les notes de frais sont remboursées sous 45 jours. Le plafond d'un repas est de
 		h1 {
 			font-size: 1.2rem;
 		}
-		/* The Scan button stays above the fold of a phone. */
+		/* The button to scan stays within reach on a phone. */
 		textarea {
-			height: 10rem;
+			height: 9rem;
+		}
+		.saisie {
+			padding: 0.9rem;
+		}
+		.depot {
+			padding: 1rem;
 		}
 		header {
 			gap: 0.4rem;

@@ -1,13 +1,14 @@
 <script lang="ts">
-	import { donnees } from '@brainscan/moteur/donnees.ts';
-	import { enConflit, repondre } from '@brainscan/moteur/moteur.ts';
-	import { page } from '$app/state';
+	import Forme from '@brainscan/cerveau/Forme.svelte';
 	import Recit from '#lib/vitrine/Recit.svelte';
 
-	const cible = donnees.faits.find(enConflit);
-	if (!cible) throw new Error('Vitrine : aucun fait en conflit dans les données');
-	const appel = '/api/v1/vues/frais/rechercher?q=plafond repas';
-	const json = JSON.stringify({ fait: cible.id, reponse: repondre(cible, donnees.sections) }, null, 2);
+	// What the AI may not do, and what happens in its place.
+	const regles = [
+		['Choisir la vérité', 'Un humain choisit la bonne valeur.'],
+		['Écrire à vos équipes', 'Un message au modèle fixe, envoyé après votre accord.'],
+		['Voir vos clés', 'La clé du modèle reste sur le serveur.'],
+		['Tourner pour rien', 'Appelée seulement quand la recherche ne trouve rien.']
+	];
 </script>
 
 <svelte:head>
@@ -16,6 +17,8 @@
 		name="description"
 		content="Brain Scan trouve où les documents de votre entreprise se contredisent, empêche votre IA de répéter l'erreur, puis répare les pages et prévient les personnes concernées."
 	/>
+	<!-- The film's poster is the largest thing on the first screen: asked for with the page, not after its styles. -->
+	<link rel="preload" as="image" href="/film/brain-scan.webp" fetchpriority="high" />
 </svelte:head>
 
 <div class="vitrine ui">
@@ -24,7 +27,7 @@
 			<a class="marque" href="/" aria-label="Brain Scan, accueil">Brain Scan</a>
 			<nav aria-label="Principal">
 				<a class="lien-nav" href="/connecter">Connecter une IA</a>
-				<a class="bouton discret" href="/scan?demo">Lancer la démo</a>
+				<a class="bouton" href="/scan?demo">Voir la démo</a>
 			</nav>
 		</div>
 	</header>
@@ -32,47 +35,24 @@
 	<main>
 		<Recit />
 
-		<section class="api borne" aria-labelledby="t-api">
-			<div class="api-texte">
-				<h2 id="t-api">Votre IA passe par le cerveau.</h2>
-				<p>Elle reçoit une valeur avec sa source, ou un refus quand vos pages se contredisent.</p>
-				<a class="bouton discret" href="/connecter">Essayer l’appel</a>
-			</div>
-			<div class="code">
-				<!-- svelte-ignore a11y_no_noninteractive_tabindex (a block that scrolls sideways must be reachable from the keyboard) -->
-				<pre tabindex="0" aria-label="Appel"><code>curl "{page.url.origin}{appel}"</code></pre>
-				<!-- svelte-ignore a11y_no_noninteractive_tabindex (same) -->
-				<pre tabindex="0" aria-label="Réponse"><code>{json}</code></pre>
-			</div>
-		</section>
-
 		<section class="regles borne" aria-labelledby="t-regles">
 			<h2 id="t-regles">Ce que l’IA n’a pas le droit de faire.</h2>
-			<dl>
-				<div>
-					<dt>Choisir la vérité</dt>
-					<dd>Sur un fait en conflit, elle refuse. Un humain choisit la bonne valeur.</dd>
-				</div>
-				<div>
-					<dt>Écrire à vos équipes</dt>
-					<dd>Les rappels suivent un modèle fixe, envoyés après votre accord.</dd>
-				</div>
-				<div>
-					<dt>Voir vos clés</dt>
-					<dd>La clé du modèle reste sur le serveur, jamais dans le navigateur.</dd>
-				</div>
-				<div>
-					<dt>Tourner pour rien</dt>
-					<dd>La recherche répond d’abord. Le modèle n’est appelé que si elle ne trouve rien.</dd>
-				</div>
-			</dl>
+			<ul>
+				{#each regles as [interdit, place] (interdit)}
+					<li>
+						<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9.5" /><path d="M5.3 5.3l13.4 13.4" /></svg>
+						<h3>{interdit}</h3>
+						<p><Forme etat="accorde" /> {place}</p>
+					</li>
+				{/each}
+			</ul>
 		</section>
 
 		<section class="fin" aria-labelledby="t-fin">
 			<div class="borne">
 				<h2 id="t-fin">Combien de contradictions chez vous ?</h2>
-				<p>La démo complète en six étapes, sans compte, au clavier ou à la souris.</p>
-				<a class="bouton cta" href="/scan?demo">Lancer la démo</a>
+				<p>La démo complète en six étapes, sans compte.</p>
+				<a class="bouton cta" href="/scan?demo">Voir la démo</a>
 			</div>
 		</section>
 	</main>
@@ -178,69 +158,47 @@
 		padding-inline: var(--s-lg);
 	}
 
-	/* API */
-	.api {
-		display: grid;
-		grid-template-columns: minmax(0, 5fr) minmax(0, 7fr);
-		gap: var(--s-2xl);
-		align-items: center;
-		padding-block: var(--s-4xl);
-		border-top: var(--trait);
-	}
-	.api-texte {
-		display: grid;
-		justify-items: start;
-		gap: var(--s-lg);
-	}
-	.code {
-		display: grid;
-		gap: var(--s-xs);
-		min-width: 0;
-	}
-	pre {
-		margin: 0;
-		padding: var(--s-md) var(--s-lg);
-		overflow-x: auto;
-		font: 400 0.85rem/1.55 var(--police-code);
-		background: var(--surface);
-		border: var(--trait);
-		border-radius: var(--rayon);
-	}
-	pre:first-child {
-		color: var(--accord);
-	}
-
-	/* Rules */
+	/* Rules: each box is a ban on top, and under the line what happens instead. */
 	.regles {
 		display: grid;
 		gap: var(--s-2xl);
 		padding-block: var(--s-3xl) var(--s-4xl);
+		border-top: var(--trait);
 	}
 	.regles h2 {
 		max-width: 16ch;
 		font-size: clamp(2.2rem, 4.6vw, 4.5rem);
 	}
-	.regles dl {
+	.regles ul {
 		display: grid;
 		grid-template-columns: repeat(4, minmax(0, 1fr));
+		gap: var(--s-md);
+	}
+	.regles li {
+		display: grid;
+		grid-template-rows: auto 1fr auto;
+		gap: var(--s-md);
+		padding: var(--s-lg);
+		background: var(--surface);
+		border: var(--trait);
+		border-radius: var(--rayon);
+	}
+	.regles svg {
+		width: 3rem;
+		height: 3rem;
+		fill: none;
+		stroke: var(--conflit);
+		stroke-width: 2;
+		stroke-linecap: round;
+	}
+	.regles h3 {
 		margin: 0;
-		border-top: 3px solid;
-		border-image: var(--spectre) 1;
-	}
-	.regles dl > div {
-		padding: var(--s-lg) var(--s-lg) 0 0;
-	}
-	.regles dl > div + div {
-		padding-left: var(--s-lg);
-		border-left: var(--trait);
-	}
-	.regles dt {
-		font: 600 1.25rem/1.2 var(--police-titre);
+		font: 600 1.35rem/1.15 var(--police-titre);
 		letter-spacing: -0.02em;
-		text-decoration: line-through 2px var(--conflit);
 	}
-	.regles dd {
-		margin: var(--s-sm) 0 0;
+	.regles li p {
+		padding-top: var(--s-md);
+		border-top: var(--trait);
 	}
 
 	/* Close: the page's one change of ground. */
@@ -287,25 +245,29 @@
 	@media (max-width: 60rem) {
 		.vitrine {
 			--nav: 3.5rem;
-			--cerveau: 42svh;
 		}
 		.lien-nav {
 			display: none;
 		}
-		.api {
+		.regles ul {
+			grid-template-columns: repeat(2, minmax(0, 1fr));
+		}
+	}
+	@media (max-width: 36rem) {
+		.regles ul {
 			grid-template-columns: minmax(0, 1fr);
-			padding-block: var(--s-3xl);
 		}
-		.regles dl {
-			grid-template-columns: minmax(0, 1fr);
+		/* On a phone the sign sits beside the title: four boxes stay short. */
+		.regles li {
+			grid-template: auto auto / auto minmax(0, 1fr);
+			align-items: center;
 		}
-		.regles dl > div + div {
-			padding-left: 0;
-			border-left: 0;
-			border-top: var(--trait);
+		.regles svg {
+			width: 2.25rem;
+			height: 2.25rem;
 		}
-		.regles dl > div {
-			padding-bottom: var(--s-lg);
+		.regles li p {
+			grid-column: 1 / -1;
 		}
 	}
 </style>

@@ -21,7 +21,6 @@
 		const ids = new Set(incident.impact.recus.map(({ recu }) => recu.id));
 		return session.recus.filter((r) => r.fait === incident.fait && r.origine === 'session' && !ids.has(r.id));
 	});
-	const compte = (n: number, nom: string, qualificatif: string) => `${n} ${nom}${n > 1 ? 's' : ''} ${qualificatif}${n > 1 ? 's' : ''}`;
 	const rapport = $derived(rapportDeterministe(contexteRapport(incident, session.donnees)));
 	let detailsCorrections = $state<HTMLDetailsElement>();
 	let detailsVerification = $state<HTMLDetailsElement>();
@@ -56,7 +55,6 @@
 		(c.cible.type === 'page' && c.etat === 'approuvee') || c.etat === 'envoyee_simulee' || c.etat === 'rejetee').length);
 	const peutClore = $derived(incident.statut === 'ouvert' && !enAttente &&
 		session.resultatsVerification.length > 0 && session.resultatsVerification.every((r) => r.ok));
-	const recusAffectes = $derived(incident.impact.compteurs.errone + incident.impact.compteurs.incertain + incident.impact.compteurs.invalide);
 </script>
 
 <div class="reparer" aria-labelledby="titre-reparer" {@attach visible('start')}>
@@ -67,11 +65,9 @@
 		<strong>{incident.resolution.valeur} {fait?.unite}</strong>
 	</p>
 	{#if session.panne}<p role="alert">IA en panne : {session.panne}</p>{/if}
-	<p data-testid="bilan-rappel">{compte(documents, 'document', 'affecté')} · {compte(recusAffectes, 'reçu', 'affecté')} · {compte(personnes.length, 'destinataire', 'unique')}</p>
-	{#if !incident.impact.recus.length}<p class="trace">Aucun reçu enregistré pour cette décision.</p>{/if}
-	{#if incertain}<p class="trace">{incertain} {incertain === 1 ? 'reçu' : 'reçus'} à vérifier dans Impact.</p>{/if}
+	<p data-testid="bilan-rappel">{pluriel(documents, 'page')} à corriger · {pluriel(personnes.length, 'personne')} à prévenir</p>
+	{#if incertain}<p class="trace">{pluriel(incertain, 'reçu')} à vérifier dans Impact.</p>{/if}
 	<div class="actions">
-		<a class="bouton discret" href={lien('/scan/rappel/incidents', page.url, { incident: incident.id })}>Ouvrir l’incident dans Rappel</a>
 		{#if incident.statut === 'ouvert' && !session.aConfirmer(incident.fait) && aApprouver}
 			<button onclick={() => session.toutApprouver(incident.fait)}>Tout approuver</button>
 		{:else if incident.statut === 'ouvert' && aEnvoyer}
@@ -85,11 +81,12 @@
 		{:else}
 			<button onclick={verifier}>Vérifier l’assistant</button>
 		{/if}
+		<a class="bouton discret" href={lien('/scan/rappel/incidents', page.url, { incident: incident.id })}>Ouvrir l’incident dans Rappel</a>
 	</div>
 	<details bind:this={detailsCorrections} open>
 		<summary>Corrections</summary>
 		{#if pages.length}
-			<h4>{pages.every((c) => c.etat === 'approuvee') ? 'Pages corrigées' : 'Pages qui disent encore autre chose'}</h4>
+			<h4 class="pages">{pages.every((c) => c.etat === 'approuvee') ? 'Pages corrigées' : 'Pages à corriger'}</h4>
 			<ul class="cibles">
 				{#each pages as correction (correction.id)}
 					{#if correction.cible.type === 'page'}
@@ -111,7 +108,7 @@
 		{/if}
 
 		{#if personnes.length}
-			<h4>Personnes qui ont reçu une autre valeur</h4>
+			<h4 class="personnes">{personnes.every((c) => c.etat === 'envoyee_simulee') ? 'Personnes prévenues' : 'Personnes à prévenir'}</h4>
 			<ul class="cibles">
 				{#each personnes as correction (correction.id)}
 					{#if correction.cible.type === 'personne'}
@@ -171,7 +168,7 @@
 			<p>{hypothese.texte} {hypothese.verification}</p>
 		{/each}
 	</details>
-	<details bind:this={detailsVerification}>
+	<details bind:this={detailsVerification} class={{ controle: session.resultatsVerification.length }}>
 		<summary>Vérification et rapport{session.resultatsVerification.length ? ` · ${session.resultatsVerification.filter((r) => r.ok).length} / ${session.resultatsVerification.length} réussies` : ''}</summary>
 		<p>Les corrections de documents restent à reporter dans les sources. Les notifications sont simulées.</p>
 		{#if session.resultatsVerification.length}

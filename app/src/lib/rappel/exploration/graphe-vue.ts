@@ -14,10 +14,16 @@ export const NATURES: Record<NatureLien, { libelle: string; trait: string }> = {
 };
 export type NoeudPlace = NoeudImpact & { x: number; y: number };
 export type LienPlace = LienImpact & { d: string };
-export type Disposition = { largeur: number; hauteur: number; noeuds: NoeudPlace[]; liens: LienPlace[] };
+/** `x` is a card's left edge and `y` its middle; `carte` is the width every card shares. */
+export type Disposition = { largeur: number; hauteur: number; carte: number; colonnes: { x: number; titre: string }[]; noeuds: NoeudPlace[]; liens: LienPlace[] };
 
-const LIGNE = 40;
-const MARGE = 34;
+// One word above each column: the graph reads left to right without a legend for the nodes.
+const TITRES = ['Liés', 'Fait décidé', 'Pages', 'Assistants', 'Réponses', 'Personnes'];
+const LIGNE = 50;
+const MARGE = 20;
+const ENTETE = 30;
+// The room kept between two columns for the links, so a link never runs under a name.
+const ECART = 48;
 export const LARGEUR_MOBILE = 760;
 export type ModeGraphe = 'graphe' | 'liste';
 
@@ -25,7 +31,7 @@ export function modePourLargeur(largeur: number, actuel: ModeGraphe, choisiManue
 	return choisiManuellement ? actuel : largeur <= LARGEUR_MOBILE ? 'liste' : 'graphe';
 }
 
-export function disposer(g: GrapheImpact, largeur = 1320): Disposition {
+export function disposer(g: GrapheImpact, largeur = 1200): Disposition {
 	const utilisees = [...new Set(g.noeuds.map((n) => COLONNES[n.genre]))].sort((a, b) => a - b);
 	const parColonne = new Map(utilisees.map((rang) => [
 		rang,
@@ -69,23 +75,28 @@ export function disposer(g: GrapheImpact, largeur = 1320): Disposition {
 	}
 
 	const colonnes = utilisees.map((rang) => (parColonne.get(rang) ?? []).map((id) => parId.get(id) as NoeudImpact));
-	const largeurEtiquette = 240;
-	const hauteur = Math.max(1, ...colonnes.map((c) => c.length)) * LIGNE + 2 * MARGE;
-	const pas = utilisees.length > 1 ? (largeur - 2 * MARGE - largeurEtiquette) / (utilisees.length - 1) : 0;
-	const xs = utilisees.map((_, i) => (utilisees.length > 1 ? MARGE + i * pas : largeur / 2));
+	const nb = utilisees.length;
+	const carte = Math.min(230, Math.floor((largeur - 2 * MARGE - (nb - 1) * ECART) / nb));
+	const hauteur = Math.max(1, ...colonnes.map((c) => c.length)) * LIGNE + ENTETE + 2 * MARGE;
+	const pas = nb > 1 ? (largeur - 2 * MARGE - carte) / (nb - 1) : 0;
+	const xs = utilisees.map((_, i) => (nb > 1 ? MARGE + i * pas : (largeur - carte) / 2));
 	const places = new Map<string, NoeudPlace>();
 	colonnes.forEach((noeuds, i) => {
 		// Each column is centred vertically, so a short column does not hug the top edge.
-		const haut = (hauteur - noeuds.length * LIGNE) / 2 + LIGNE / 2;
+		const haut = ENTETE + (hauteur - ENTETE - noeuds.length * LIGNE) / 2 + LIGNE / 2;
 		noeuds.forEach((n, j) => places.set(n.id, { ...n, x: xs[i], y: haut + j * LIGNE }));
 	});
 	const liens = g.liens.map((l) => {
 		const [a, b] = [places.get(l.source), places.get(l.cible)];
 		if (!a || !b) throw new Error(`Lien vers un nœud absent : ${l.source} → ${l.cible}`);
-		const mx = (a.x + b.x) / 2;
-		return { ...l, d: `M${a.x},${a.y} C${mx},${a.y} ${mx},${b.y} ${b.x},${b.y}` };
+		// A link leaves a card by its right edge and enters the next by its left edge: it never crosses a name.
+		const [gauche, droite] = a.x <= b.x ? [a, b] : [b, a];
+		const x1 = gauche.x + carte;
+		const x2 = gauche.x === droite.x ? x1 : droite.x;
+		const mx = gauche.x === droite.x ? x1 + ECART / 2 : (x1 + x2) / 2;
+		return { ...l, d: `M${x1},${gauche.y} C${mx},${gauche.y} ${mx},${droite.y} ${x2},${droite.y}` };
 	});
-	return { largeur, hauteur, noeuds: [...places.values()], liens };
+	return { largeur, hauteur, carte, colonnes: utilisees.map((rang, i) => ({ x: xs[i], titre: TITRES[rang] })), noeuds: [...places.values()], liens };
 }
 
 export type Preuve = { titre: string; genre: string; lignes: [string, string][]; citations: { texte: string; source: string }[] };

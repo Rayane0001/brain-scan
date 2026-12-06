@@ -1,57 +1,74 @@
 import { enConflit } from '@brainscan/moteur/moteur.ts';
 import type { Session } from './session.svelte.ts';
 
-/** The demo journey on one session: see, decide, repair. Shared by demo mode and the landing page's story. */
+/** The demo journey on one session, one step per word. Shared by demo mode and the landing page's story. */
+export const TEMPS_DEMO = ['Détecter', 'Analyser', 'Décider', 'Corriger', 'Rappeler', 'Vérifier'] as const;
+
 export function parcours(session: Session) {
-	const cible = session.donnees.faits.find(enConflit);
+	const { faits, sections, recus } = session.donnees;
+	const cible = faits.find(enConflit);
 	if (!cible) throw new Error('Parcours : aucun fait en conflit dans les données');
 	const question = `${cible.sujet} ?`;
 	const valeur = cible.enonces[0].valeur;
 	const choisie = `${valeur} ${cible.unite}`.trim();
-	// A real corpus has no logged answers yet: the repair is then about pages only.
-	const prevenus = session.donnees.recus.some((r) => r.fait === cible.id && r.valeur_donnee !== valeur);
+	const n = (nombre: number, un: string, plusieurs: string) => `${nombre} ${nombre > 1 ? plusieurs : un}`;
+	const conflits = faits.filter(enConflit).length;
+	const fausses = cible.enonces.filter((e) => e.valeur !== valeur).length;
+	// A real corpus has no logged answers yet: there is then nobody to recall.
+	const recues = recus.filter((r) => r.fait === cible.id && r.valeur_donnee !== valeur);
+	const prevenus = [...new Set(recues.map((r) => r.destinataire))];
+	const personnes = prevenus.length;
+	const page = (id: string) => {
+		const s = sections.find((s) => s.id === id);
+		if (!s) throw new Error(`Parcours : section ${id} introuvable`);
+		return s.page;
+	};
+	// What each step leaves on screen, in figures and names: the tour draws it next to its caption.
+	const bilan = {
+		pages: sections.length,
+		conflits,
+		unite: cible.unite,
+		valeurs: [...new Set(cible.enonces.map((e) => e.valeur))],
+		corrigees: cible.enonces.filter((e) => e.valeur !== valeur).map((e) => ({ page: page(e.section), valeur: e.valeur })),
+		prevenus,
+		source: page(cible.enonces[0].section)
+	};
 
 	const etapes = [
 		{
-			temps: 'Voir',
-			texte: "Toute la documentation d'une entreprise : chaque point est une information, chaque trait un lien.",
-			action: () => session.remettreAZero()
-		},
-		{
-			temps: 'Voir',
-			texte: 'Le scan allume en magenta les faits que deux pages énoncent avec deux valeurs différentes.',
-			action: () => session.scanner()
-		},
-		{
-			temps: 'Choisir',
-			texte: "On pose la question à l'assistant. Il refuse de répondre : les pages se contredisent.",
-			action: () => session.demander(question, 'visiteur', 'assistant intégré', true)
-		},
-		{
-			temps: 'Choisir',
-			texte: `Un humain choisit la valeur en vigueur : ${choisie}. Tout ce qui porte encore l'ancienne apparaît.`,
-			action: () => session.trancher(cible.id, valeur, 'visiteur', '', undefined, true)
-		},
-		{
-			temps: 'Réparer',
-			// VCA keeps the prevenus wording; Rappel also simulates the send after approval (no-op when nobody was warned).
-			texte: prevenus
-				? "On approuve : les pages sont corrigées, les personnes qui avaient reçu l'ancienne valeur sont prévenues."
-				: "On approuve : la page fautive est corrigée, et le code vérifie que l'ancienne valeur n'y est plus.",
+			texte: `${n(sections.length, 'page scannée', 'pages scannées')} : ${n(conflits, 'contradiction', 'contradictions')}.`,
 			action: () => {
-				session.toutApprouver(cible.id);
-				session.envoyerTout(cible.id);
+				session.remettreAZero();
+				return session.scanner();
 			}
 		},
 		{
-			temps: 'Réparer',
-			texte: "La même question : l'assistant répond maintenant, avec sa source.",
+			texte: "On pose la question à l'assistant : il refuse, les pages se contredisent.",
+			action: () => session.demander(question, 'visiteur', 'assistant intégré', true)
+		},
+		{
+			texte: `Un humain tranche : ${choisie}.`,
+			action: () => session.trancher(cible.id, valeur, 'visiteur', '', undefined, true)
+		},
+		{
+			texte: `${n(fausses, 'page corrigée', 'pages corrigées')}. Le code vérifie que l'ancienne valeur n'y est plus.`,
+			action: () => session.toutApprouver(cible.id)
+		},
+		{
+			texte: personnes
+				? `${n(personnes, 'personne avait', 'personnes avaient')} reçu ${recues[0].valeur_donnee} ${cible.unite} : le correctif part à chacune.`
+				: "Aucune mauvaise réponse n'était partie : personne à prévenir.",
+			// A no-op when nobody was warned.
+			action: () => session.envoyerTout(cible.id)
+		},
+		{
+			texte: "Même question : l'assistant répond, source à l'appui.",
 			action: () => {
 				session.verifier();
 				return session.demander(question, 'visiteur', 'assistant intégré', true);
 			}
 		}
-	];
+	].map((etape, i) => ({ ...etape, temps: TEMPS_DEMO[i] }));
 
 	let i = $state(0);
 	let file = Promise.resolve();
@@ -68,6 +85,7 @@ export function parcours(session: Session) {
 		cible,
 		question,
 		valeur,
+		bilan,
 		etapes,
 		aller,
 		get i() {
