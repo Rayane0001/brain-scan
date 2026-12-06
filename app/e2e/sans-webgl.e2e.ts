@@ -20,3 +20,9 @@ test('without WebGL, the pitch deck and the landing drop the brain cleanly inste
 	await expect(page.locator('.erreur')).toBeHidden();
 	await expect(page.getByRole('heading', { level: 1 })).toBeVisible();
 });
+
+test('without WebGL, the scan says so in the page language, without the raw error', async ({ page }) => {
+	await page.goto('/scan?demo');
+	await expect(page.locator('.erreur')).toHaveText('No 3D on this device: here is the brain as a list.');
+	await expect(page.getByRole('group', { name: 'The company’s brain' }).getByRole('button', { name: /Plafond repas en déplacement/ })).toBeVisible();
+});

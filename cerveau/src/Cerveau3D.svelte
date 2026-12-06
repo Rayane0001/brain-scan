@@ -120,7 +120,7 @@
 				.catch((e: unknown) => {
 					// No WebGL (old GPU, blocked driver): say so and fall back to the list, never a blank square.
 					console.error(e);
-					erreur = `La 3D ne démarre pas sur cet appareil (${e instanceof Error ? e.message : e}). Vue en liste.`;
+					erreur = tr('Pas de 3D sur cet appareil : voici le cerveau en liste.', 'No 3D on this device: here is the brain as a list.');
 					liste = true;
 				});
 		};
@@ -168,6 +168,8 @@
 	></canvas>
 
 	<div class="calque" role="group" aria-label={tr("Cerveau de l'entreprise", 'The company’s brain')}>
+		<!-- In the list's own flow: it never covers a node. -->
+		{#if erreur}<p class="erreur" role="alert">{erreur}</p>{/if}
 		{#each noeuds as n, i (n.id)}
 			{@const etat = etats[n.id] ?? 'neutre'}
 			<!-- The rotation holds while a neuron is pointed at or focused, so its label never slides away. -->
@@ -201,8 +203,6 @@
 		<svg class="fil" aria-hidden="true"><line x1={fil[0]} y1={fil[1]} x2={fil[2]} y2={fil[3]} /></svg>
 	{/if}
 	<Consigne {relier} {liste} {trouves} premier={premier && libelle(premier)} isole={isole && libelle(isole)} onannuler={basculerRelier} />
-	{#if erreur}<p class="erreur" role="alert">{erreur}</p>{/if}
-
 	<div class="outils">
 		<Chercher {noeuds} {onselect} />
 		{#if onlien}
@@ -452,9 +452,8 @@
 		stroke-dasharray: 5 5;
 	}
 	.erreur {
-		position: absolute;
-		inset: auto 0.8rem 3rem;
-		margin: 0;
+		margin: 0 0 0.6rem;
+		font-size: 0.8rem;
 		padding: 0.5rem 0.7rem;
 		border: 1px solid var(--conflit);
 		background: var(--surface);
