@@ -32,7 +32,7 @@
 		{#if session.panne}<p role="alert">IA en panne : {session.panne}</p>{/if}
 
 		{#if session.corrections.length}
-			<h3>Pages qui disent encore autre chose</h3>
+			<h3>{session.corrections.every((c) => c.approuvee) ? 'Pages corrigées' : 'Pages qui disent encore autre chose'}</h3>
 			<ul>
 				{#each session.corrections as c (c.cle)}
 					{@const [avant, valeur, apres] = couper(c.texte, verite)}
