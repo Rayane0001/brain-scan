@@ -2,7 +2,7 @@
 	import { browser } from '$app/env';
 
 	// The film under the hero, in the browser's own player: play and pause, timeline, volume, full screen, keyboard.
-	// Nothing of it loads before the visitor asks: the poster weighs 34 kB, the film 8 MB.
+	// Nothing of it loads before the visitor asks: the poster weighs 22 kB, the film 8 MB.
 	let video = $state<HTMLVideoElement>();
 	let lance = $state(false);
 </script>
@@ -23,7 +23,7 @@
 		></video>
 		<!-- The large button a visitor expects on a film that has not started; the player's bar does the rest. -->
 		{#if browser && !lance}
-			<button class="lire" aria-label="Lire le film (58 secondes)" onclick={() => void video?.play()}><i aria-hidden="true"></i></button>
+			<button class="lire" aria-label="Lire le film (58 secondes, en anglais)" onclick={() => void video?.play()}><i aria-hidden="true"></i></button>
 		{/if}
 	</div>
 </section>
