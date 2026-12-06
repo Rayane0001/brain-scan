@@ -1,5 +1,7 @@
 import { error } from '@sveltejs/kit';
-import type { Vue } from '@brainscan/moteur/types.ts';
+import { z } from 'zod';
+import { cerveau } from '@brainscan/moteur/donnees.ts';
+import type { DonneesCerveau, Vue } from '@brainscan/moteur/types.ts';
 
 // Who may read a view: anyone for a public one, only the holder of the API token for the others.
 
@@ -32,4 +34,30 @@ export async function corpsJson(requete: Request): Promise<Record<string, unknow
 	const corps: unknown = await requete.json().catch(() => null);
 	if (!corps || typeof corps !== 'object' || Array.isArray(corps)) error(400, 'Le corps de la requête doit être un objet JSON.');
 	return corps as Record<string, unknown>;
+}
+
+const court = z.string().max(300);
+// Pasted pages come back with each AI request (they are never stored): checked here, capped like the paste page.
+const colle = z.object({
+	sections: z.array(z.object({ id: court, page: court, titre: court, url: z.string().max(2000), commit: court, texte: z.string().max(20_000) })).max(500),
+	faits: z
+		.array(
+			z.object({
+				id: court,
+				sujet: court,
+				unite: court,
+				enonces: z.array(z.object({ section: court, valeur: court, citation: z.string().max(2000) })).max(50),
+				verite: court.nullable(),
+				tranche_par: court.nullable()
+			})
+		)
+		.max(500)
+});
+
+/** The brain a request works on: a published one by its name, or the visitor's own pasted pages. */
+export function donneesDe(corps: Record<string, unknown>): Pick<DonneesCerveau, 'faits' | 'sections'> {
+	if (corps.colle === undefined) return cerveau(corps.corpus ?? 'nordia') ?? error(404, 'Cerveau inconnu.');
+	const lu = colle.safeParse(corps.colle);
+	if (!lu.success) error(400, `Pages collées illisibles : ${lu.error.issues[0].path.join('.')}`);
+	return lu.data;
 }

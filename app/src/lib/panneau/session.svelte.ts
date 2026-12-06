@@ -2,7 +2,7 @@ import { clePage, etat, etatsNoeuds, reparation, repondre } from '@brainscan/mot
 import { lienEntre, refus, type Proposition } from '@brainscan/moteur/agent.ts';
 import { rechercher, suggerer, type Suggestion } from '@brainscan/moteur/recherche.ts';
 import { DES_DOCUMENTS, type Approbations, type DonneesCerveau, type Fait, type Lien, type Noeud, type TypeNoeud } from '@brainscan/moteur/types.ts';
-import { correctionValide, corrigerPassage, messageRappel, messageResponsable } from '#lib/assistant/reparation.ts';
+import { correctionValide, corrigerPassage, enMots, messageRappel, messageResponsable } from '#lib/assistant/reparation.ts';
 import { equipe, responsables } from '#lib/responsables.ts';
 import { annulable, appliquer, inverse, retirees, type Entree } from './historique.ts';
 import type { Conseil, Echange, IA, Instantane, Onde, Suivi } from './types-session.ts';
@@ -69,6 +69,8 @@ export function creerSession(donnees: DonneesCerveau, ia?: IA) {
 			section: section(enonce.section),
 			texte,
 			parIA: cle in redigees,
+			// Swapping words for words rarely leaves a sentence: a draft to reread or reword, not a fix.
+			brouillon: !(cle in redigees) && !enonce.reformulations?.[verite] && enMots(verite),
 			valide: correctionValide(texte, enonce, verite, section(enonce.section).texte),
 			approuvee: approuve.pages.includes(cle)
 		};

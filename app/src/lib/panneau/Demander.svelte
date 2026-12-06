@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { nommer } from '#lib/assistant/reparation.ts';
 	import { enumerer } from '#lib/responsables.ts';
 	import Marque from './Marque.svelte';
 	import { visible } from './visible.ts';
@@ -80,7 +81,7 @@
 						<p class="valeur"><strong>{reponse.valeur} {reponse.unite}</strong></p>
 						<p>
 							Source :
-							<a href={reponse.source.url} target="_blank" rel="noreferrer">{reponse.source.page} · {reponse.source.titre}</a>
+							<a href={reponse.source.url} target="_blank" rel="noreferrer">{nommer(reponse.source)}</a>
 						</p>
 						{#if session.signale(fait.id)}
 							<p class="signalee">Réponse signalée, à vérifier{equipes.length ? ` par : ${enumerer(equipes)}` : ''}.</p>

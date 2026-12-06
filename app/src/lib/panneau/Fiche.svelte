@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { nommer } from '#lib/assistant/reparation.ts';
 	import { enConflit } from '@brainscan/moteur/moteur.ts';
 	import Marque from './Marque.svelte';
 	import Reparer from './Reparer.svelte';
@@ -128,7 +129,7 @@
 						<figure>
 							<blockquote>{avant}<mark>{cite}</mark>{apres}</blockquote>
 							<figcaption>
-								<a href={s.url} target="_blank" rel="noreferrer">{s.page} · {s.titre}</a>
+								<a href={s.url} target="_blank" rel="noreferrer">{nommer(s)}</a>
 								<!-- Whose page it is: the owner's page is the one to trust when two disagree. -->
 								<small>{session.equipe(s.id) ?? 'sans responsable connu'}</small>
 							</figcaption>

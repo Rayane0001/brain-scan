@@ -46,6 +46,14 @@ describe('the guard on a corrected passage', () => {
 		expect(correctionValide('Le plafond a été relevé.', perime, '28', section.texte)).toBe(false);
 	});
 
+	it('accepts a rule in words fixed by deleting the words that granted the old one, never a number left out', () => {
+		const avant = 'If you need to travel immediately or have already travelled, apply within 90 days.';
+		const permis = { section: 'S', valeur: 'have already travelled', citation: 'or have already travelled' };
+		expect(correctionValide('If you need to travel immediately, apply within 90 days.', permis, 'does not apply', avant)).toBe(true);
+		expect(correctionValide(avant, permis, 'does not apply', avant)).toBe(false);
+		expect(correctionValide('Le plafond a été relevé.', perime, '28', section.texte)).toBe(false);
+	});
+
 	it('accepts a reworded text with the decided value only', () => {
 		expect(correctionValide('En 2026, un repas en déplacement est remboursé jusqu’à 28 €.', perime, '28', section.texte)).toBe(true);
 	});

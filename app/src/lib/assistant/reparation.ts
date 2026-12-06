@@ -34,12 +34,18 @@ export function corrigerPassage(section: Section, enonce: Enonce, verite: string
 	return section.texte.replace(de, a);
 }
 
+/** A value with a digit is a number: it must be written out. A rule in words may also be fixed by deleting the words that granted the old one. */
+export const enMots = (valeur: string) => !/\d/.test(valeur);
+
 /**
- * A corrected page, written by code or by a model, is accepted only if it states the decided value, no longer holds the quote,
- * and states the old value fewer times than `avant` (the page as it was): the same words may stand elsewhere in the page for another matter.
+ * A corrected page, written by code or by a model, is accepted only if it states the decided value (or, for a rule in words,
+ * at least drops the old one), no longer holds the quote, and states the old value fewer times than `avant` (the page as it
+ * was): the same words may stand elsewhere in the page for another matter.
  */
 export const correctionValide = (texte: string, enonce: Enonce, verite: string, avant: string) =>
-	contient(texte, verite) && !texte.includes(enonce.citation) && positions(texte, enonce.valeur).length < positions(avant, enonce.valeur).length;
+	(contient(texte, verite) || enMots(verite)) &&
+	!texte.includes(enonce.citation) &&
+	positions(texte, enonce.valeur).length < positions(avant, enonce.valeur).length;
 
 /** The note for the teams that own a fact's pages: choose between the values, or check the one that was flagged. A fixed template. */
 export function messageResponsable(fait: Fait, signalee: string | null, sources: Section[]): string {
@@ -50,6 +56,9 @@ export function messageResponsable(fait: Fait, signalee: string | null, sources:
 		? `« ${fait.sujet} » : vos pages ne disent pas la même chose (${pages}). Tant que personne n'a choisi, l'assistant et les IA branchées refusent de répondre sur ce point. Merci de choisir la valeur en vigueur.`
 		: `« ${fait.sujet} » : la réponse « ${signalee} ${fait.unite} » a été signalée comme fausse par une personne qui l'a reçue (${pages}). Merci de la confirmer, ou de corriger la page.`;
 }
+
+/** A page and its section, as a link reads; once when they are the same (a pasted page without sub-headings). */
+export const nommer = (s: Pick<Section, 'page' | 'titre'>) => (s.titre === s.page ? s.page : `${s.page} · ${s.titre}`);
 
 /** An ISO day as people here write it. Built from the text: a Date object would shift the day in some time zones. */
 export const jour = (iso: string) => iso.split('-').reverse().join('/');

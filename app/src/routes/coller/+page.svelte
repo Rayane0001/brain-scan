@@ -80,7 +80,7 @@ Les notes de frais sont remboursées sous 45 jours. Le plafond d'un repas est de
 		<a class="bouton discret" href="/scan?corpus=vca">La démo</a>
 	</header>
 	{#if donnees}
-		{#key donnees}<Resultat {donnees} />{/key}
+		{#key donnees}<Resultat {donnees} modele={data.ia} />{/key}
 	{:else}
 		<form class="ui" onsubmit={scanner}>
 			<h2>Collez vos documents.</h2>
