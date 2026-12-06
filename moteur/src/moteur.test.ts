@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { donnees } from './donnees';
+import { corpus, donnees } from './donnees';
 import { clePage, conflits, etat, etatsNoeuds, repondre, trancher, verifier } from './moteur';
 import { rechercher, suggerer } from './recherche';
 import type { Approbations } from './types';
@@ -100,6 +100,16 @@ describe('rechercher', () => {
 	});
 	it('does not answer a question about an unknown subject that shares only a unit', () => {
 		expect(rechercher('Combien de jours de formation par an ?', donnees).faits).toEqual([]);
+	});
+	it('does not answer on one shared word: a question of several words needs two of them in the fact', () => {
+		const vca = corpus.vca;
+		// "premier" alone used to find the first tie-break rule, "fin" the event's closing time.
+		expect(rechercher("C'est quoi le premier prix ?", vca).faits[0]).toBe('F-vca-prix-1');
+		expect(rechercher('Comment on rend notre travail à la fin ?', vca).faits).toEqual([]);
+		expect(rechercher("C'est quoi le premier prix ?", donnees).faits).toEqual([]);
+	});
+	it('tells ordinals apart: a short word with a digit counts', () => {
+		expect(rechercher('Montant du 3e prix ?', corpus.vca).faits[0]).toBe('F-vca-prix-3');
 	});
 	it('stays inside the view it is given', () => {
 		const frais = donnees.vues.find((v) => v.id === 'frais')!;
