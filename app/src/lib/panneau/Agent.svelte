@@ -12,6 +12,7 @@
 		['ajout', 'ajouter des nœuds'],
 		['lien', 'relier des nœuds'],
 		['suppression', 'retirer des nœuds ajoutés'],
+		['retrait', 'retirer des liens'],
 		['choix', 'choisir la valeur d’un conflit']
 	] as const;
 	let consigne = $state('');
@@ -24,6 +25,7 @@
 		if (p.type === 'ajout') return `Ajouter ${TYPES[p.genre].toLowerCase()} « ${p.libelle} »${p.liens.length ? `, relié à ${p.liens.map(nom).join(', ')}` : ''}`;
 		if (p.type === 'lien') return `Relier ${nom(p.source)} et ${nom(p.cible)}`;
 		if (p.type === 'suppression') return `Retirer ${nom(p.noeud)}`;
+		if (p.type === 'retrait') return `Délier ${nom(p.source)} et ${nom(p.cible)}`;
 		const fait = session.faits.find((f) => f.id === p.fait);
 		return `Retenir ${p.valeur} ${fait?.unite ?? ''} pour « ${fait?.sujet ?? p.fait} »`;
 	}
@@ -49,6 +51,9 @@
 		</div>
 	</form>
 	<p class="trace">Elle cherche, lit les pages et les voisins, puis propose. Ce que vous l'autorisez à faire, elle l'applique seule.</p>
+	{#if session.incidentsActifs.length}
+		<p class="trace">L’agent peut aussi lire les incidents Rappel et leurs reçus pseudonymisés.</p>
+	{/if}
 	<fieldset>
 		<legend>Sans vous demander, l'IA peut :</legend>
 		{#each DROITS as [type, libelle] (type)}
@@ -74,7 +79,7 @@
 				{:else if session.attente && !texte}
 					<p>L'agent lit le cerveau…</p>
 				{:else}
-					{#if texte}<p>{texte}</p>{/if}
+					{#if texte}<p class="texte">{texte}</p>{/if}
 					{#if !propositions.length}<p class="trace">Aucune modification proposée.</p>{/if}
 					<ol>
 						{#each propositions as p, i (i)}
@@ -110,6 +115,9 @@
 </section>
 
 <style>
+	.texte {
+		white-space: pre-line;
+	}
 	label {
 		margin-bottom: 0.5rem;
 	}
@@ -197,6 +205,7 @@
 		border-left: 4px solid var(--accord);
 	}
 	ol li.suppression,
+	ol li.retrait,
 	ol li.choix {
 		border-left-color: var(--conflit);
 	}

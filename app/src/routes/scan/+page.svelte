@@ -1,22 +1,44 @@
 <script lang="ts">
 	import Cerveau from '@brainscan/cerveau/Cerveau3D.svelte';
-	import { corpus } from '@brainscan/moteur/donnees.ts';
 	import { DES_DOCUMENTS, type ActionMenu, type CibleMenu } from '@brainscan/moteur/types.ts';
-	import { replaceState } from '$app/navigation';
+	import { prefersReducedMotion } from 'svelte/motion';
+	import { onMount, tick } from 'svelte';
+	import { afterNavigate, replaceState } from '$app/navigation';
 	import { page } from '$app/state';
-	import { iaServeur } from '#lib/assistant/client.ts';
 	import Logo from '#lib/Logo.svelte';
 	import Accroche from '#lib/panneau/Accroche.svelte';
 	import Demo from '#lib/panneau/Demo.svelte';
 	import Panneau from '#lib/panneau/Panneau.svelte';
-	import { creerSession } from '#lib/panneau/session.svelte.ts';
+	import { lireSession } from '#lib/panneau/contexte.ts';
 	import type { PageProps } from './$types';
 
 	let { data }: PageProps = $props();
 
-	// The only wiring in the app: the brain and the panel share one session and nothing else.
-	// svelte-ignore state_referenced_locally (whether a model is connected does not change during a visit)
-	const session = creerSession(corpus[data.cerveau], data.ia ? iaServeur(data.ia, data.cerveau) : undefined);
+	// The only wiring in the app: the brain and the panel share one session and nothing else. The /scan layout creates it.
+	const session = lireSession();
+	const etats = $derived.by(() => {
+		const etats = { ...session.etats };
+		for (const incident of session.incidentsActifs) {
+			for (const { section } of incident.impact.pages) {
+				if (etats[section] && etats[section] !== 'conflit') etats[section] = 'desynchronise';
+			}
+		}
+		return etats;
+	});
+	const chemin = $derived.by(() => {
+		const incident = session.incidentChoisi;
+		if (!incident) return session.chemin;
+		const sections = new Set(incident.impact.pages.map((p) => p.section));
+		const voisines = session.liens.filter((l) => l.valide && l.type === 'enonce' && l.source === incident.fait && sections.has(l.cible));
+		return [incident.fait, ...voisines.flatMap((l) => [l.cible, incident.fait])];
+	});
+	afterNavigate(async () => {
+		await tick();
+		const retour = page.url.searchParams.get('incident');
+		if (!retour) return;
+		const incident = session.incident(retour);
+		if (incident && session.incidentsActifs.includes(incident)) session.selectionner(incident.fait);
+	});
 
 	// What the brain's right-click menu adds: the session's own actions on that node or link.
 	function actions(cible: CibleMenu): ActionMenu[] {
@@ -32,6 +54,12 @@
 		];
 	}
 
+	const CERVEAUX = [
+		{ id: 'nordia', nom: 'Nordia (fictif)' },
+		{ id: 'vca', nom: 'Ce hackathon (réel)' },
+		{ id: 'gitlab', nom: 'Handbook GitLab (réel)' }
+	];
+
 	let demo = $state(page.url.searchParams.has('demo'));
 	// Arriving plays the scan once: conflicts light up one by one while the count climbs. Demo mode plays it as its step 2.
 	if (!page.url.searchParams.has('demo')) session.scanner();
@@ -39,8 +67,34 @@
 	const sauvegarde = !page.url.searchParams.has('demo');
 	function quitter() {
 		demo = false;
-		// A reload must not start the tour again.
-		if (page.url.searchParams.has('demo')) replaceState('/scan', {});
+		// A reload must not start the tour again. Keep corpus=… (and any other params) when leaving demo.
+		if (page.url.searchParams.has('demo')) {
+			const url = new URL(page.url.href);
+			url.searchParams.delete('demo');
+			replaceState(url, {});
+		}
+	}
+
+	// The panel's width is the visitor's: drag its edge, or use the arrow keys on it. Kept on this device.
+	const CLE_LARGEUR = 'brainscan-panneau';
+	const MINI = 320;
+	let largeur = $state<number | null>(null);
+	function regler(l: number | null) {
+		largeur = l === null ? null : Math.round(Math.max(MINI, Math.min(l, innerWidth - MINI)));
+		if (largeur === null) localStorage.removeItem(CLE_LARGEUR);
+		else localStorage.setItem(CLE_LARGEUR, String(largeur));
+	}
+	onMount(() => {
+		const gardee = Number(localStorage.getItem(CLE_LARGEUR));
+		if (gardee) regler(gardee);
+	});
+	function auClavier(e: KeyboardEvent) {
+		const pas = e.key === 'ArrowLeft' ? 32 : e.key === 'ArrowRight' ? -32 : 0;
+		if (!pas) return;
+		// The tour listens to the same arrows on the window.
+		e.preventDefault();
+		e.stopPropagation();
+		regler((largeur ?? document.getElementById('panneau')!.offsetWidth) + pas);
 	}
 
 	// The welcome is shown once: once gone, for whatever reason, the server no longer renders it.
@@ -56,7 +110,7 @@
 
 <svelte:head><title>Brain Scan</title></svelte:head>
 
-<main class={{ encadre: demo || accroche }}>
+<main class={{ encadre: demo || accroche }} style:--panneau={largeur === null ? null : `${largeur}px`}>
 	<header class="ui">
 		<!-- The brain holds one tab stop per node: the keyboard can jump straight to the list. -->
 		<a class="bouton saut" href="#panneau">Aller au panneau</a>
@@ -68,14 +122,15 @@
 			</div>
 		</div>
 		<nav aria-label="Brain Scan">
-			{#if data.cerveau === 'nordia'}
-				<a class="bouton discret" href="/scan?corpus=gitlab" data-sveltekit-reload>
-					<span class="large">Vrai handbook (GitLab)</span><span class="etroit">GitLab</span>
-				</a>
-			{:else}
-				<a class="bouton discret" href="/scan" data-sveltekit-reload><span class="large">Démo Nordia</span><span class="etroit">Nordia</span></a>
-			{/if}
-			<a class="bouton discret" href="/connecter"><span class="large">Connecter une IA</span><span class="etroit">Connecter</span></a>
+			<!-- One control for the three brains: a full reload, each brain is its own session. -->
+			<select
+				aria-label="Cerveau affiché"
+				value={data.cerveau}
+				onchange={(e) => (location.href = e.currentTarget.value === 'nordia' ? '/scan' : `/scan?corpus=${e.currentTarget.value}`)}
+			>
+				{#each CERVEAUX as c (c.id)}<option value={c.id}>{c.nom}</option>{/each}
+			</select>
+			<a class="bouton discret" href="/scan/rappel{page.url.search}">Rappel</a>
 			<button class="discret" aria-pressed={demo} onclick={() => (demo ? quitter() : (demo = true))}>Mode démo</button>
 		</nav>
 	</header>
@@ -83,10 +138,10 @@
 		<Cerveau
 			noeuds={session.noeuds}
 			liens={session.liens}
-			etats={session.etats}
+			{etats}
 			selection={session.selection}
-			chemin={session.chemin}
-			onde={session.onde}
+			{chemin}
+			onde={prefersReducedMotion.current ? null : session.onde}
 			onselect={session.selectionner}
 			onlien={session.lier}
 			{actions}
@@ -97,16 +152,63 @@
 		{:else if accroche}
 			<Accroche {session} onvisite={() => (demo = true)} onfermer={parti} onparti={parti} />
 		{/if}
+		<!-- svelte-ignore a11y_no_noninteractive_tabindex, a11y_no_noninteractive_element_interactions (a separator that moves is a control: the ARIA window splitter) -->
+		<div
+			class="poignee"
+			role="separator"
+			aria-orientation="vertical"
+			aria-label="Largeur du panneau (flèches gauche et droite, double-clic pour la largeur d'origine)"
+			aria-valuenow={largeur ?? 480}
+			tabindex="0"
+			onpointerdown={(e) => e.currentTarget.setPointerCapture(e.pointerId)}
+			onpointermove={(e) => e.currentTarget.hasPointerCapture(e.pointerId) && regler(innerWidth - e.clientX)}
+			ondblclick={() => regler(null)}
+			onkeydown={auClavier}
+		></div>
 	</div>
 	<!-- A visit opened on the tour neither reads nor writes the visitor's save; while the tour plays, nothing is written. -->
-	<Panneau {session} accueil={accroche} persister={sauvegarde && !demo} />
+	<Panneau {session} corpus={data.cerveau} laboAutorise={data.laboAutorise} accueil={accroche} persister={sauvegarde && !demo} connecter="/connecter?corpus={data.cerveau}" {demo} />
 </main>
 
 <style>
 	main {
 		display: grid;
-		grid-template: auto minmax(0, 1fr) / minmax(0, 1fr) minmax(20rem, 30rem);
+		grid-template: auto minmax(0, 1fr) / minmax(0, 1fr) var(--panneau, minmax(20rem, 30rem));
 		height: 100dvh;
+	}
+	/* The edge between the brain and the panel: a grip to drag, lit when pointed at or focused. */
+	.poignee {
+		position: absolute;
+		inset: 0 -6px 0 auto;
+		z-index: 3;
+		width: 12px;
+		cursor: col-resize;
+		touch-action: none;
+	}
+	.poignee::before {
+		content: '';
+		position: absolute;
+		inset: 0 5px;
+		transition: background-color 0.12s;
+	}
+	.poignee::after {
+		content: '';
+		position: absolute;
+		top: 50%;
+		left: 3px;
+		width: 6px;
+		height: 3rem;
+		translate: 0 -50%;
+		border-radius: 3px;
+		background: var(--surface-2);
+		transition: background-color 0.12s;
+	}
+	.poignee:is(:hover, :active, :focus-visible)::before,
+	.poignee:is(:hover, :active, :focus-visible)::after {
+		background: var(--accord);
+	}
+	.poignee:focus-visible {
+		outline: none;
 	}
 	header {
 		position: relative;
@@ -146,11 +248,21 @@
 		gap: 0.5rem;
 		white-space: nowrap;
 	}
-	.etroit {
-		display: none;
+	nav select {
+		width: auto;
+		max-width: 13rem;
 	}
 	.cerveau {
 		position: relative;
+		min-height: 0;
+	}
+	/* The welcome and the tour's caption sit under the brain, which gives them the room they need. */
+	.encadre .cerveau {
+		display: grid;
+		grid-template-rows: minmax(0, 1fr) auto;
+	}
+	/* The brain fits its row: at its own minimum height it overflowed, and the panel hid its legend. */
+	.cerveau > :global(.cerveau) {
 		min-height: 0;
 	}
 	/* Small screen: the brain stays on top, the panel scrolls under it, like a sheet. */
@@ -172,27 +284,28 @@
 		h1 {
 			font-size: 1.2rem;
 		}
-		header p,
-		.large {
+		header p {
 			display: none;
-		}
-		.etroit {
-			display: inline;
 		}
 		nav {
 			gap: 0.35rem;
 		}
-		nav :global(:is(a, button)) {
+		nav :global(:is(a, button, select)) {
 			padding-inline: 0.5rem;
 			font-size: 0.72rem;
 		}
-		/* The welcome and the tour's caption sit under the brain instead of over it, and the brain gets the room back. */
+		nav select {
+			max-width: 8.5rem;
+		}
+		/* The caption takes the height it needs: in a fixed row, the brain kept its own minimum height and its legend covered the caption. */
 		main.encadre {
-			grid-template-rows: auto 54dvh minmax(0, 1fr);
+			grid-template-rows: auto auto minmax(0, 1fr);
+		}
+		.poignee {
+			display: none;
 		}
 		.encadre .cerveau {
-			display: grid;
-			grid-template-rows: minmax(0, 1fr) auto;
+			grid-template-rows: 30dvh auto;
 		}
 	}
 </style>

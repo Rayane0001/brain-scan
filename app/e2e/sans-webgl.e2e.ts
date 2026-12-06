@@ -14,6 +14,8 @@ test('without WebGL, the pitch deck and the landing drop the brain cleanly inste
 
 	await page.goto('/');
 	await page.waitForLoadState('networkidle');
+	// The landing starts its brain only when the visitor nears it.
+	await page.locator('.apercu').scrollIntoViewIfNeeded();
 	await expect(page.locator('.erreur')).toBeAttached();
 	await expect(page.locator('.erreur')).toBeHidden();
 	await expect(page.getByRole('heading', { level: 1 })).toBeVisible();

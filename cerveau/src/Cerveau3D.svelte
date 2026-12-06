@@ -1,6 +1,7 @@
 <script lang="ts">
 	import type { CibleMenu, EtatNoeud, PropsCerveau } from '@brainscan/moteur/types.ts';
 	import Chercher from './Chercher.svelte';
+	import Consigne from './Consigne.svelte';
 	import Forme from './Forme.svelte';
 	import Legende from './Legende.svelte';
 	import Menu, { type Ouvert } from './Menu.svelte';
@@ -8,7 +9,7 @@
 
 	// 3D brain, same props as the flat one. three.js loads in the browser only; every node is also
 	// a real button laid over its neuron, so the mouse, the keyboard and the tests use the same thing.
-	let { noeuds, liens, etats, selection, chemin, onde, onselect, onlien, actions, halo: haloDepart = false }: PropsCerveau & { halo?: boolean } = $props();
+	let { noeuds, liens, etats, selection, chemin, onde, onselect, onlien, actions, halo: haloDepart = false, differe = false }: PropsCerveau & { halo?: boolean; differe?: boolean } = $props();
 
 	let toile: HTMLCanvasElement;
 	const boutons = $state<HTMLElement[]>([]);
@@ -86,29 +87,52 @@
 		relier = !relier;
 		premier = null;
 	}
+	// While linking, a thread runs from the first node to the pointer: the gesture shows what it is about to do.
+	let cadre: HTMLElement;
+	let fil = $state.raw<number[] | null>(null);
+	function tendre(e: PointerEvent) {
+		const depart = premier === null || liste ? undefined : boutons[noeuds.findIndex((n) => n.id === premier)];
+		if (!depart) return void (fil = null);
+		const [c, d] = [cadre.getBoundingClientRect(), depart.getBoundingClientRect()];
+		fil = [d.left + d.width / 2 - c.left, d.top + d.height / 2 - c.top, e.clientX - c.left, e.clientY - c.top];
+	}
 
 	$effect(() => {
 		let fini = false;
 		let s: Scene | undefined;
-		import('./scene.ts')
-			.then(({ creerScene }) => {
-				if (fini) return;
-				s = creerScene(toile, {
-					reduit: matchMedia('(prefers-reduced-motion: reduce)').matches,
-					petit: matchMedia('(max-width: 760px)').matches,
-					oncompte: (n) => (trouves = n),
-					onlent: () => (halo = false)
+		let attente: (() => void) | undefined;
+		const demarrer = () => {
+			attente?.();
+			attente = undefined;
+			import('./scene.ts')
+				.then(({ creerScene }) => {
+					if (fini) return;
+					s = creerScene(toile, {
+						reduit: matchMedia('(prefers-reduced-motion: reduce)').matches,
+						petit: matchMedia('(max-width: 760px)').matches,
+						oncompte: (n) => (trouves = n),
+						onlent: () => (halo = false)
+					});
+					scene = s;
+				})
+				.catch((e: unknown) => {
+					// No WebGL (old GPU, blocked driver): say so and fall back to the list, never a blank square.
+					console.error(e);
+					erreur = `La 3D ne démarre pas sur cet appareil (${e instanceof Error ? e.message : e}). Vue en liste.`;
+					liste = true;
 				});
-				scene = s;
-			})
-			.catch((e: unknown) => {
-				// No WebGL (old GPU, blocked driver): say so and fall back to the list, never a blank square.
-				console.error(e);
-				erreur = `La 3D ne démarre pas sur cet appareil (${e instanceof Error ? e.message : e}). Vue en liste.`;
-				liste = true;
-			});
+		};
+		// `differe`: far down a page, three.js and the GPU wait until the brain is about to be seen
+		// (it nears the screen, or the visitor starts scrolling). The first screen loads without them.
+		if (differe) {
+			const io = new IntersectionObserver(([e]) => e.isIntersecting && demarrer(), { rootMargin: '100px' });
+			io.observe(toile);
+			addEventListener('scroll', demarrer, { once: true, passive: true });
+			attente = () => (io.disconnect(), removeEventListener('scroll', demarrer));
+		} else demarrer();
 		return () => {
 			fini = true;
+			attente?.();
 			s?.detruire();
 		};
 	});
@@ -119,11 +143,19 @@
 	$effect(() => scene?.halo(halo));
 	$effect(() => scene?.silhouette(silhouette));
 	$effect(() => scene?.isoler(voisinage));
+	// Linking is aiming at two nodes: the brain stops turning for as long as it lasts.
+	$effect(() => {
+		const s = scene;
+		if (!relier || !s) return;
+		s.tenir(true);
+		return () => s.tenir(false);
+	});
 </script>
 
 <svelte:window onkeydown={surEchap} />
 
-<div class="cerveau" class:pret={scene !== null} class:liste class:relier data-onde={onde}>
+<!-- svelte-ignore a11y_no_static_element_interactions (the thread only follows the pointer: the keyboard links from the same two buttons) -->
+<div class="cerveau" class:pret={scene !== null} class:liste class:relier data-onde={onde} bind:this={cadre} onpointermove={relier ? tendre : undefined}>
 	<!-- Links are picked on the canvas with the mouse; the keyboard reaches the same actions from each node's panel. -->
 	<canvas
 		bind:this={toile}
@@ -163,17 +195,10 @@
 		{/each}
 	</div>
 
-	<p class="consigne" aria-live="polite">
-		{#if relier}
-			{premier === null ? 'Relier : choisissez le premier nœud' : `Relier « ${libelle(premier)} » à…`}
-			<span>Échap pour annuler</span>
-		{:else if isole}
-			Voisins de « {libelle(isole)} »
-			<span>Échap pour tout afficher</span>
-		{:else if trouves !== null}
-			Scan · <strong>{trouves}</strong> {trouves > 1 ? 'faits' : 'fait'} en conflit
-		{/if}
-	</p>
+	{#if fil && relier && premier !== null}
+		<svg class="fil" aria-hidden="true"><line x1={fil[0]} y1={fil[1]} x2={fil[2]} y2={fil[3]} /></svg>
+	{/if}
+	<Consigne {relier} {liste} {trouves} premier={premier && libelle(premier)} isole={isole && libelle(isole)} onannuler={basculerRelier} />
 	{#if erreur}<p class="erreur" role="alert">{erreur}</p>{/if}
 
 	<div class="outils">
@@ -297,9 +322,17 @@
 		inset: 0 auto 0 0;
 		width: min(24rem, 100%);
 		overflow-y: auto;
-		padding: 3rem 0.6rem 4rem;
+		padding: 3.4rem 0.6rem 4rem;
 		background: color-mix(in srgb, var(--fond) 94%, transparent);
 		pointer-events: auto;
+	}
+	/* The list takes the left; the 3D view keeps the rest instead of hiding behind it. */
+	.liste canvas {
+		left: min(24rem, 100%);
+		width: calc(100% - min(24rem, 100%));
+	}
+	.liste.relier .calque {
+		padding-top: 6.2rem;
 	}
 	.liste .noeud {
 		position: static;
@@ -389,8 +422,8 @@
 	}
 	.fermer-liste {
 		position: absolute;
-		top: 3.2rem;
-		right: 0.6rem;
+		top: 0.4rem;
+		left: calc(min(24rem, 100%) - 2.85rem);
 		z-index: 2;
 		width: 2.25rem;
 		height: 2.25rem;
@@ -404,30 +437,17 @@
 		border-color: var(--accord);
 	}
 
-	/* One line at the top centre: the scan count, or what link mode expects next. */
-	/* Top left: the tools take the top right. */
-	.consigne {
+	.fil {
 		position: absolute;
-		top: 0.6rem;
-		left: 0.9rem;
-		max-width: calc(100% - 30rem);
-		margin: 0;
-		font: 600 0.8rem var(--police-texte);
-		letter-spacing: 0.06em;
-		text-transform: uppercase;
+		inset: 0;
+		width: 100%;
+		height: 100%;
 		pointer-events: none;
 	}
-	.consigne span {
-		display: block;
-		font-weight: 400;
-		font-size: 0.68rem;
-		text-transform: none;
-		letter-spacing: 0;
-		opacity: 0.7;
-	}
-	.consigne strong {
-		color: var(--conflit);
-		font: 800 1.5rem var(--police-titre);
+	.fil line {
+		stroke: var(--encre);
+		stroke-width: 1.5;
+		stroke-dasharray: 5 5;
 	}
 	.erreur {
 		position: absolute;
@@ -439,9 +459,15 @@
 	}
 
 	@media (max-width: 760px) {
-		.consigne {
-			top: 3rem;
-			max-width: calc(100% - 1.8rem);
+		/* The tools keep the first line; the list's header and its close button come under them. */
+		.fermer-liste {
+			top: 3.3rem;
+		}
+		.liste .calque {
+			padding-top: 6.2rem;
+		}
+		.liste.relier .calque {
+			padding-top: 9rem;
 		}
 	}
 </style>

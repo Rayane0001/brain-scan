@@ -294,7 +294,8 @@ export function creerScene(toile: HTMLCanvasElement, opts: Options) {
 		temps.value = t;
 		mesurer(t);
 		uNuage.uApparition.value = Math.min(1, opts.reduit ? 1 : t / intro);
-		uNoeuds.uVisible.value = Math.min(1, opts.reduit ? 1 : Math.max(0, (t - intro * 0.65) / 0.8));
+		// The neurons are the product: they are there at once. Only the decorative outline takes its time to gather.
+		uNoeuds.uVisible.value = Math.min(1, opts.reduit ? 1 : t / 0.35);
 		ondes(t);
 		avancerInflux(t);
 		voler(t);
@@ -359,7 +360,7 @@ export function creerScene(toile: HTMLCanvasElement, opts: Options) {
 			const scan = onde === 'scan' && derniereOnde !== 'scan';
 			derniereOnde = onde;
 			if (scan) {
-				const depart = Math.max(t, intro * 0.8);
+				const depart = Math.max(t, 0.5);
 				bascules = planifier(positions, affiches, cibles, ondeVers(-1, 'scan'), depart);
 				avecFlash = !opts.reduit;
 				finScan = opts.reduit ? -1 : depart + (SCAN.haut - SCAN.bas) / SCAN.vitesse;

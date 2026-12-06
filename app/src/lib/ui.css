@@ -140,6 +140,8 @@
 }
 .ui :where(blockquote) {
 	margin: 0;
+	/* A quoted page keeps its lines: a list stays a list. */
+	white-space: pre-line;
 	padding-inline-start: 0.7rem;
 	font-size: 0.9rem;
 	border-inline-start: 2px solid var(--surface-2);
@@ -201,23 +203,15 @@
 }
 
 /* A block laid over the bottom of the brain: the welcome, then the tour's caption, in the same place. */
+/* A band under the brain, never over it: the brain keeps every node in sight and the band has room to show, not only tell. */
 .ui:where(.encart) {
-	position: absolute;
-	/* Clear of the brain's legend, which sits in the bottom-left corner. */
-	inset: auto 1rem 3rem;
-	max-width: 44rem;
-	margin: 0 auto;
-	padding: 0.8rem 1.1rem 1rem;
+	padding: 1rem 1.25rem 1.1rem;
 	background: var(--fond);
 	border-top: 4px solid var(--accord);
-	box-shadow: 0 0 0 1px var(--surface-2);
 }
-/* Small screen: under the brain instead of over it. */
 @media (max-width: 760px) {
 	.ui:where(.encart) {
-		position: static;
 		padding: 0.6rem 0.75rem 0.7rem;
-		box-shadow: none;
 	}
 }
 

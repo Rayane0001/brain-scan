@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import { donnees } from '@brainscan/moteur/donnees.ts';
 import type { Proposition } from '@brainscan/moteur/agent.ts';
 import { creerSession, type IA } from './session.svelte.ts';
@@ -26,12 +26,25 @@ const ia = (router: IA['router']): IA & { appels: string[] } => {
 };
 
 describe('the assistant', () => {
-	it('does not call the model when the search finds the fact', async () => {
-		const modele = ia(async () => ({ fait: 'F-teletravail', jetons: 120 }));
+	it('lets the model find the fact first, even one the words would match wrongly', async () => {
+		// The words of « règlement 3.6 » once matched the team size; the model knows no fact answers it.
+		const modele = ia(async () => ({ fait: null, jetons: 120 }));
 		const session = creerSession(donnees, modele);
 		await session.demander('Quel est le plafond pour un repas ?');
+		expect(modele.appels).toEqual(['Quel est le plafond pour un repas ?']);
+		expect(session.echange).toMatchObject({ par: 'ia', fait: null, panne: null });
+	});
+
+	it('uses the search without a model, offline, or when the model fails, the outage on screen', async () => {
+		const modele = ia(async () => ({ fait: 'F-teletravail', jetons: 120 }));
+		const horsLigne = creerSession(donnees, modele);
+		await horsLigne.demander('Quel est le plafond pour un repas ?', 'visiteur', 'assistant intégré', true);
 		expect(modele.appels).toEqual([]);
-		expect(session.echange).toMatchObject({ par: 'recherche', reponse: { refus: 'conflit' }, recu: null });
+		expect(horsLigne.echange).toMatchObject({ par: 'recherche', reponse: { refus: 'conflit' }, recu: null });
+
+		const enPanne = creerSession(donnees, ia(async () => Promise.reject(new Error('Le modèle est injoignable.'))));
+		await enPanne.demander('Quel est le plafond pour un repas ?');
+		expect(enPanne.echange).toMatchObject({ par: 'recherche', reponse: { refus: 'conflit' }, panne: 'Le modèle est injoignable.' });
 	});
 
 	it('asks the model when the search finds nothing, and still reads the value from the engine', async () => {
@@ -64,7 +77,7 @@ describe('the assistant', () => {
 describe('repair', () => {
 	it('proposes a checked fix per page and a note per person once approved', async () => {
 		const session = creerSession(donnees, ia(async () => ({ fait: null, jetons: 120 })));
-		session.trancher('F-plafond-repas', '28');
+		await session.trancher('F-plafond-repas', '28');
 		expect(session.corrections.map((c) => c.valide)).toEqual([true, true]);
 		expect(session.envois).toEqual([]);
 
@@ -72,6 +85,9 @@ describe('repair', () => {
 		expect(session.corrections[0]).toMatchObject({ parIA: true, valide: true, texte: 'Le plafond est de 28 € par repas.' });
 
 		session.toutApprouver('F-plafond-repas');
+		expect(session.envois).toEqual([]);
+		expect(session.compteurs).toMatchObject({ desynchronises: 1 });
+		session.envoyerTout('F-plafond-repas');
 		expect(session.compteurs).toMatchObject({ desynchronises: 0 });
 		expect(session.envois).toHaveLength(session.aReparer.personnes.length);
 		expect(session.envois[0].texte).toContain('28 €');
@@ -83,7 +99,7 @@ describe('repair', () => {
 
 describe('a choice', () => {
 	it('reopened, takes the answer on screen away, makes the assistant refuse again and drops the rewording a model wrote', async () => {
-		const session = creerSession(donnees, ia(async () => ({ fait: null, jetons: 120 })));
+		const session = creerSession(donnees, ia(async () => ({ fait: 'F-plafond-repas', jetons: 120 })));
 		session.trancher('F-plafond-repas', '28');
 		await session.reformuler('F-plafond-repas', 'S-frais-faq');
 		session.toutApprouver('F-plafond-repas');
@@ -99,7 +115,10 @@ describe('a choice', () => {
 		// The other value this time: the page that now needs fixing gets the fix written for this value.
 		session.trancher('F-plafond-repas', '20');
 		expect(session.corrections.every((c) => !c.parIA)).toBe(true);
-		expect(session.instantane.redigees).toEqual({});
+		// The model's rewording for 28 went with the reopening: obsolete in the registry, in no outbox.
+		const premier = Object.values(session.registre.incidents).find((i) => i.resolution.valeur === '28')!;
+		expect(Object.values(premier.corrections).filter((c) => c.proposition?.mode === 'ia').map((c) => c.etat)).toEqual(['obsolete']);
+		expect(session.reports.every((c) => !c.parIA)).toBe(true);
 	});
 
 	it('handed back an earlier state, shows nothing left over from the one it leaves', async () => {
@@ -134,7 +153,8 @@ describe('decisions', () => {
 		session.trancher('F-plafond-repas', '28', 'resp-finance', ' note de service ');
 		session.toutApprouver('F-plafond-repas');
 		expect(session.journal).toMatchObject([
-			{ type: 'choix', fait: 'F-plafond-repas', valeur: '28', ecartees: ['20'], par: 'resp-finance', note: 'note de service' }
+			{ type: 'choix', fait: 'F-plafond-repas', valeur: '28', ecartees: ['20'], par: 'resp-finance', note: 'note de service' },
+			{ type: 'approbation', fait: 'F-plafond-repas' }
 		]);
 
 		session.rouvrir('F-plafond-repas');
@@ -288,7 +308,7 @@ describe('what the visit leaves to follow up', () => {
 
 	it('counts how each answer was found, and the tokens only when a model was called', async () => {
 		const session = creerSession(donnees, ia(async () => ({ fait: 'F-rotation-mdp', jetons: 120 })));
-		await session.demander('Plafond repas en déplacement ?');
+		await session.demander('Plafond repas en déplacement ?', 'visiteur', 'assistant intégré', true);
 		expect(session.echange).toMatchObject({ par: 'recherche', jetons: 0 });
 		await session.demander('Tous les combien dois-je modifier mes identifiants ?');
 		expect(session.echange).toMatchObject({ par: 'ia', jetons: 120 });
@@ -404,5 +424,73 @@ describe('the agent, authorised', () => {
 		]);
 		session.autoriser('choix', false);
 		expect(session.autorise).toEqual(['lien']);
+	});
+});
+
+describe('the agent removes a link', () => {
+	it('whichever way the model named it, and the removal undoes like any other', () => {
+		const session = creerSession(donnees);
+		session.appliquer({ type: 'retrait', source: 'F-plafond-repas', cible: 'P-remboursement', raison: 'doublon' });
+		expect(session.liens.some((l) => l.source === 'P-remboursement' && l.cible === 'F-plafond-repas')).toBe(false);
+		expect(session.journal.at(-1)).toMatchObject({ type: 'deliaison', note: 'proposé par l’IA : doublon' });
+		session.annuler('D-1');
+		expect(session.liens).toContainEqual({ source: 'P-remboursement', cible: 'F-plafond-repas', type: 'depend', valide: true });
+	});
+});
+
+describe('repairs in the history', () => {
+	it('an approval undoes alone, and undoing a reopening brings back the repairs it dropped', async () => {
+		const session = creerSession(donnees);
+		await session.trancher('F-plafond-repas', '28');
+		session.toutApprouver('F-plafond-repas');
+		const approuve = session.approuve;
+		const etats = () => Object.values(session.incidentChoisi!.corrections).map((c) => c.etat);
+		const etatsApprouves = etats();
+		expect(approuve.pages.length + approuve.personnes.length).toBeGreaterThan(0);
+		// Nothing left to approve: no empty line in the journal.
+		session.toutApprouver('F-plafond-repas');
+		expect(session.journal).toHaveLength(2);
+
+		for (let n = 0; n < 6; n++) {
+			session.annuler(session.journal.at(-1)!.id);
+			expect(session.approuve.pages).toEqual([]);
+			expect(etats()).not.toContain('approuvee');
+			session.annuler(session.journal.at(-1)!.id);
+			expect(session.approuve).toEqual(approuve);
+			expect(etats()).toEqual(etatsApprouves);
+		}
+
+		session.rouvrir('F-plafond-repas');
+		expect(session.approuve).toEqual({ pages: [], personnes: [] });
+		session.annuler(session.journal.at(-1)!.id);
+		expect(session.faits.find((f) => f.id === 'F-plafond-repas')?.verite).toBe('28');
+		expect(session.approuve).toEqual(approuve);
+		expect(etats()).toEqual(etatsApprouves);
+	});
+});
+
+describe('read-only Rappel context for the agent', () => {
+	it('sends only relevant pseudonymised receipts and leaves the repair state untouched', async () => {
+		const agir = vi.fn<IA['agir']>().mockResolvedValue({ texte: 'Résumé', propositions: [] });
+		const session = creerSession(donnees, {
+			nom: 'mock',
+			agir,
+			router: async () => ({ fait: null, jetons: 0 }),
+			rediger: async () => ''
+		});
+		await session.consulter('Quels incidents ?');
+		expect(agir.mock.calls[0][2]).toBeUndefined();
+		await session.trancher('F-plafond-repas', '28', 'Décideur privé');
+		const avant = session.instantane;
+		await session.consulter('Quels incidents ?');
+		const [, graphe, rappel] = agir.mock.calls[1];
+		expect(rappel?.incidents.map((i) => i.fait)).toEqual(['F-plafond-repas']);
+		expect(rappel?.recus.length).toBeGreaterThan(0);
+		expect(rappel?.recus.every((r) =>
+			r.fait === 'F-plafond-repas' && /^D[1-9]\d*$/.test(r.destinataire) && !('question' in r)
+		)).toBe(true);
+		expect(rappel?.incidents[0].resolution).not.toHaveProperty('par');
+		expect(graphe.faits.every((f) => f.tranche_par === null)).toBe(true);
+		expect(session.instantane).toEqual(avant);
 	});
 });

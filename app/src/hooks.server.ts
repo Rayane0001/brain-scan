@@ -10,7 +10,10 @@ const ENTETES = {
 };
 
 export const handle: Handle = async ({ event, resolve }) => {
-	const reponse = await resolve(event);
+	// The text font is on every first screen: fetched with the page, the text is not drawn twice (and nothing under it moves).
+	const reponse = await resolve(event, {
+		preload: (f) => f.type === 'js' || f.type === 'css' || (f.type === 'font' && f.filename.endsWith('sora-latin-wght-normal.woff2'))
+	});
 	for (const [nom, valeur] of Object.entries(ENTETES)) reponse.headers.set(nom, valeur);
 	return reponse;
 };

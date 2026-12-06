@@ -21,6 +21,7 @@ test('a refusal names who must decide, a flagged answer waits for a human, a mis
 	await expect(responsable).toContainText('Équipe Sécurité et Équipe Informatique, ensemble');
 	await responsable.getByRole('button', { name: 'Passer au responsable' }).click();
 	await expect(responsable).toContainText('Transmis');
+	await page.locator('#envois summary').click();
 	await expect(page.getByRole('heading', { name: 'Aux équipes qui doivent choisir · 1' })).toBeVisible();
 
 	// An agreed fact is answered without any model; someone flags the answer, a human confirms it.
@@ -32,7 +33,7 @@ test('a refusal names who must decide, a flagged answer waits for a human, a mis
 	await expect(responsable).toContainText('À vérifier par : Équipe Finance');
 	await responsable.getByRole('button', { name: 'Confirmer 30 jours' }).click();
 	await expect(responsable).toBeHidden();
-	await expect(page.locator('#fiche')).toContainText('choisie par vous');
+	await expect(page.locator('#fiche')).toContainText('choisie par vous le ');
 
 	// A question nothing answers is kept: it is what the documentation lacks.
 	await demander('Quelle heure est-il ?');

@@ -1,13 +1,13 @@
 import { error, json } from '@sveltejs/kit';
 import { API_TOKEN } from '$app/env/private';
-import { donnees } from '@brainscan/moteur/donnees.ts';
 import { repondre } from '@brainscan/moteur/moteur.ts';
 import { responsables } from '#lib/responsables.ts';
-import { ouvrirVue } from '#lib/server/vues.ts';
+import { cerveauDe, ouvrirVue } from '#lib/server/vues.ts';
 import type { RequestHandler } from './$types';
 
 // Read one fact of a view: its value and source, or the refusal while its pages disagree.
-export const GET: RequestHandler = ({ params, request }) => {
+export const GET: RequestHandler = ({ params, request, url }) => {
+	const donnees = cerveauDe(url);
 	const vue = ouvrirVue(donnees.vues, params.vue, request.headers.get('authorization'), API_TOKEN);
 	const fait = donnees.faits.find((f) => f.id === params.fait);
 	const domaine = donnees.noeuds.find((n) => n.id === params.fait)?.domaine;

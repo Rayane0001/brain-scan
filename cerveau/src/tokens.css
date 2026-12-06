@@ -1,6 +1,5 @@
 /* Charte Brain Scan « Obsidienne ». One place to change a colour or a face:
    the 3D brain reads these same variables (scene.ts). Fonts self-hosted, SIL OFL 1.1, see CREDITS.md. */
-@import '@fontsource-variable/unbounded/wght.css';
 @import '@fontsource-variable/sora/wght.css';
 @import '@fontsource/jetbrains-mono/latin-400.css';
 @import '@fontsource/jetbrains-mono/latin-600.css';
@@ -21,7 +20,8 @@
 	--machine: #baa4f9; /* oklch(77% 0.12 295) */
 	--spectre: linear-gradient(90deg in oklch, var(--conflit), var(--reparer), var(--accord));
 	--rayon: 1rem;
-	--police-titre: 'Unbounded Variable', system-ui, sans-serif;
+	/* Titles and text share one face: the wide display face we had made some letters hard to read. */
+	--police-titre: 'Sora Variable', system-ui, sans-serif;
 	--police-texte: 'Sora Variable', system-ui, sans-serif;
 	--police-code: 'JetBrains Mono', ui-monospace, monospace;
 

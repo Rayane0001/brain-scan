@@ -1,7 +1,8 @@
-import Anthropic from '@anthropic-ai/sdk';
 import { describe, expect, it } from 'vitest';
 import { donnees } from '@brainscan/moteur/donnees.ts';
-import { agir, PanneIA, rediger, router } from './ia.ts';
+import { resumePourAgent } from '@brainscan/moteur/rappel/index.ts';
+import { autreCorpus, decision, incident, recusAutre } from '@brainscan/moteur/rappel/intelligence/fixtures.test-utils.ts';
+import { agir, creerClient, PanneIA, rediger, router, type Client } from './ia.ts';
 import { autoriser } from './limite.ts';
 
 const faits = [
@@ -9,16 +10,13 @@ const faits = [
 	{ id: 'F-b', sujet: 'Jours de télétravail' }
 ];
 
-// A stand-in for the SDK client: no network, the test decides what the model "answers".
-const faux = (reponse: object | Error) =>
-	({
-		messages: {
-			parse: async () => {
-				if (reponse instanceof Error) throw reponse;
-				return { stop_reason: 'end_turn', usage: { input_tokens: 40, output_tokens: 2 }, ...reponse };
-			}
-		}
-	}) as unknown as Anthropic;
+// A stand-in for the model: no network, the test decides what it "answers".
+const faux =
+	(reponse: { parsed_output?: object | null; refusal?: string }): Client =>
+	async () => ({
+		usage: { total_tokens: 42 },
+		choices: [{ message: { role: 'assistant', content: reponse.parsed_output ? JSON.stringify(reponse.parsed_output) : null, refusal: reponse.refusal } }]
+	});
 
 describe('router', () => {
 	it('returns the fact the model points to, and what the call cost', async () => {
@@ -34,20 +32,34 @@ describe('router', () => {
 	});
 
 	it('turns a refusal or an unreadable answer into a failure the screen can show', async () => {
-		await expect(router(faux({ stop_reason: 'refusal', parsed_output: null }), 'x', faits)).rejects.toThrow(/refusé/);
+		await expect(router(faux({ refusal: 'non' }), 'x', faits)).rejects.toThrow(/refusé/);
 		await expect(router(faux({ parsed_output: null }), 'x', faits)).rejects.toThrow(/illisible/);
 	});
 
 	it('turns a network failure into a failure the screen can show', async () => {
-		const coupure = new Anthropic.APIConnectionError({ message: 'réseau coupé' });
-		await expect(router(faux(coupure), 'x', faits)).rejects.toThrow(/injoignable/);
+		const coupe = creerClient('cle', async () => {
+			throw new TypeError('réseau coupé');
+		});
+		await expect(router(coupe, 'x', faits)).rejects.toThrow(/injoignable/);
 	});
 });
 
 describe('rediger', () => {
 	it('returns the reworded passage, trimmed', async () => {
-		const passage = { texte: '20 € par repas', ancienne: '20', nouvelle: '28', unite: '€' };
+		const passage = { texte: '20 € par repas', ancienne: '20', nouvelle: '28', unite: '€', sujet: 'Plafond repas', reference: 'Le plafond est de 28 €.' };
 		expect(await rediger(faux({ parsed_output: { texte: ' 28 € par repas \n' } }), passage)).toBe('28 € par repas');
+	});
+
+	it('shows the model what the decided value means: the subject and the sentence of the page that states it', async () => {
+		let vu = '';
+		const client: Client = async (corps) => {
+			vu = JSON.stringify(corps.messages);
+			return faux({ parsed_output: { texte: 'x' } })(corps);
+		};
+		const passage = { texte: 'You can claim it if you have already travelled.', ancienne: 'have already travelled', nouvelle: 'does not apply', unite: '', sujet: 'Bereavement fare after travel', reference: 'The policy does not apply to travel that has already happened.' };
+		await rediger(client, passage);
+		expect(vu).toContain('Bereavement fare after travel');
+		expect(vu).toContain('does not apply to travel that has already happened');
 	});
 });
 
@@ -61,25 +73,21 @@ describe('autoriser', () => {
 	});
 });
 
-// The model's turns, scripted: each call goes through the tool the runner would call, with its schema check.
-type Outil = { name: string; parse: (x: unknown) => unknown; run: (x: unknown) => Promise<string> | string };
-const agent = (appels: [string, object][], texte = 'Résumé.') =>
-	({
-		beta: {
-			messages: {
-				toolRunner: ({ tools }: { tools: Outil[] }) => ({
-					runUntilDone: async () => {
-						const resultats: string[] = [];
-						for (const [nom, entree] of appels) {
-							const outil = tools.find((t) => t.name === nom)!;
-							resultats.push(await Promise.resolve().then(() => outil.run(outil.parse(entree))).catch((e: Error) => `erreur : ${e.message}`));
-						}
-						return { stop_reason: 'end_turn', content: [{ type: 'text', text: texte }], resultats };
-					}
-				})
+// The model's turns, scripted: first it calls the tools, then it concludes.
+const agent = (appels: [string, object][], texte = 'Résumé.'): Client => {
+	let tour = 0;
+	return async () => ({
+		usage: { total_tokens: 0 },
+		choices: [
+			{
+				message:
+					tour++ === 0
+						? { role: 'assistant', content: null, tool_calls: appels.map(([name, x], i) => ({ id: `a${i}`, function: { name, arguments: JSON.stringify(x) } })) }
+						: { role: 'assistant', content: texte }
 			}
-		}
-	}) as unknown as Anthropic;
+		]
+	});
+};
 
 describe('agir', () => {
 	it('reads, then keeps only the proposals the engine accepts', async () => {
@@ -90,7 +98,8 @@ describe('agir', () => {
 				['proposer_choix', { fait: 'F-plafond-repas', valeur: '28', raison: 'page la plus récente' }],
 				['proposer_choix', { fait: 'F-plafond-repas', valeur: '25', raison: 'inventé' }],
 				['proposer_suppression', { noeud: 'F-plafond-repas', raison: 'x' }],
-				['proposer_lien', { source: 'E-rh', cible: 'P-remboursement', raison: 'les RH valident' }]
+				['proposer_lien', { source: 'E-rh', cible: 'P-remboursement', raison: 'les RH valident' }],
+				['proposer_retrait_lien', { source: 'F-plafond-repas', cible: 'S-frais-politique', raison: 'x' }]
 			]),
 			'tranche le repas',
 			donnees
@@ -102,8 +111,112 @@ describe('agir', () => {
 		]);
 	});
 
+	it('gets the map of a small brain, reads for two rounds, then may only propose, then must conclude', async () => {
+		const offerts: string[][] = [];
+		const lecteur: Client = async (corps) => {
+			offerts.push(((corps.tools ?? []) as { function: { name: string } }[]).map((t) => t.function.name));
+			expect(corps.messages[1].content).toContain('<carte>');
+			const appel = { id: `a${offerts.length}`, function: { name: 'inspecter', arguments: JSON.stringify({ id: 'F-plafond-repas' }) } };
+			return { usage: { total_tokens: 0 }, choices: [{ message: { role: 'assistant', content: null, tool_calls: [appel] } }] };
+		};
+		await expect(agir(lecteur, 'lis tout', donnees)).rejects.toThrow(/pas conclu/);
+		expect(offerts.map((o) => o.includes('inspecter'))).toEqual([true, true, false, false, false]);
+		expect(offerts.map((o) => o.length > 0)).toEqual([true, true, true, true, false]);
+	});
+
+	it('shows its answer as plain text, without emphasis marks or node ids', async () => {
+		const { texte } = await agir(agent([['rechercher', { texte: 'dépôt' }]], 'Où déposer le projet (F-vca-depot) : les équipes doivent savoir *maintenant*, **avant** la clôture (F-a, F-b).'), 'x', donnees);
+		expect(texte).toBe('Où déposer le projet : les équipes doivent savoir maintenant, avant la clôture.');
+	});
+
+	it('fails loudly when the model ends with nothing', async () => {
+		await expect(agir(agent([], ''), 'x', donnees)).rejects.toThrow(/rien proposé/);
+	});
+
 	it('turns a refusal into a failure the screen can show', async () => {
-		const refuse = { beta: { messages: { toolRunner: () => ({ runUntilDone: async () => ({ stop_reason: 'refusal', content: [] }) }) } } };
-		await expect(agir(refuse as unknown as Anthropic, 'x', donnees)).rejects.toThrow(/refusé/);
+		await expect(agir(faux({ refusal: 'non' }), 'x', donnees)).rejects.toThrow(/refusé/);
+	});
+
+	it('exposes read-only Rappel tools that return data and never mutate or leak names', async () => {
+		const plein = incident(
+			autreCorpus,
+			decision('F-retention', '45', {
+				exceptions: [{ destinataire: 'Alice Martin', valeur: '30', motif: 'Accord RH pour Alice Martin' }]
+			}),
+			recusAutre
+		);
+		const rappel = resumePourAgent([plein], recusAutre);
+		const etat = { ...autreCorpus, noeuds: autreCorpus.noeuds ?? [], liens: autreCorpus.liens ?? [] };
+		const copie = structuredClone(rappel);
+		const appels: [string, object][] = [
+			['lister_incidents', {}],
+			['resumer_incident', { incident: plein.id }],
+			['resumer_impact', { incident: plein.id }],
+			['expliquer_recu', { incident: plein.id, recu: 'R1' }],
+			['proposer_remediation', { incident: plein.id }],
+			['verifier_resolution', { incident: plein.id }],
+			['expliquer_recu', { incident: plein.id, recu: 'R-inconnu' }],
+			['resumer_incident', { incident: 'I-inconnu' }]
+		];
+		const journal: string[] = [];
+		let phase = 0;
+		const espion: Client = async (corps) => {
+			if (phase === 0) {
+				phase = 1;
+				expect((corps as { tools?: { function: { name: string } }[] }).tools?.map((t) => t.function.name)).toEqual(
+					expect.arrayContaining([
+						'lister_incidents',
+						'resumer_incident',
+						'resumer_impact',
+						'expliquer_recu',
+						'proposer_remediation',
+						'verifier_resolution',
+						'proposer_retrait_lien'
+					])
+				);
+				return {
+					usage: { total_tokens: 0 },
+					choices: [
+						{
+							message: {
+								role: 'assistant',
+								content: null,
+								tool_calls: appels.map(([name, x], i) => ({ id: `a${i}`, function: { name, arguments: JSON.stringify(x) } }))
+							}
+						}
+					]
+				};
+			}
+			for (const m of corps.messages) {
+				if (m.role === 'tool' && typeof m.content === 'string') journal.push(m.content);
+			}
+			return { usage: { total_tokens: 0 }, choices: [{ message: { role: 'assistant', content: 'Résumé.' } }] };
+		};
+		const { texte } = await agir(espion, 'explique le rappel', etat, rappel);
+		expect(texte).toBe('Résumé.');
+		expect(JSON.parse(journal[0])).toEqual([expect.objectContaining({ id: plein.id, fait: 'F-retention' })]);
+		expect(JSON.parse(journal[1]).resume).toContain('45');
+		expect(JSON.parse(journal[2]).totaux.recus).toBe(4);
+		expect(JSON.parse(journal[3])).toMatchObject({ recu: 'R1', destinataire: 'D1' });
+		expect(JSON.parse(journal[4]).ok).toBe(true);
+		expect(JSON.parse(journal[5]).length).toBeGreaterThan(0);
+		expect(journal[6]).toMatch(/Erreur :.*Reçu inconnu/);
+		expect(journal[7]).toMatch(/Erreur :.*Incident inconnu/);
+		const fuite = journal.join('\n');
+		for (const nom of ['Alice Martin', 'Bruno', 'Chloé', 'Dan', 'Accord RH']) expect(fuite).not.toContain(nom);
+		expect(rappel).toEqual(copie);
+		expect(autreCorpus.faits[0].verite).toBeNull();
+	});
+
+	it('omits Rappel tools when no rappel snapshot is sent', async () => {
+		const noms: string[] = [];
+		const capture: Client = async (corps) => {
+			noms.push(...((corps as { tools?: { function: { name: string } }[] }).tools ?? []).map((t) => t.function.name));
+			return { usage: { total_tokens: 0 }, choices: [{ message: { role: 'assistant', content: 'sans' } }] };
+		};
+		await agir(capture, 'x', donnees);
+		expect(noms).not.toContain('lister_incidents');
+		expect(noms).toContain('rechercher');
+		expect(noms).toContain('proposer_retrait_lien');
 	});
 });

@@ -4,7 +4,7 @@
 
 	// The next step, always on screen: the journey without the guided tour.
 	// `secondaire`: the welcome is on screen and holds the main button, so this one steps back.
-	let { session, secondaire = false }: { session: Session; secondaire?: boolean } = $props();
+	let { session, secondaire = false, connecter }: { session: Session; secondaire?: boolean; connecter?: string } = $props();
 
 	const guide = $derived(
 		guider({
@@ -20,7 +20,8 @@
 		const action = guide.action;
 		if (!action) return;
 		if (action.faire === 'ouvrir') session.selectionner(action.fait.id);
-		else return session.demander(`${action.fait.sujet} ?`);
+		// The fact is known: no model needed to find it.
+		else return session.demander(`${action.fait.sujet} ?`, 'visiteur', 'assistant intégré', true);
 	}
 </script>
 
@@ -38,9 +39,9 @@
 		<button class={{ discret: !guide.action.principale || secondaire }} disabled={session.attente} onclick={agir}>
 			{guide.action.libelle}
 		</button>
-	{:else if guide.temps === TEMPS.length}
+	{:else if guide.temps === TEMPS.length && connecter}
 		<!-- The journey is over: a brain without contradiction is one an AI can be plugged into. -->
-		<a class="bouton" href="/connecter">Connecter votre IA</a>
+		<a class="bouton" href={connecter}>Connecter votre IA</a>
 	{/if}
 </section>
 

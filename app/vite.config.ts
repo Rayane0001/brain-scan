@@ -11,6 +11,8 @@ export default defineConfig({
 					filename.split(/[/\\]/).includes('node_modules') ? undefined : true
 			},
 			adapter: adapter(),
+			// A page's styles travel inside its HTML: no stylesheet request stands between the visitor and the first paint.
+			inlineStyleThreshold: 20000,
 			// No third-party origin anywhere: scripts, styles, fonts and API calls all come from this site.
 			// Framing stays allowed on purpose: the jury may open the demo inside a slide or a page of theirs.
 			csp: {

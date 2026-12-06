@@ -1,0 +1,778 @@
+{
+	"source": {
+		"nom": "Vibe Coding Arena II : règlement, FAQ, page « Jury et dotations » et brief d’ouverture, lus le 5 déc. 2026",
+		"url": "https://vca.euratechnologies.com/reglement",
+		"licence": "© EuraTechnologies, courtes citations avec lien vers la page d’origine"
+	},
+	"vues": [
+		{
+			"id": "tout",
+			"nom": "Tout le cerveau",
+			"domaines": [
+				"rendu",
+				"jury",
+				"equipes",
+				"prix",
+				"calendrier"
+			],
+			"publique": true
+		},
+		{
+			"id": "jury",
+			"nom": "Jury et battles",
+			"domaines": [
+				"jury"
+			],
+			"publique": true
+		}
+	],
+	"faits": [
+		{
+			"id": "F-vca-depot",
+			"sujet": "Où déposer le projet avant la clôture",
+			"unite": "",
+			"domaine": "rendu",
+			"enonces": [
+				{
+					"section": "S-reglement-5-2-bis-cloture-des-developpements-et-depot",
+					"valeur": "page d'équipe",
+					"citation": "l'équipe dépose son projet sur sa page d'équipe du site de l'événement",
+					"reformulations": {
+						"par mail": [
+							"l'équipe dépose son projet sur sa page d'équipe du site de l'événement, en y renseignant les liens prévus à cet effet",
+							"l'équipe dépose son projet par mail, en y joignant les liens prévus à cet effet"
+						]
+					}
+				},
+				{
+					"section": "S-faq-a-quelle-heure-commence-et-se-termine-l-evenement",
+					"valeur": "par mail",
+					"citation": "Chaque équipe dépose son projet par mail",
+					"reformulations": {
+						"page d'équipe": [
+							"Chaque équipe dépose son projet par mail à [adresse retirée] au plus tard",
+							"Chaque équipe dépose son projet sur sa page d'équipe du site de l'événement au plus tard"
+						]
+					}
+				},
+				{
+					"section": "S-faq-comment-les-projets-sont-ils-juges",
+					"valeur": "page d'équipe",
+					"citation": "la version déposée sur la page d'équipe au plus tard à la clôture",
+					"reformulations": {
+						"par mail": [
+							"la version déposée sur la page d'équipe",
+							"la version envoyée par mail"
+						]
+					}
+				},
+				{
+					"section": "S-prizes-manche-2-le-jury-final",
+					"valeur": "page d'équipe",
+					"citation": "la version déposée sur la page d'équipe au plus tard à la clôture",
+					"reformulations": {
+						"par mail": [
+							"la version déposée sur la page d'équipe",
+							"la version envoyée par mail"
+						]
+					}
+				},
+				{
+					"section": "S-brief-page-6-dimanche-6-decembre-finaliser-battler-convaincre-le-jury",
+					"valeur": "page d'équipe",
+					"citation": "Clôture des développements, liens sur la page d'équipe",
+					"reformulations": {
+						"par mail": [
+							"liens sur la page d'équipe",
+							"liens envoyés par mail"
+						]
+					}
+				}
+			]
+		},
+		{
+			"id": "F-vca-duel",
+			"sujet": "Qui passe au tour suivant après un duel",
+			"unite": "",
+			"domaine": "jury",
+			"enonces": [
+				{
+					"section": "S-reglement-6-1-premiere-manche",
+					"valeur": "le mieux noté",
+					"citation": "le projet le mieux noté passe au tour suivant",
+					"reformulations": {
+						"La majorité du jury": [
+							"selon la grille de l'article 6.2 ; le projet le mieux noté passe au tour suivant.",
+							"selon la grille de l'article 6.2. La majorité du jury désigne ensuite le projet qui passe au tour suivant."
+						]
+					}
+				},
+				{
+					"section": "S-brief-page-24-manche-1-les-battles-3-jures-par-arene-un-duel-deux-equipes-un-jury",
+					"valeur": "La majorité du jury",
+					"citation": "La majorité du jury désigne qui passe au tour suivant",
+					"reformulations": {
+						"le mieux noté": [
+							"Le jury note, puis vote La majorité du jury désigne qui passe au tour suivant.",
+							"Le jury note : le mieux noté passe au tour suivant."
+						]
+					}
+				},
+				{
+					"section": "S-faq-comment-les-projets-sont-ils-juges",
+					"valeur": "le mieux noté",
+					"citation": "le mieux noté passe au tour suivant",
+					"reformulations": {
+						"La majorité du jury": [
+							"sur la grille de 25 points : le mieux noté passe au tour suivant.",
+							"sur la grille de 25 points, puis vote. La majorité du jury désigne qui passe au tour suivant."
+						]
+					}
+				},
+				{
+					"section": "S-prizes-manche-1-les-battles",
+					"valeur": "le mieux noté",
+					"citation": "le mieux noté passe au tour suivant",
+					"reformulations": {
+						"La majorité du jury": [
+							"sur la grille de 25 points : le mieux noté passe au tour suivant.",
+							"sur la grille de 25 points, puis vote. La majorité du jury désigne qui passe au tour suivant."
+						]
+					}
+				}
+			]
+		},
+		{
+			"id": "F-vca-repechage",
+			"sujet": "Qui désigne les projets repêchés",
+			"unite": "",
+			"domaine": "jury",
+			"enonces": [
+				{
+					"section": "S-reglement-6-1-repechage",
+					"valeur": "les présidents des jurys de battle et les mentors",
+					"citation": "les présidents des jurys de battle et les mentors présents désignent par un vote les projets qualifiés par repêchage",
+					"reformulations": {
+						"les jurys de battle": [
+							"les présidents des jurys de battle et les mentors présents désignent",
+							"les jurys de battle désignent"
+						]
+					}
+				},
+				{
+					"section": "S-brief-page-26-de-4-themes-a-10-finalistes-qui-va-en-finale",
+					"valeur": "les jurys de battle",
+					"citation": "les jurys de battle délibèrent avec les retours des mentors, leurs coups de cœur et la side quest des partenaires vue en démo. Ils repêchent 2 équipes",
+					"reformulations": {
+						"les présidents des jurys de battle et les mentors": [
+							"les jurys de battle délibèrent avec les retours des mentors, leurs coups de cœur",
+							"les présidents des jurys de battle et les mentors votent, en tenant compte des retours des mentors, de leurs coups de cœur"
+						]
+					}
+				},
+				{
+					"section": "S-faq-comment-les-projets-sont-ils-juges",
+					"valeur": "les présidents des jurys de battle et les mentors",
+					"citation": "les présidents des jurys de battle et les mentors votent pour repêcher des projets",
+					"reformulations": {
+						"les jurys de battle": [
+							"les présidents des jurys de battle et les mentors votent",
+							"les jurys de battle votent"
+						]
+					}
+				}
+			]
+		},
+		{
+			"id": "F-vca-cloture",
+			"sujet": "Heure de clôture des développements, le dimanche",
+			"unite": "",
+			"domaine": "rendu",
+			"enonces": [
+				{
+					"section": "S-reglement-5-2-bis-cloture-des-developpements-et-depot",
+					"valeur": "15h00",
+					"citation": "les développements prennent fin pour toutes les équipes le dimanche 6 décembre 2026 à 15h00"
+				},
+				{
+					"section": "S-faq-a-quelle-heure-commence-et-se-termine-l-evenement",
+					"valeur": "15h00",
+					"citation": "au plus tard le dimanche 6 décembre 2026 à 15h00"
+				},
+				{
+					"section": "S-brief-page-6-dimanche-6-decembre-finaliser-battler-convaincre-le-jury",
+					"valeur": "15h00",
+					"citation": "15h00 Clôture des développements"
+				}
+			]
+		},
+		{
+			"id": "F-vca-rendu-elimine",
+			"sujet": "Heure de rendu pour une équipe éliminée",
+			"unite": "",
+			"domaine": "rendu",
+			"enonces": [
+				{
+					"section": "S-brief-page-26-de-4-themes-a-10-finalistes-qui-va-en-finale",
+					"valeur": "15h00",
+					"citation": "Rendu de tous les projets à 15h00 : même éliminée, chaque équipe dépose son lien"
+				}
+			]
+		},
+		{
+			"id": "F-vca-departage",
+			"sujet": "Premier critère de départage en cas d’égalité",
+			"unite": "",
+			"domaine": "jury",
+			"enonces": [
+				{
+					"section": "S-reglement-6-2-bis-calcul-des-notes-et-departage",
+					"valeur": "Qualité et fonctionnalité du MVP",
+					"citation": "(i) la note moyenne obtenue au critère « Qualité et fonctionnalité du MVP »"
+				},
+				{
+					"section": "S-faq-sur-quels-criteres",
+					"valeur": "Qualité et fonctionnalité du MVP",
+					"citation": "la note du critère « Qualité et fonctionnalité du MVP » départage"
+				},
+				{
+					"section": "S-prizes-la-grille-sur-25-points",
+					"valeur": "Qualité et fonctionnalité du MVP",
+					"citation": "la note du critère « Qualité et fonctionnalité du MVP » départage"
+				}
+			]
+		},
+		{
+			"id": "F-vca-grille",
+			"sujet": "Nombre de points de la grille de notation",
+			"unite": "points",
+			"domaine": "jury",
+			"enonces": [
+				{
+					"section": "S-reglement-6-2-criteres-d-evaluation",
+					"valeur": "25",
+					"citation": "les projets sont évalués sur une échelle de 25 points"
+				},
+				{
+					"section": "S-faq-sur-quels-criteres",
+					"valeur": "25",
+					"citation": "Une grille commune de 25 points"
+				},
+				{
+					"section": "S-brief-page-27-manche-2-la-finale-15h30-auditorium-10-equipes",
+					"valeur": "25",
+					"citation": "LA GRILLE · 25 POINTS"
+				}
+			]
+		},
+		{
+			"id": "F-vca-finalistes",
+			"sujet": "Nombre d'équipes en finale",
+			"unite": "équipes",
+			"domaine": "jury",
+			"enonces": [
+				{
+					"section": "S-brief-page-6-dimanche-6-decembre-finaliser-battler-convaincre-le-jury",
+					"valeur": "10",
+					"citation": "Finale : 10 équipes devant le jury final"
+				}
+			]
+		},
+		{
+			"id": "F-vca-pitch-battle",
+			"sujet": "Temps de parole en battle",
+			"unite": "",
+			"domaine": "jury",
+			"enonces": [
+				{
+					"section": "S-brief-page-4-samedi-15h00-auditorium-formation-au-pitch-avec-kate",
+					"valeur": "1 min pour le problème et la solution, 2 min de démo",
+					"citation": "1 min pour le problème et la solution, 2 min de démo"
+				}
+			]
+		},
+		{
+			"id": "F-vca-equipe",
+			"sujet": "Taille d'une équipe",
+			"unite": "personnes",
+			"domaine": "equipes",
+			"enonces": [
+				{
+					"section": "S-reglement-2-5-equipes",
+					"valeur": "3 à 6",
+					"citation": "la compétition se dispute en équipe de 3 à 6 personnes"
+				},
+				{
+					"section": "S-faq-puis-je-m-inscrire-sans-equipe",
+					"valeur": "3 à 6",
+					"citation": "La compétition se joue en équipe de 3 à 6 membres"
+				}
+			]
+		},
+		{
+			"id": "F-vca-prix-1",
+			"sujet": "Montant du 1er prix",
+			"unite": "€",
+			"domaine": "prix",
+			"enonces": [
+				{
+					"section": "S-reglement-7-1-dotations",
+					"valeur": "3 000",
+					"citation": "1er prix : 3 000"
+				},
+				{
+					"section": "S-faq-qu-y-a-t-il-a-gagner",
+					"valeur": "3 000",
+					"citation": "1er prix : 3 000"
+				},
+				{
+					"section": "S-prizes-dotations",
+					"valeur": "3 000",
+					"citation": "1er prix : 3 000"
+				}
+			]
+		},
+		{
+			"id": "F-vca-prix-2",
+			"sujet": "Montant du 2e prix",
+			"unite": "€",
+			"domaine": "prix",
+			"enonces": [
+				{
+					"section": "S-reglement-7-1-dotations",
+					"valeur": "1 500",
+					"citation": "2e prix : 1 500"
+				},
+				{
+					"section": "S-faq-qu-y-a-t-il-a-gagner",
+					"valeur": "1 500",
+					"citation": "2e prix : 1 500"
+				},
+				{
+					"section": "S-prizes-dotations",
+					"valeur": "1 500",
+					"citation": "2e prix : 1 500"
+				}
+			]
+		},
+		{
+			"id": "F-vca-prix-3",
+			"sujet": "Montant du 3e prix",
+			"unite": "€",
+			"domaine": "prix",
+			"enonces": [
+				{
+					"section": "S-reglement-7-1-dotations",
+					"valeur": "500",
+					"citation": "3e prix : 500"
+				},
+				{
+					"section": "S-faq-qu-y-a-t-il-a-gagner",
+					"valeur": "500",
+					"citation": "3e prix : 500"
+				},
+				{
+					"section": "S-prizes-dotations",
+					"valeur": "500",
+					"citation": "3e prix : 500"
+				}
+			]
+		},
+		{
+			"id": "F-vca-fin",
+			"sujet": "Heure de fin de l'événement, le dimanche",
+			"unite": "",
+			"domaine": "calendrier",
+			"enonces": [
+				{
+					"section": "S-reglement-4-4-calendrier",
+					"valeur": "18h00",
+					"citation": "Fin de l'événement : dimanche 6 décembre 2026 à 18h00"
+				},
+				{
+					"section": "S-faq-qu-est-ce-que-la-vibe-coding-arena-ii",
+					"valeur": "18h00",
+					"citation": "au dimanche 6 décembre 2026 à 18h00, à EuraTechnologies"
+				}
+			]
+		},
+		{
+			"id": "F-vca-brief",
+			"sujet": "Heure du brief d'ouverture, le samedi",
+			"unite": "",
+			"domaine": "calendrier",
+			"enonces": [
+				{
+					"section": "S-reglement-4-4-calendrier",
+					"valeur": "09h30",
+					"citation": "Brief d'ouverture et lancement officiel de l'épreuve : samedi 5 décembre 2026 à 09h30"
+				},
+				{
+					"section": "S-faq-a-quelle-heure-commence-et-se-termine-l-evenement",
+					"valeur": "09h30",
+					"citation": "le brief d'ouverture et le lancement officiel de l'épreuve suivent à 09h30"
+				}
+			]
+		},
+		{
+			"id": "F-vca-planning",
+			"sujet": "Date limite de publication du programme détaillé",
+			"unite": "",
+			"domaine": "calendrier",
+			"enonces": [
+				{
+					"section": "S-reglement-4-4-calendrier",
+					"valeur": "mercredi 25 novembre 2026",
+					"citation": "au plus tard le mercredi 25 novembre 2026. Le planning peut"
+				},
+				{
+					"section": "S-faq-comment-se-passent-les-deux-jours",
+					"valeur": "mercredi 25 novembre 2026",
+					"citation": "au plus tard le mercredi 25 novembre 2026, et envoyé par mail"
+				}
+			]
+		},
+		{
+			"id": "F-vca-confirmation",
+			"sujet": "Date limite pour confirmer sa venue",
+			"unite": "",
+			"domaine": "equipes",
+			"enonces": [
+				{
+					"section": "S-reglement-3-6-pipeline-de-validation-de-la-participation",
+					"valeur": "mercredi 2 décembre",
+					"citation": "du lundi 30 novembre 2026 à 11h00 au mercredi 2 décembre 2026 à 12h00, le participant"
+				},
+				{
+					"section": "S-faq-combien-de-places-et-comment-garder-la-mienne",
+					"valeur": "mercredi 2 décembre",
+					"citation": "entre le lundi 30 novembre à 11h et le mercredi 2 décembre à midi"
+				}
+			]
+		}
+	],
+	"noeuds": [
+		{
+			"id": "R-vca-jury-battle",
+			"type": "role",
+			"libelle": "Jury de battle",
+			"domaine": "jury"
+		},
+		{
+			"id": "R-vca-jury-final",
+			"type": "role",
+			"libelle": "Jury final",
+			"domaine": "jury"
+		},
+		{
+			"id": "R-vca-mentors",
+			"type": "role",
+			"libelle": "Mentors",
+			"domaine": "jury"
+		},
+		{
+			"id": "R-vca-capitaine",
+			"type": "role",
+			"libelle": "Capitaine",
+			"domaine": "equipes"
+		},
+		{
+			"id": "E-vca-orga",
+			"type": "equipe",
+			"libelle": "Organisation",
+			"domaine": "calendrier"
+		},
+		{
+			"id": "O-vca-page",
+			"type": "outil",
+			"libelle": "Page d'équipe sur le site",
+			"domaine": "rendu"
+		},
+		{
+			"id": "P-vca-battles",
+			"type": "processus",
+			"libelle": "Battles",
+			"domaine": "jury"
+		},
+		{
+			"id": "P-vca-finale",
+			"type": "processus",
+			"libelle": "Finale",
+			"domaine": "jury"
+		},
+		{
+			"id": "P-vca-depot",
+			"type": "processus",
+			"libelle": "Dépôt du projet",
+			"domaine": "rendu"
+		}
+	],
+	"liens": [
+		{
+			"source": "F-vca-depot",
+			"cible": "P-vca-depot",
+			"type": "depend"
+		},
+		{
+			"source": "F-vca-cloture",
+			"cible": "P-vca-depot",
+			"type": "depend"
+		},
+		{
+			"source": "F-vca-rendu-elimine",
+			"cible": "P-vca-depot",
+			"type": "depend"
+		},
+		{
+			"source": "P-vca-depot",
+			"cible": "O-vca-page",
+			"type": "depend"
+		},
+		{
+			"source": "F-vca-duel",
+			"cible": "P-vca-battles",
+			"type": "depend"
+		},
+		{
+			"source": "F-vca-pitch-battle",
+			"cible": "P-vca-battles",
+			"type": "depend"
+		},
+		{
+			"source": "F-vca-repechage",
+			"cible": "P-vca-battles",
+			"type": "depend"
+		},
+		{
+			"source": "P-vca-battles",
+			"cible": "R-vca-jury-battle",
+			"type": "depend"
+		},
+		{
+			"source": "F-vca-repechage",
+			"cible": "R-vca-mentors",
+			"type": "depend"
+		},
+		{
+			"source": "F-vca-finalistes",
+			"cible": "P-vca-finale",
+			"type": "depend"
+		},
+		{
+			"source": "P-vca-finale",
+			"cible": "R-vca-jury-final",
+			"type": "depend"
+		},
+		{
+			"source": "P-vca-battles",
+			"cible": "P-vca-finale",
+			"type": "depend"
+		},
+		{
+			"source": "F-vca-grille",
+			"cible": "R-vca-jury-battle",
+			"type": "depend"
+		},
+		{
+			"source": "F-vca-grille",
+			"cible": "R-vca-jury-final",
+			"type": "depend"
+		},
+		{
+			"source": "F-vca-departage",
+			"cible": "F-vca-grille",
+			"type": "depend"
+		},
+		{
+			"source": "F-vca-prix-1",
+			"cible": "R-vca-jury-final",
+			"type": "depend"
+		},
+		{
+			"source": "F-vca-prix-2",
+			"cible": "R-vca-jury-final",
+			"type": "depend"
+		},
+		{
+			"source": "F-vca-equipe",
+			"cible": "R-vca-capitaine",
+			"type": "depend"
+		},
+		{
+			"source": "F-vca-confirmation",
+			"cible": "R-vca-capitaine",
+			"type": "depend"
+		},
+		{
+			"source": "F-vca-planning",
+			"cible": "E-vca-orga",
+			"type": "appartient"
+		},
+		{
+			"source": "F-vca-fin",
+			"cible": "E-vca-orga",
+			"type": "appartient"
+		},
+		{
+			"source": "F-vca-brief",
+			"cible": "E-vca-orga",
+			"type": "appartient"
+		},
+		{
+			"source": "S-reglement-5-2-bis-cloture-des-developpements-et-depot",
+			"cible": "E-vca-orga",
+			"type": "appartient",
+			"valide": true
+		},
+		{
+			"source": "S-faq-a-quelle-heure-commence-et-se-termine-l-evenement",
+			"cible": "E-vca-orga",
+			"type": "appartient",
+			"valide": true
+		},
+		{
+			"source": "S-faq-comment-les-projets-sont-ils-juges",
+			"cible": "E-vca-orga",
+			"type": "appartient",
+			"valide": true
+		},
+		{
+			"source": "S-prizes-manche-2-le-jury-final",
+			"cible": "E-vca-orga",
+			"type": "appartient",
+			"valide": true
+		},
+		{
+			"source": "S-brief-page-6-dimanche-6-decembre-finaliser-battler-convaincre-le-jury",
+			"cible": "E-vca-orga",
+			"type": "appartient",
+			"valide": true
+		},
+		{
+			"source": "S-reglement-6-1-premiere-manche",
+			"cible": "E-vca-orga",
+			"type": "appartient",
+			"valide": true
+		},
+		{
+			"source": "S-brief-page-24-manche-1-les-battles-3-jures-par-arene-un-duel-deux-equipes-un-jury",
+			"cible": "E-vca-orga",
+			"type": "appartient",
+			"valide": true
+		},
+		{
+			"source": "S-prizes-manche-1-les-battles",
+			"cible": "E-vca-orga",
+			"type": "appartient",
+			"valide": true
+		},
+		{
+			"source": "S-reglement-6-1-repechage",
+			"cible": "E-vca-orga",
+			"type": "appartient",
+			"valide": true
+		},
+		{
+			"source": "S-brief-page-26-de-4-themes-a-10-finalistes-qui-va-en-finale",
+			"cible": "E-vca-orga",
+			"type": "appartient",
+			"valide": true
+		},
+		{
+			"source": "S-reglement-6-2-bis-calcul-des-notes-et-departage",
+			"cible": "E-vca-orga",
+			"type": "appartient",
+			"valide": true
+		},
+		{
+			"source": "S-faq-sur-quels-criteres",
+			"cible": "E-vca-orga",
+			"type": "appartient",
+			"valide": true
+		},
+		{
+			"source": "S-prizes-la-grille-sur-25-points",
+			"cible": "E-vca-orga",
+			"type": "appartient",
+			"valide": true
+		},
+		{
+			"source": "S-reglement-6-2-criteres-d-evaluation",
+			"cible": "E-vca-orga",
+			"type": "appartient",
+			"valide": true
+		},
+		{
+			"source": "S-brief-page-27-manche-2-la-finale-15h30-auditorium-10-equipes",
+			"cible": "E-vca-orga",
+			"type": "appartient",
+			"valide": true
+		},
+		{
+			"source": "S-brief-page-4-samedi-15h00-auditorium-formation-au-pitch-avec-kate",
+			"cible": "E-vca-orga",
+			"type": "appartient",
+			"valide": true
+		},
+		{
+			"source": "S-reglement-2-5-equipes",
+			"cible": "E-vca-orga",
+			"type": "appartient",
+			"valide": true
+		},
+		{
+			"source": "S-faq-puis-je-m-inscrire-sans-equipe",
+			"cible": "E-vca-orga",
+			"type": "appartient",
+			"valide": true
+		},
+		{
+			"source": "S-reglement-7-1-dotations",
+			"cible": "E-vca-orga",
+			"type": "appartient",
+			"valide": true
+		},
+		{
+			"source": "S-faq-qu-y-a-t-il-a-gagner",
+			"cible": "E-vca-orga",
+			"type": "appartient",
+			"valide": true
+		},
+		{
+			"source": "S-prizes-dotations",
+			"cible": "E-vca-orga",
+			"type": "appartient",
+			"valide": true
+		},
+		{
+			"source": "S-reglement-4-4-calendrier",
+			"cible": "E-vca-orga",
+			"type": "appartient",
+			"valide": true
+		},
+		{
+			"source": "S-faq-qu-est-ce-que-la-vibe-coding-arena-ii",
+			"cible": "E-vca-orga",
+			"type": "appartient",
+			"valide": true
+		},
+		{
+			"source": "S-faq-comment-se-passent-les-deux-jours",
+			"cible": "E-vca-orga",
+			"type": "appartient",
+			"valide": true
+		},
+		{
+			"source": "S-reglement-3-6-pipeline-de-validation-de-la-participation",
+			"cible": "E-vca-orga",
+			"type": "appartient",
+			"valide": true
+		},
+		{
+			"source": "S-faq-combien-de-places-et-comment-garder-la-mienne",
+			"cible": "E-vca-orga",
+			"type": "appartient",
+			"valide": true
+		}
+	]
+}

@@ -14,13 +14,21 @@ const slug = (texte: string) =>
 const anonymiser = (ligne: string) =>
 	ligne.replace(/[\w.+-]+@[\w-]+(\.[\w-]+)+/g, '[adresse retirée]').replace(/(^|[\s(\[])@[a-z0-9][\w.-]*/gi, '$1[@ retiré]');
 
+/** Wiki markup is noise on screen: Hugo shortcodes, bold, deep headings go; a link keeps its text. Backticks stay: they open code blocks. */
+const nettoyer = (ligne: string) =>
+	ligne
+		.replace(/\{\{[%<].*?[%>]\}\}/g, '')
+		.replace(/\[([^\]]+)\]\([^)]*\)/g, '$1')
+		.replace(/\*\*/g, '')
+		.replace(/^#{5,6} +/, '');
+
 /**
  * One section per heading (levels 1 to 4), headings inside code blocks ignored.
  * The url points at the section's lines (`#L12-L20`, as GitHub and GitLab show them),
  * so every quote can be checked on its page in one click.
  */
 export function decouper(fichier: string, markdown: string, base: string, commit: string): Section[] {
-	const lignes = markdown.split('\n').map(anonymiser);
+	const lignes = markdown.split('\n').map((l) => nettoyer(anonymiser(l)));
 	// Front matter (Hugo, Jekyll, Docusaurus): its title names the page, its lines are not content.
 	const fm = lignes[0] === '---' ? lignes.indexOf('---', 1) : -1;
 	const entete = fm > 0 ? lignes.slice(1, fm) : [];
@@ -79,3 +87,11 @@ export function changements(avant: Record<string, string>, apres: Record<string,
 		supprimees: Object.keys(avant).filter((id) => !(id in apres))
 	};
 }
+
+/** Pasted text → sections: one document per level-1 heading (« # Nom »). Pasted pages have no address to link to. */
+export const coller = (texte: string): Section[] =>
+	texte
+		.split(/^(?=# )/m)
+		.filter((doc) => doc.trim())
+		.flatMap((doc, i) => decouper(`Document ${i + 1}.md`, doc, '', 'collé'))
+		.map((s) => ({ ...s, url: '#' }));

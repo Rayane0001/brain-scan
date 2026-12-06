@@ -3,10 +3,12 @@ import { donnees } from '@brainscan/moteur/donnees.ts';
 import { annulable, appliquer, inverse, type Entree, type Graphe } from './historique.ts';
 
 const base = { par: 'test', date: '2026-12-05', note: '' };
-const depart: Graphe = { faits: donnees.faits, noeuds: donnees.noeuds, liens: donnees.liens, approuve: { pages: [], personnes: [] }, redigees: {} };
+const depart: Graphe = { faits: donnees.faits, noeuds: donnees.noeuds, liens: donnees.liens };
 const lien = { source: 'E-rh', cible: 'P-remboursement', type: 'depend' as const, valide: false };
 const entrees: Entree[] = [
 	{ ...base, id: 'D-1', type: 'choix', fait: 'F-teletravail', sujet: '', valeur: '3', unite: 'jours', ecartees: ['2'] },
+	{ ...base, id: 'D-6', type: 'approbation', fait: 'F-teletravail', sujet: '', pages: ['F-teletravail:x'], personnes: [], incident: 'I-1', corrections: ['C-1'] },
+	{ ...base, id: 'D-7', type: 'reouverture', fait: 'F-teletravail', sujet: '', valeur: '3', unite: 'jours', ecartees: ['2'], incidentRetire: 'I-1' },
 	{ ...base, id: 'D-2', type: 'liaison', lien },
 	{ ...base, id: 'D-3', type: 'validation', lien },
 	{ ...base, id: 'D-4', type: 'renommage', cible: 'E-rh', avant: 'Équipe RH', apres: 'Ressources humaines' },

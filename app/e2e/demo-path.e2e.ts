@@ -6,6 +6,11 @@ test('demo path runs with zero console or uncaught errors', async ({ page }) => 
 	page.on('console', (m) => m.type() === 'error' && errors.push(m.text()));
 	page.on('pageerror', (e) => errors.push(e.message));
 
+	const brouillons: string[] = [];
+	page.on('request', (r) => {
+		if (r.method() === 'POST' && new URL(r.url()).pathname.endsWith('/api/v1/rappel/correction')) brouillons.push(r.postDataJSON().cible);
+	});
+
 	await page.goto('/scan');
 	await expect(page.locator('h1')).toBeVisible();
 
@@ -22,7 +27,7 @@ test('demo path runs with zero console or uncaught errors', async ({ page }) => 
 	await expect(page.getByTestId('reponse')).toContainText('Je ne réponds pas');
 
 	// Decide: a human picks the true value.
-	await page.getByRole('button', { name: /Plafond repas en déplacement/ }).click();
+	await page.getByRole('group', { name: /Cerveau/ }).getByRole('button', { name: /Plafond repas en déplacement/ }).click();
 	await page.getByRole('button', { name: 'Choisir 28 €' }).click();
 	await expect(compteurs).toContainText('5 en conflit');
 	await page.getByLabel('Motif (facultatif)').fill('note de service');
@@ -31,12 +36,34 @@ test('demo path runs with zero console or uncaught errors', async ({ page }) => 
 	await expect(page.getByRole('region', { name: /Historique/ })).toContainText('note de service');
 	await expect(compteurs).toContainText('1 à réparer');
 
+	const graphe = page.getByRole('group', { name: /Cerveau/ });
+	const source = graphe.getByRole('button', { name: /FAQ nouveaux arrivants · Frais/ });
+	await expect(source).toContainText('à réparer');
+	await expect(graphe.getByRole('button', { name: /Jours de télétravail/ })).toContainText('en conflit');
+
 	// Repair: pages and people that still carry the old value.
+	await page.getByText('Analyse intelligente', { exact: true }).click();
+	await expect(page.getByText('Modèle déterministe', { exact: true })).toBeVisible();
+	// A fallback is said where it is news (the model did not write the 3 messages), not on the 2 routine page swaps.
+	await expect(page.locator('[data-testid="brouillon-correction"][data-mode="secours"]')).toHaveCount(5);
+	await expect(page.getByText('Texte de secours')).toHaveCount(3);
+	expect(brouillons).toEqual(['personne']);
+	await expect(page.getByTestId('bilan-rappel')).toHaveText('2 pages à corriger · 3 personnes à prévenir');
 	await page.getByRole('button', { name: 'Tout approuver' }).click();
+	await expect(page.locator('h4.pages + ul .etat[data-etat="approuvee"]')).toHaveCount(2);
+	await expect(source).toContainText('à réparer');
+	await expect(compteurs).toContainText('1 à réparer');
+	await page.getByRole('button', { name: 'Envoyer les approuvées (simulé)' }).click();
 	await expect(compteurs).toContainText('8 accordés');
 	await expect(compteurs).toContainText('0 à réparer');
 	// What was approved shows where it would go: to the owners of the pages, and to the people.
+	await page.locator('#envois summary').click();
 	await expect(page.getByRole('heading', { name: 'Aux responsables des pages · 2' })).toBeVisible();
+
+	await page.getByRole('button', { name: 'Vérifier l’assistant' }).click();
+	const verification = page.getByRole('list', { name: 'Résultats de vérification' });
+	await expect(verification.locator('[data-ok="true"]')).toHaveCount(13);
+	await expect(verification.locator('[data-ok="false"]')).toHaveCount(0);
 
 	// The assistant now answers, with its source.
 	await page.getByLabel('Votre question').fill('Quel est le plafond pour un repas ?');
@@ -53,9 +80,17 @@ test('a first visit is welcomed once, and the welcome leads into the tour', asyn
 
 	const accueil = page.getByRole('region', { name: 'Bienvenue' });
 	await expect(accueil).toContainText('13 fois');
+	// Nothing paints over its first line (on a phone, the brain's legend once did).
+	const dessus = async (bloc: typeof accueil) =>
+		bloc.evaluate((el) => {
+			const r = el.querySelector('h2, p')!.getBoundingClientRect();
+			return el.contains(document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2));
+		});
+	expect(await dessus(accueil)).toBe(true);
 	await accueil.getByRole('button', { name: 'Lancer la démo' }).click();
 	await expect(accueil).toBeHidden();
 	await expect(page.getByRole('region', { name: 'Mode démo' })).toContainText('1 / 6');
+	expect(await dessus(page.getByRole('region', { name: 'Mode démo' }))).toBe(true);
 
 	await page.keyboard.press('Escape');
 	await expect(page.getByRole('region', { name: 'Mode démo' })).toBeHidden();
@@ -64,37 +99,137 @@ test('a first visit is welcomed once, and the welcome leads into the tour', asyn
 	await expect(accueil).toBeHidden();
 });
 
-test('the landing plays the journey on the brain as it scrolls, then leads to the demo', async ({ page }) => {
+test('an external AI can query a view of the brain', async ({ request }) => {
+	const conflit = await request.get('/api/v1/vues/frais/rechercher?q=plafond repas');
+	expect(await conflit.json()).toMatchObject({ fait: 'F-plafond-repas', reponse: { refus: 'conflit' }, recu: null });
+
+	const horsVue = await request.get('/api/v1/vues/frais/rechercher?q=mots de passe');
+	expect(await horsVue.json()).toMatchObject({ fait: null, reponse: null, recu: null });
+
+	const valeur = await request.get('/api/v1/vues/tout/rechercher', { params: { q: 'renouvellement mots de passe', via: 'Agent test' } });
+	const avecAgent = await valeur.json();
+	expect(avecAgent).toMatchObject({
+		fait: 'F-rotation-mdp',
+		reponse: { valeur: '90' },
+		recu: { valeur_donnee: '90', section: 'S-secu-mdp', commit: 'exemple-v3', via: 'Agent test' }
+	});
+	const defaut = await request.get('/api/v1/vues/tout/rechercher', { params: { q: 'renouvellement mots de passe' } });
+	const sansAgent = await defaut.json();
+	expect(sansAgent).toMatchObject({ recu: { via: 'IA externe' } });
+	expect(sansAgent.recu.id).not.toBe(avecAgent.recu.id);
+
+	expect((await request.get('/api/v1/vues/inconnue/rechercher?q=x')).status()).toBe(404);
+});
+
+test('a session receipt becomes an affected recipient when a decision changes', async ({ page }) => {
 	const errors: string[] = [];
 	page.on('console', (m) => m.type() === 'error' && errors.push(m.text()));
 	page.on('pageerror', (e) => errors.push(e.message));
 
-	await page.goto('/');
+	const retardee = Promise.withResolvers<void>();
+	const liberer = Promise.withResolvers<void>();
+	const estAncienne = (body: { valeur: string; cible: string }) => body.valeur === '3' && body.cible === 'personne';
+	await page.route('**/api/v1/rappel/correction**', async (route) => {
+		if (estAncienne(route.request().postDataJSON())) {
+			retardee.resolve();
+			await liberer.promise;
+		}
+		await route.continue();
+	});
+	await page.goto('/scan');
 	await page.waitForLoadState('networkidle');
-	await expect(page.getByRole('heading', { level: 1 })).toHaveText('Votre entreprise se contredit.');
-	// Dark only: "dark light" let Brave's night mode repaint the page (light background, invisible text).
-	expect(await page.evaluate(() => getComputedStyle(document.documentElement).colorScheme)).toBe('dark only');
-	const fait = page.getByRole('button', { name: /Plafond repas en déplacement/ });
-	await expect(fait).toContainText('en conflit');
+	await page.getByRole('group', { name: /Cerveau/ }).getByRole('button', { name: /Jours de télétravail par semaine/ }).click();
+	await page.getByRole('button', { name: 'Choisir 3 jours' }).click();
+	await page.getByRole('button', { name: 'Valider le choix' }).click();
+	await retardee.promise;
+	await page.getByLabel('Votre question').fill('Combien de jours de télétravail par semaine ?');
+	await page.getByRole('button', { name: 'Demander', exact: true }).click();
+	await expect(page.getByTestId('reponse')).toContainText('3 jours');
+	await expect(page.getByTestId('reponse')).toContainText(/Reçu .+ gardé/);
 
-	await page.getByRole('heading', { name: /Réparé/ }).scrollIntoViewIfNeeded();
-	await expect(fait).toContainText('accordé');
-	await expect(page.getByRole('link', { name: 'Politique de frais, Repas en déplacement' })).toHaveAttribute('href', '/nordia/politique-de-frais#repas-en-deplacement');
-
-	await page.getByRole('link', { name: 'Lancer la démo' }).last().click();
-	await expect(page).toHaveURL('/scan?demo');
-	await expect(page.getByRole('region', { name: 'Mode démo' })).toBeVisible();
+	await page.getByRole('button', { name: 'Revenir sur ce choix' }).click();
+	await page.getByRole('button', { name: 'Choisir 2 jours' }).click();
+	await page.getByRole('button', { name: 'Valider le choix' }).click();
+	const correction = page.getByTestId('correction-destinataire').filter({ hasText: 'visiteur' });
+	await expect(correction).toHaveCount(1);
+	await expect(correction).toContainText('1 reçu');
+	await expect(correction).toContainText('2 jours');
+	await expect(correction).toContainText('À approuver');
+	const ancienne = page.waitForResponse((response) =>
+		new URL(response.url()).pathname.endsWith('/api/v1/rappel/correction') && estAncienne(response.request().postDataJSON()));
+	liberer.resolve();
+	await (await ancienne).finished();
+	await expect(correction).toContainText('A reçu 3 jours');
+	await expect(correction.getByTestId('brouillon-correction')).not.toContainText('3 jours');
+	await expect(correction.getByTestId('brouillon-correction')).toContainText('2 jours');
+	await expect(page.getByRole('alert')).toHaveCount(0);
 	expect(errors).toEqual([]);
 });
 
-test('an external AI can query a view of the brain', async ({ request }) => {
-	const conflit = await request.get('/api/v1/vues/frais/rechercher?q=plafond repas');
-	expect(await conflit.json()).toMatchObject({ fait: 'F-plafond-repas', reponse: { refus: 'conflit' } });
+test('les reçus incertains cessent de bloquer après une décision de revue', async ({ page }) => {
+	await page.goto('/scan');
+	await page.waitForLoadState('networkidle');
+	await page.getByRole('group', { name: /Cerveau/ }).getByRole('button', { name: /Jours de télétravail par semaine/ }).click();
+	await page.getByRole('button', { name: 'Choisir 3 jours' }).click();
+	await page.getByText('Options de décision').click();
+	await page.getByLabel('Changement de règle').check();
+	await page.getByLabel('À partir du').fill('2026-12-05');
+	await page.getByRole('button', { name: 'Valider le choix' }).click();
+	const compteurs = page.getByTestId('compteurs');
+	const destinataires = page.getByTestId('correction-destinataire');
+	await expect(destinataires).toHaveCount(2);
+	await expect(compteurs).toContainText('1 à réparer');
+	await page.getByRole('button', { name: 'Tout approuver' }).click();
+	await page.getByText('Vérification et rapport', { exact: true }).click();
+	await expect(page.getByRole('button', { name: 'Clore le rappel' })).toBeDisabled();
 
-	const horsVue = await request.get('/api/v1/vues/frais/rechercher?q=mots de passe');
-	expect(await horsVue.json()).toMatchObject({ fait: null, reponse: null });
+	for (const destinataire of await destinataires.all()) {
+		await expect(destinataire).toContainText('Revue manuelle');
+		await destinataire.getByRole('button', { name: 'Rejeter', exact: true }).click();
+		await destinataire.getByLabel('Motif du rejet').fill('Applicabilité non établie après examen.');
+		await destinataire.getByRole('button', { name: 'Confirmer le rejet' }).click();
+	}
 
-	expect((await request.get('/api/v1/vues/inconnue/rechercher?q=x')).status()).toBe(404);
+	await expect(compteurs).toContainText('0 à réparer');
+	await expect(destinataires.first()).toContainText('Incertain');
+	await expect(destinataires.last()).toContainText('Incertain');
+	await page.getByRole('button', { name: 'Clore le rappel' }).click();
+	await expect(page.getByText('Rappel clos')).toBeVisible();
+	const fiche = page.getByRole('region', { name: 'Nombre de jours de télétravail par semaine' });
+	await fiche.getByRole('button', { name: 'Fermer' }).press('Enter');
+	const faits = page.getByRole('region', { name: 'Faits du cerveau' });
+	await expect(faits.getByRole('button', { name: /Jours de télétravail par semaine/ })).toContainText('accordé');
+});
+
+test('une correction éligible peut être rédigée à nouveau après revue', async ({ page }) => {
+	const brouillons: string[] = [];
+	page.on('request', (r) => {
+		if (r.method() === 'POST' && new URL(r.url()).pathname.endsWith('/api/v1/rappel/correction')) brouillons.push(r.postDataJSON().cible);
+	});
+	await page.goto('/scan');
+	await page.waitForLoadState('networkidle');
+	await page.getByRole('group', { name: /Cerveau/ }).getByRole('button', { name: /Jours de télétravail par semaine/ }).click();
+	await page.getByRole('button', { name: 'Choisir 3 jours' }).click();
+	await page.getByRole('button', { name: 'Valider le choix' }).click();
+	await expect(page.locator('[data-testid="brouillon-correction"][data-mode="secours"]')).toHaveCount(2);
+	const cible = page.getByTestId('correction-destinataire').first();
+	await cible.getByRole('button', { name: 'Revue manuelle' }).click();
+	await cible.getByRole('button', { name: 'Rédiger à nouveau' }).click();
+	await expect(cible).toContainText('À approuver');
+	expect(brouillons).toEqual(['personne', 'personne']);
+	await cible.getByRole('button', { name: 'Approuver', exact: true }).click();
+	await expect(cible.getByRole('button', { name: 'Envoyer (simulé)' })).toBeVisible();
+});
+
+test('le GET publié refuse les paramètres trop longs avant de construire le reçu', async ({ request }) => {
+	const url = '/api/v1/vues/tout/rechercher';
+	const prefixe = 'renouvellement mots de passe';
+	const assemble = (taille: number) => prefixe + ' ' + 'x'.repeat(taille - prefixe.length - 1);
+	expect((await request.get(url, { params: { q: assemble(301) } })).status()).toBe(400);
+	expect((await request.get(url, { params: { q: 'mots de passe', via: 'x'.repeat(257) } })).status()).toBe(400);
+	const limite = await request.get(url, { params: { q: assemble(300), via: 'x'.repeat(256) } });
+	expect(limite.status()).toBe(200);
+	expect(await limite.json()).toMatchObject({ recu: { question: assemble(300), via: 'x'.repeat(256) } });
 });
 
 test('an external AI can read one fact, and the routing door checks its input', async ({ request }) => {
@@ -111,25 +246,45 @@ test('demo mode plays the whole journey from the keyboard', async ({ page }) => 
 	page.on('console', (m) => m.type() === 'error' && errors.push(m.text()));
 	page.on('pageerror', (e) => errors.push(e.message));
 
+	const tentativesIA: string[] = [];
+	await page.route(/\/api\/(assistant|v1\/rappel)\//, async (route) => {
+		tentativesIA.push(route.request().url());
+		await route.abort();
+	});
 	await page.goto('/scan?demo');
 	await page.waitForLoadState('networkidle');
 	const demo = page.getByRole('region', { name: 'Mode démo' });
-	await expect(demo).toContainText('1 / 6');
+	await expect(demo).toContainText(/Détecter\s*1 \/ 6/);
 
-	for (const etape of [2, 3, 4, 5, 6]) {
+	// The whole product in six words, the recall included; each step puts its own proof on screen.
+	const temps = ['Analyser', 'Décider', 'Corriger', 'Rappeler', 'Vérifier'];
+	for (const [i, nom] of temps.entries()) {
 		await page.keyboard.press('ArrowRight');
-		await expect(demo).toContainText(`${etape} / 6`);
+		await expect(demo).toContainText(new RegExp(`${nom}\\s*${i + 2} / 6`));
+		// A film: the fact sheet shows each step's result and no control, so it never runs ahead of the caption.
+		await expect(page.locator('#fiche')).toBeVisible();
+		await expect(page.locator('#fiche button:visible')).toHaveCount(0);
+		if (nom === 'Analyser') await expect(page.getByTestId('reponse')).toContainText('Je ne réponds pas');
+		if (nom === 'Corriger') await expect(page.getByRole('heading', { name: 'Pages corrigées' })).toBeInViewport();
+		if (nom === 'Rappeler') await expect(demo).toContainText('3 personnes avaient reçu');
+		// The caption also draws what the step produced: here the choice, value by value.
+		if (nom === 'Décider') await expect(demo.locator('.sortie')).toHaveText(/28\s€\s*Retenue\s*20\s€\s*Écartée/);
 	}
 
 	// One step back replays the journey up to that step, then forward again.
 	await page.keyboard.press('ArrowLeft');
 	await expect(demo).toContainText('5 / 6');
 	await expect(page.getByTestId('reponse')).toBeHidden();
+	// The recall step shows its proof on screen: the people who got the fix.
+	await expect(page.getByRole('heading', { name: 'Personnes prévenues' })).toBeInViewport();
 	await page.keyboard.press('ArrowRight');
 	await expect(demo).toContainText('6 / 6');
 	await expect(page.getByTestId('compteurs')).toContainText('8 accordés');
 	await expect(page.getByTestId('reponse')).toContainText('28 €');
-	await expect(page.getByText("Boîte d'envoi")).toBeVisible();
+	// The caption guides: the panel keeps only what the step shows.
+	await expect(page.locator('#envois')).toHaveCount(0);
+	await expect(page.getByText(/Vérification et rapport · 13 \/ 13 réussies/)).toBeVisible();
+	expect(tentativesIA).toEqual([]);
 
 	// The tour was a film: leaving it hands the brain back as it was, with nothing of the film left on screen.
 	await demo.getByRole('button', { name: "À vous d'essayer" }).click();
@@ -247,6 +402,7 @@ test('the guide alone leads a newcomer from the first contradiction to the answe
 	await page.getByRole('button', { name: 'Choisir 28 €' }).click();
 	await page.getByRole('button', { name: 'Valider le choix' }).click();
 	await page.getByRole('button', { name: 'Tout approuver' }).click();
+	await page.getByRole('button', { name: 'Envoyer les approuvées (simulé)' }).click();
 	await guide.getByRole('button', { name: 'Reposer la question' }).click();
 	await expect(page.getByTestId('reponse')).toContainText('28 €');
 	await expect(guide).toContainText('4 faits se contredisent');
@@ -262,7 +418,7 @@ test('the guide alone leads a newcomer from the first contradiction to the answe
 test('the Connect an AI screen gives a call that works', async ({ page }) => {
 	await page.goto('/connecter');
 	await page.waitForLoadState('networkidle');
-	await expect(page.locator('pre').first()).toContainText('/api/v1/vues/tout/rechercher?q=');
+	await expect(page.locator('pre').first()).toContainText('/api/v1/vues/tout/rechercher?corpus=nordia&q=');
 
 	await page.getByRole('button', { name: 'Essayer ici' }).click();
 	await expect(page.getByLabel('Réponse')).toContainText('"refus": "conflit"');
@@ -271,8 +427,8 @@ test('the Connect an AI screen gives a call that works', async ({ page }) => {
 	await expect(page.getByLabel('Outils MCP')).toContainText('lire_fait');
 
 	await page.getByRole('button', { name: /Frais professionnels/ }).click();
-	await expect(page.locator('pre').first()).toContainText('/api/v1/vues/frais/rechercher?q=');
-	await expect(page.getByLabel('Adresse MCP')).toContainText('/mcp/frais');
+	await expect(page.locator('pre').first()).toContainText('/api/v1/vues/frais/rechercher?corpus=nordia&q=');
+	await expect(page.getByLabel('Adresse MCP')).toContainText('/mcp/frais?corpus=nordia');
 });
 
 test('the pitch deck runs from the keyboard and replays the journey on the brain', async ({ page }) => {
@@ -283,22 +439,41 @@ test('the pitch deck runs from the keyboard and replays the journey on the brain
 	await page.goto('/pitch');
 	await page.waitForLoadState('networkidle');
 	await expect(page.getByRole('heading', { level: 1 })).toHaveText('Votre entreprise se contredit.');
-	const fait = page.getByRole('button', { name: /Plafond repas en déplacement/ });
+	// The deck plays on the hackathon's own documents: the fact is where to submit the project.
+	const fait = page.getByRole('button', { name: /Où déposer le projet avant la clôture/ });
 
+	// A key pressed before the page listens is lost: replay from the first slide until the deck answers.
+	await expect(async () => {
+		await page.keyboard.press('Home');
+		await page.keyboard.press('ArrowRight');
+		await expect(page.getByText('2 / 12')).toBeVisible({ timeout: 1000 });
+	}).toPass();
 	await page.keyboard.press('ArrowRight');
-	await expect(page.getByText('2 / 8')).toBeVisible();
+	await expect(page.getByRole('heading', { level: 2 })).toHaveText('5 pages, 2 réponses.');
 	await expect(fait).toContainText('en conflit');
 
 	// The proof slide on real documentation links each value to the exact lines of GitLab's handbook.
 	for (let k = 0; k < 4; k++) await page.keyboard.press('ArrowRight');
-	await expect(page.getByText('6 / 8')).toBeVisible();
+	await expect(page.getByText('7 / 12')).toBeVisible();
 	await expect(page.getByRole('link', { name: 'Navan Purchasing Card' })).toHaveAttribute('href', /corp-credit-cards\.md#L39-L68$/);
 	await expect(page.getByRole('link', { name: 'Scanner GitLab' })).toHaveAttribute('href', '/scan?corpus=gitlab');
 
 	await page.keyboard.press('End');
-	await expect(page.getByText('8 / 8')).toBeVisible();
+	await expect(page.getByText('12 / 12')).toBeVisible();
 	await expect(fait).toContainText('accordé');
+	// The room opens the product on their phones: the code carries the deck's own address.
+	await expect(page.getByRole('img', { name: /^QR code de localhost:\d+$/ })).toBeVisible();
 	await page.getByRole('link', { name: 'Lancer la démo' }).click();
-	await expect(page).toHaveURL('/scan?demo');
+	await expect(page).toHaveURL('/scan?corpus=vca&demo');
 	expect(errors).toEqual([]);
+});
+
+test('the pitch deck still plays on the fictive company, as a fallback', async ({ page }) => {
+	await page.goto('/pitch?corpus=nordia');
+	await page.waitForLoadState('networkidle');
+	await expect(async () => {
+		await page.keyboard.press('End');
+		await expect(page.getByRole('button', { name: /Plafond repas en déplacement/ })).toContainText('accordé', { timeout: 2000 });
+	}).toPass();
+	await expect(page.getByRole('link', { name: 'Lancer la démo' })).toHaveAttribute('href', '/scan?demo');
 });

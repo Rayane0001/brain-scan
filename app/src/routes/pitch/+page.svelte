@@ -1,25 +1,37 @@
 <script lang="ts">
 	import Cerveau from '@brainscan/cerveau/Cerveau3D.svelte';
-	import { corpus, donnees } from '@brainscan/moteur/donnees.ts';
+	import { cerveau as trouver, corpus } from '@brainscan/moteur/donnees.ts';
 	import { conflits, enConflit } from '@brainscan/moteur/moteur.ts';
 	import { page } from '$app/state';
+	import { encode } from 'uqr';
 	import { parcours } from '#lib/panneau/parcours.svelte.ts';
 	import { creerSession } from '#lib/panneau/session.svelte.ts';
 
 	// The pitch deck, on the deployed site: the jury's machine only needs the URL. The real brain behind
 	// the slides replays the demo journey; each slide names the step it shows. The captions carry the spoken
 	// line, since the battles run without sound.
+	// It plays on the hackathon's own documents; /pitch?corpus=nordia falls back on the fictive company.
+	const nom = page.url.searchParams.get('corpus') ?? 'vca';
+	// The room scans the deck's own address: still right if the site moves to another host.
+	const qr = encode(page.url.origin, { border: 2 });
+	const donnees = trouver(nom);
+	if (!donnees) throw new Error(`Pitch : cerveau inconnu « ${nom} »`);
 	const session = creerSession(donnees);
 	const journee = parcours(session);
-	const { cible, valeur } = journee;
+	const { cible, valeur, question } = journee;
 	const section = session.section;
 
+	// A real corpus has no logged answers: the slides then speak of pages only.
 	const recus = donnees.recus.filter((r) => r.fait === cible.id && r.valeur_donnee !== valeur);
-	if (recus.length === 0) throw new Error('Pitch : aucune réponse déjà donnée à réparer');
-	const ancienne = recus[0].valeur_donnee;
-	const valeurs = [...new Set(cible.enonces.map((e) => e.valeur))];
+	const dit = (v: string) => `${v} ${cible.unite}`.trim();
+	const parValeur = [...new Set(cible.enonces.map((e) => e.valeur))].map((v) => ({
+		valeur: v,
+		pages: [...new Set(cible.enonces.filter((e) => e.valeur === v).map((e) => section(e.section).page))]
+	}));
 	const pagesFausses = cible.enonces.filter((e) => e.valeur !== valeur).length;
 	const pluriel = (n: number, mot: string) => `${n} ${mot}${n > 1 ? 's' : ''}`;
+	const vue = donnees.vues.at(-1)!.id;
+	const demo = nom === 'nordia' ? '/scan?demo' : `/scan?corpus=${nom}&demo`;
 
 	// Proof on a real company's documentation: GitLab's public handbook, read at a pinned commit.
 	const gitlab = corpus.gitlab;
@@ -32,16 +44,37 @@
 	};
 
 	const diapos = [
-		{ etape: 0, legende: 'Dans chaque entreprise, deux pages finissent par dire deux choses différentes.' },
-		{ etape: 1, legende: 'Personne ne le voit. Et l’IA interne répète la mauvaise version, avec aplomb.' },
-		{ etape: 2, legende: 'Brain Scan lit toute la documentation et allume chaque contradiction. L’IA refuse d’y répondre.' },
-		{ etape: 3, legende: 'Un humain choisit la bonne valeur. Brain Scan sait qui a reçu l’ancienne.' },
-		{ etape: 5, legende: 'Les pages sont corrigées, les personnes prévenues, et l’IA répond avec sa source.' },
-		{ etape: 5, legende: 'Pas qu’une démo : sur le vrai manuel de GitLab, deux plafonds pour le même repas.' },
-		{ etape: 5, legende: 'Toute IA de l’entreprise passe par le cerveau, par une API ou par MCP.' },
-		{ etape: 5, legende: 'Combien de contradictions chez vous\u00a0? La démo est en ligne, sans compte.' }
+		{ cle: 'titre', etape: 0, legende: 'Dans chaque entreprise, deux pages finissent par dire deux choses différentes.' },
+		{ cle: 'histoire', etape: 0, legende: 'Air Canada a plaidé que son chatbot était une entité à part. Le tribunal a refusé.' },
+		{
+			cle: 'conflit',
+			etape: 1,
+			legende: donnees.fictif
+				? 'Personne ne le voit. Et l’IA interne répète la mauvaise version, avec aplomb.'
+				: 'Ici même, ce week-end : la même question, deux réponses dans les documents officiels.'
+		},
+		{ cle: 'voir', etape: 2, legende: 'Brain Scan lit toute la documentation et allume chaque contradiction. L’IA refuse d’y répondre.' },
+		{
+			cle: 'trancher',
+			etape: 3,
+			legende: recus.length ? 'Un humain choisit la bonne valeur. Brain Scan sait qui a reçu l’ancienne.' : 'Un humain choisit la bonne valeur. L’IA ne décide jamais à sa place.'
+		},
+		{
+			cle: 'reparer',
+			etape: 5,
+			legende: recus.length
+				? 'Les pages sont corrigées, les personnes prévenues, et l’IA répond avec sa source.'
+				: 'La page fautive est corrigée, et l’IA répond enfin, avec sa source.'
+		},
+		{ cle: 'preuve', etape: 5, legende: 'Pas qu’une démo : sur le vrai manuel de GitLab, deux plafonds pour le même repas.' },
+		{ cle: 'api', etape: 5, legende: 'Toute IA de l’entreprise passe par le cerveau, par une API ou par MCP.' },
+		{ cle: 'client', etape: 5, legende: 'Qui paie : l’équipe qui déploie un assistant interne et répond de ce qu’il dit.' },
+		{ cle: 'difference', etape: 5, legende: 'Un assistant classique cite une page au hasard. Brain Scan refuse, fait choisir, répare.' },
+		{ cle: 'equipe', etape: 5, legende: 'Family Poulet : construit ici, en un week-end, et déjà en ligne.' },
+		{ cle: 'fin', etape: 5, legende: 'Combien de contradictions chez vous\u00a0? La démo est en ligne, sans compte.' }
 	];
 	let i = $state(0);
+	const cle = $derived(diapos[i].cle);
 
 	const aller = (n: number) => (i = Math.max(0, Math.min(diapos.length - 1, n)));
 	$effect(() => {
@@ -83,35 +116,41 @@
 	<main>
 		{#key i}
 			<section class="diapo" aria-roledescription="diapositive" aria-label="{i + 1} sur {diapos.length}">
-				{#if i === 0}
+				{#if cle === 'titre'}
 					<h1>Votre entreprise se contredit.</h1>
 					<p class="sous">Et son IA répète la mauvaise version.</p>
-				{:else if i === 1}
-					<h2>{cible.enonces.length} pages, {valeurs.length} réponses.</h2>
+				{:else if cle === 'histoire'}
+					<h2>2024 : le chatbot d’Air Canada contredit le site d’Air Canada.</h2>
+					<p class="sous">Un client suit le chatbot. Le tribunal tient la compagnie pour responsable de ce que dit son IA.</p>
+					<p class="url"><a href="https://en.wikipedia.org/wiki/Moffatt_v._Air_Canada">Moffatt v. Air Canada, 2024 BCCRT 149</a></p>
+					<a class="bouton discret" href="/coller?cas=air-canada">Le scanner</a>
+				{:else if cle === 'conflit'}
+					<h2>{cible.enonces.length} pages, {parValeur.length} réponses.</h2>
+					<p class="sous">{question}</p>
 					<ul class="valeurs">
-						{#each cible.enonces as e (e.section)}
+						{#each parValeur as v (v.valeur)}
 							<li>
-								<strong>{e.valeur}&nbsp;{cible.unite}</strong>
-								<span>{section(e.section).page}</span>
+								<strong>{dit(v.valeur)}</strong>
+								<span>{v.pages.join(', ')}</span>
 							</li>
 						{/each}
 					</ul>
-					<p>L’IA a déjà répondu {ancienne}&nbsp;{cible.unite} à {pluriel(recus.length, 'personne')}.</p>
-				{:else if i === 2}
+					{#if recus.length}<p>L’IA a déjà répondu {dit(recus[0].valeur_donnee)} à {pluriel(recus.length, 'personne')}.</p>{/if}
+				{:else if cle === 'voir'}
 					<h2>Voir.</h2>
 					<p class="sous">
 						{conflits(donnees.faits).length} contradictions sur {donnees.sections.length} pages. Sur chacune, l’IA dit « je ne réponds pas ».
 					</p>
-				{:else if i === 3}
+				{:else if cle === 'trancher'}
 					<h2>Trancher.</h2>
-					<p class="sous">Un humain choisit {valeur}&nbsp;{cible.unite}. Le code vérifie, l’IA ne décide jamais.</p>
-				{:else if i === 4}
+					<p class="sous">Un humain choisit « {dit(valeur)} ». Le code vérifie, l’IA ne décide jamais.</p>
+				{:else if cle === 'reparer'}
 					<h2>Réparer.</h2>
 					<p class="sous">
-						{pluriel(pagesFausses, 'page')} à corriger, {pluriel(recus.length, 'personne')} à prévenir, puis l’IA répond
-						{valeur}&nbsp;{cible.unite} avec sa source.
+						{pluriel(pagesFausses, 'page')} à corriger{#if recus.length}, {pluriel(recus.length, 'personne')} à prévenir{/if}, puis l’IA
+						répond « {dit(valeur)} » avec sa source.
 					</p>
-				{:else if i === 5}
+				{:else if cle === 'preuve'}
 					<h2>Et chez GitLab&nbsp;?</h2>
 					<ul class="valeurs">
 						{#each reel.enonces as e (e.section)}
@@ -123,14 +162,41 @@
 					</ul>
 					<p>Même repas d’équipe, deux plafonds par personne, dans leur manuel public.</p>
 					<a class="bouton discret" href="/scan?corpus=gitlab">Scanner GitLab</a>
-				{:else if i === 6}
+				{:else if cle === 'api'}
 					<h2>Une source de vérité pour toutes vos IA.</h2>
-					<pre><code>GET /api/v1/vues/frais/rechercher?q=…
-MCP /mcp/frais</code></pre>
+					<pre><code>GET /api/v1/vues/{vue}/rechercher?corpus={nom}&q=…
+MCP /mcp/{vue}?corpus={nom}</code></pre>
+					<a class="bouton discret" href="/connecter?corpus={nom}">Brancher une IA</a>
+				{:else if cle === 'client'}
+					<h2>Qui paie&nbsp;?</h2>
+					<ul class="valeurs points">
+						<li><strong>Client</strong><span>l’équipe qui déploie l’assistant interne</span></li>
+						<li><strong>Entrée</strong><span>un scan gratuit : « N contradictions chez vous »</span></li>
+						<li><strong>Ensuite</strong><span>un abonnement par source de documents branchée</span></li>
+						<li><strong>Prix</strong><span>hypothèse à tester : 199 € par mois</span></li>
+					</ul>
+				{:else if cle === 'difference'}
+					<h2>Refuser. Trancher. Réparer.</h2>
+					<p class="sous">Un assistant d’entreprise cherche une réponse. Brain Scan vérifie d’abord que vos documents sont d’accord.</p>
+				{:else if cle === 'equipe'}
+					<h2>Family Poulet</h2>
+					<ul class="valeurs points">
+						<li><strong>Cerveau</strong><span>la 3D et le design</span></li>
+						<li><strong>Moteur</strong><span>les données et la recherche</span></li>
+						<li><strong>IA</strong><span>l’assistant et la mise en ligne</span></li>
+					</ul>
+					<p class="sous">Vibe Coding Arena II, Lille, 5 et 6 décembre 2026.</p>
 				{:else}
 					<h2>Combien de contradictions chez vous&nbsp;?</h2>
-					<a class="bouton cta" href="/scan?demo">Lancer la démo</a>
+					<a class="bouton cta" href={demo}>Lancer la démo</a>
+					<a class="bouton discret" href="/coller">Scanner vos documents</a>
 					<p class="url">{page.url.host}</p>
+					<svg class="qr" viewBox="0 0 {qr.size} {qr.size}" role="img" aria-label="QR code de {page.url.host}" shape-rendering="crispEdges">
+						<rect width={qr.size} height={qr.size} />
+						<path
+							d={qr.data.flatMap((ligne, y) => ligne.map((noir, x) => (noir ? `M${x} ${y}h1v1h-1z` : ''))).join('')}
+						/>
+					</svg>
 				{/if}
 			</section>
 		{/key}
@@ -258,6 +324,13 @@ MCP /mcp/frais</code></pre>
 		letter-spacing: -0.04em;
 		color: var(--conflit);
 	}
+	.points strong {
+		min-width: 5.5em;
+		font-size: 1.05em;
+		line-height: 1.3;
+		letter-spacing: -0.02em;
+		color: var(--encre);
+	}
 	pre {
 		box-sizing: border-box;
 		margin: 0;
@@ -278,6 +351,14 @@ MCP /mcp/frais</code></pre>
 	.url {
 		font-family: var(--police-code);
 		color: var(--machine);
+	}
+	/* Dark modules on a light ground: what every phone camera reads. */
+	.qr {
+		width: 9em;
+		fill: var(--fond);
+	}
+	.qr rect {
+		fill: var(--accord);
 	}
 
 	.cerveau {

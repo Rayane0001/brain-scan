@@ -21,10 +21,14 @@ const SYNONYMES = [
 	['passe', 'mdp', 'password'],
 	['renouvellement', 'renouveler', 'changer', 'rotation', 'expiration', 'expirer'],
 	['faille', 'vulnerabilite', 'cve'],
-	['publication', 'publier', 'divulgation', 'divulguer', 'public', 'publique']
+	['publication', 'publier', 'divulgation', 'divulguer', 'public', 'publique'],
+	['presenter', 'presentation', 'pitch'],
+	['premier', '1er', 'first'],
+	['deuxieme', '2e', 'second'],
+	['troisieme', '3e', 'third']
 ];
 
-/** Lower case, no accents, no stop words, a final plural "s" removed. */
+/** Lower case, no accents, no stop words, a final plural "s" removed; a short word kept only if it is an ordinal ("3e", "1er"), not a bare number ("3.6" is no "3"). */
 const mots = (texte: string) =>
 	texte
 		.toLowerCase()
@@ -32,7 +36,7 @@ const mots = (texte: string) =>
 		.replace(/[̀-ͯ]/g, '')
 		.split(/[^a-z0-9]+/)
 		.map(singulier)
-		.filter((m) => m.length > 2 && !VIDES.has(m));
+		.filter((m) => (m.length > 2 || /^\d+[a-z]+$/.test(m)) && !VIDES.has(m));
 
 const groupes = new Map(SYNONYMES.flatMap((g) => g.flatMap(mots).map((m) => [m, g.flatMap(mots)] as const)));
 
@@ -79,8 +83,14 @@ export function rechercher(question: string, donnees: Pick<DonneesCerveau, 'noeu
 			...f.enonces.flatMap((e) => [noeud.get(e.section)?.libelle ?? '', e.citation])
 		].flatMap(mots)
 	);
-	const scores = bm25(ponderer(question), docs).map((score, i) => ({ fait: faits[i], score }));
-	const classes = scores.filter((s) => s.score > 0).sort((a, b) => b.score - a.score);
+	// One shared word is a coincidence, not an answer: "premier prix" must not find the first tie-break rule.
+	// A question of two words or more needs two of them (or their synonyms) in the fact.
+	// A word most facts share names a source (« règlement »), not a fact: it cannot be what the question asks about.
+	const demandes = [...new Set(mots(question))].filter((m) => docs.filter((d) => d.includes(m)).length <= docs.length / 2);
+	const couverts = (doc: string[]) => demandes.filter((m) => [m, ...(groupes.get(m) ?? [])].some((x) => doc.includes(x))).length;
+	const assez = (i: number) => demandes.length > 0 && couverts(docs[i]) >= Math.min(2, demandes.length);
+	const scores = bm25(ponderer(question), docs).map((score, i) => ({ fait: faits[i], score, i }));
+	const classes = scores.filter((s) => s.score > 0 && assez(s.i)).sort((a, b) => b.score - a.score);
 	if (!classes.length) return { faits: [], sections: [], chemin: [] };
 
 	// Close runners-up are returned too; the caller answers with the first.
