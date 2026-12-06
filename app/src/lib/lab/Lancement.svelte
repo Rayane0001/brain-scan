@@ -19,7 +19,7 @@
 <div class="champs reglages">
 	<label>Nombre de réponses
 		<select bind:value={lab.taille}>
-			{#each [100, 1000, 10000, 100000] as n (n)}<option value={n}>{n.toLocaleString('fr-FR')}</option>{/each}
+			{#each [100, 300, 400, 500, 600, 800, 1000, 10000, 100000] as n (n)}<option value={n}>{n.toLocaleString('fr-FR')}</option>{/each}
 		</select>
 	</label>
 	<label>Graine (reproductible) <input type="number" bind:value={lab.graine} /></label>

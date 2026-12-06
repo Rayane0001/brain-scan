@@ -17,7 +17,11 @@ test('le lab Rappel génère, analyse, passe ses régressions et rejette une sor
 	await expect(page.getByRole('heading', { name: 'Studio de scénarios' })).toBeVisible();
 	await expect(page.getByTestId('contexte-genre')).toHaveText('Simulation synthétique');
 
-	await page.getByLabel('Nombre de réponses').selectOption('1000');
+	// Wait for biblio init (graine 101 → taille 500) so selectOption is not overwritten by the effect.
+	const taille = page.getByLabel('Nombre de réponses');
+	await expect(taille).toHaveValue('500', { timeout: 15_000 });
+	await taille.selectOption('1000');
+	await expect(taille).toHaveValue('1000');
 	await page.getByTestId('lancer').click();
 	await expect(page.getByTestId('synthese-resume')).toContainText('1 000 reçus synthétiques', { timeout: 30_000 });
 
