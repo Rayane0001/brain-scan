@@ -76,7 +76,7 @@
 				{:else if session.attente && !texte}
 					<p>L'agent lit le cerveau…</p>
 				{:else}
-					{#if texte}<p>{texte}</p>{/if}
+					{#if texte}<p class="texte">{texte}</p>{/if}
 					{#if !propositions.length}<p class="trace">Aucune modification proposée.</p>{/if}
 					<ol>
 						{#each propositions as p, i (i)}
@@ -112,6 +112,9 @@
 </section>
 
 <style>
+	.texte {
+		white-space: pre-line;
+	}
 	label {
 		margin-bottom: 0.5rem;
 	}
