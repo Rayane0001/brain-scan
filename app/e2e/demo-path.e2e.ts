@@ -142,7 +142,7 @@ test('a session receipt becomes an affected recipient when a decision changes', 
 	const retardee = Promise.withResolvers<void>();
 	const liberer = Promise.withResolvers<void>();
 	const estAncienne = (body: { valeur: string; cible: string }) => body.valeur === '3' && body.cible === 'personne';
-	await page.route('**/api/v1/rappel/correction', async (route) => {
+	await page.route('**/api/v1/rappel/correction**', async (route) => {
 		if (estAncienne(route.request().postDataJSON())) {
 			retardee.resolve();
 			await liberer.promise;
