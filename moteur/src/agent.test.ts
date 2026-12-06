@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { carte, chercher, inspecter, refus, tendances, voisins } from './agent';
-import { donnees } from './donnees';
+import { corpus, donnees } from './donnees';
 
 describe('what the agent reads', () => {
 	it('search finds facts and nodes from free words', () => {
@@ -30,6 +30,13 @@ describe('the map the agent gets up front', () => {
 		expect(texte).toContain('E-finance · equipe');
 		expect(texte).toMatch(/F-plafond-repas · .* · EN CONFLIT/);
 		expect(texte.split('\n').filter((l) => /^\S+ → \S+ · /.test(l))).toHaveLength(donnees.liens.length);
+	});
+
+	it('dates a page when its source does, so the newer one can be preferred', () => {
+		const { fait } = inspecter(corpus.gitlab, 'F-gl-repas-equipe');
+		expect(fait?.enonces.map((e) => e.date)).toEqual(['2026-12-03', '2026-12-02']);
+		expect(carte(corpus.gitlab)).toContain('Navan Purchasing Card (modifiée le 2026-12-03) : 100');
+		expect(carte(donnees)).not.toContain('modifiée le');
 	});
 
 	it('is left out of a brain too big for it', () => {

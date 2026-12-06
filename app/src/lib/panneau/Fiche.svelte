@@ -1,5 +1,5 @@
 <script lang="ts">
-	import { nommer } from '#lib/assistant/reparation.ts';
+	import { jour, nommer } from '#lib/assistant/reparation.ts';
 	import { enConflit, memeValeur } from '@brainscan/moteur/moteur.ts';
 	import Marque from './Marque.svelte';
 	import Reparer from './Reparer.svelte';
@@ -17,7 +17,9 @@
 					valeur,
 					enonces: fait.enonces.filter((e) => memeValeur(e.valeur) === cle),
 					// How many answers an AI already gave with this value: what makes a wrong page costly.
-					donnee: session.recus.filter((r) => r.fait === fait.id && memeValeur(r.valeur_donnee) === cle).length
+					donnee: session.recus.filter((r) => r.fait === fait.id && memeValeur(r.valeur_donnee) === cle).length,
+					// The latest change among its pages, when their source dates them: the newer page is often the one to keep.
+					date: fait.enonces.filter((e) => memeValeur(e.valeur) === cle).map((e) => session.section(e.section).date).filter((d) => d !== undefined).sort().at(-1)
 				}))
 			: []
 	);
@@ -156,6 +158,11 @@
 					<p class={['trace', { risque: version.donnee && (conflit || ecartee) }]}>
 						{version.donnee ? `Déjà donnée ${version.donnee} fois par une IA` : 'Jamais donnée par une IA'}
 					</p>
+					{#if versions.some((v) => v.date)}
+						<p class="trace">
+							{#if version.date}Dernière modification : <time datetime={version.date}>{jour(version.date)}</time>{:else}Page non datée{/if}
+						</p>
+					{/if}
 					<!-- Before the passages: the choice stays on screen without scrolling, the evidence sits right under it. -->
 					{#if conflit && enAttente === null}
 						<button onclick={() => (choix = { fait: fait.id, valeur: version.valeur })}>
