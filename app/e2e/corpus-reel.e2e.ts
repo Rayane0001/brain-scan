@@ -76,6 +76,8 @@ test("the hackathon's own documents: the tour goes from the contradiction to the
 	await expect(page.getByTestId('reponse')).toContainText('Je ne réponds pas');
 	// The refusal names who decides: the organisers publish all four documents.
 	await expect(page.getByTestId('reponse')).toContainText('À choisir par : Organisation');
+	// No AI ever answered these teams: on real documents the count says it is simulated, even outside the tour.
+	await expect(page.locator('#fiche')).toContainText('Déjà donnée 3 fois par une IA (simulation)');
 	await page.keyboard.press('ArrowRight');
 	await expect(demo).toContainText("page d'équipe");
 	await page.keyboard.press('ArrowRight');

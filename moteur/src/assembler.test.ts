@@ -52,4 +52,10 @@ describe("the hackathon's own documents", () => {
 		expect(vca.faits[0].enonces[0].valeur).toBe("page d'équipe");
 		expect(rechercher('Où déposer le projet avant la clôture ?', vca).faits[0]).toBe('F-vca-depot');
 	});
+	it('dates the rules by their own reference, so the slides do not look newer than the text that binds', () => {
+		// « Référence du texte : vca2-reglement-2026-12-05 » on the rules page; the FAQ and the prizes page give no date.
+		expect([...new Set(vca.sections.map((s) => `${s.page} ${s.date}`))].sort()).toEqual([
+			"Brief d'ouverture 2026-12-05", 'FAQ undefined', 'Jury et dotations undefined', 'Règlement 2026-12-05'
+		]);
+	});
 });
