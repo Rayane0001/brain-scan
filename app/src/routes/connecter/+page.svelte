@@ -1,6 +1,12 @@
 <script lang="ts">
-	import { donnees } from '@brainscan/moteur/donnees.ts';
+	import { cerveau } from '@brainscan/moteur/donnees.ts';
 	import { page } from '$app/state';
+
+	// The brain the visitor came from (?corpus=, the fictive demo when absent): its views, and addresses that name it.
+	const nom = page.url.searchParams.get('corpus') ?? 'nordia';
+	const donnees = cerveau(nom);
+	if (!donnees) throw new Error(`Connecter : cerveau inconnu « ${nom} »`);
+	const retour = nom === 'nordia' ? '/scan' : `/scan?corpus=${nom}`;
 
 	// Plug any assistant or agent on a part of the brain: pick a view, copy one call, try it here.
 	const domaine = (id: string) => donnees.noeuds.find((n) => n.id === id)?.domaine ?? '';
@@ -20,9 +26,9 @@
 
 	const vue = $derived(vues.find((v) => v.id === choisie) ?? vues[0]);
 	const racine = $derived(`${page.url.origin}/api/v1/vues/${vue.id}`);
-	const chemin = $derived(`/api/v1/vues/${vue.id}/rechercher?q=${encodeURIComponent(vue.faits[0]?.sujet ?? '')}`);
+	const chemin = $derived(`/api/v1/vues/${vue.id}/rechercher?corpus=${nom}&q=${encodeURIComponent(vue.faits[0]?.sujet ?? '')}`);
 	const extrait = $derived(`curl "${page.url.origin}${chemin}"`);
-	const mcp = $derived(`${page.url.origin}/mcp/${vue.id}`);
+	const mcp = $derived(`${page.url.origin}/mcp/${vue.id}?corpus=${nom}`);
 	// The two usual ways to declare a remote MCP server; syntax read in the Claude Code documentation (see CREDITS.md).
 	const commande = $derived(`claude mcp add --transport http brain-scan ${mcp}`);
 	const config = $derived(JSON.stringify({ mcpServers: { 'brain-scan': { type: 'http', url: mcp } } }, null, 2));
@@ -62,7 +68,7 @@
 	}
 
 	async function appelMcp<T>(method: string, params?: object): Promise<T> {
-		const reponse = await fetch(`/mcp/${vue.id}`, {
+		const reponse = await fetch(mcp, {
 			method: 'POST',
 			headers: { 'content-type': 'application/json', accept: 'application/json, text/event-stream' },
 			body: JSON.stringify({ jsonrpc: '2.0', id: 1, method, params })
@@ -99,7 +105,7 @@
 <svelte:head><title>Connecter une IA · Brain Scan</title></svelte:head>
 
 <main class="ui">
-	<a class="bouton discret retour" href="/scan">Retour au cerveau</a>
+	<a class="bouton discret retour" href={retour}>Retour au cerveau</a>
 	<h1>Connecter une IA</h1>
 	<p class="chapo">
 		Toute IA branchée ici reçoit la valeur avec sa source. Si les pages se contredisent, elle reçoit un refus.

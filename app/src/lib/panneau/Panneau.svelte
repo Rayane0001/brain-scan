@@ -17,7 +17,13 @@
 	import Suivi from './Suivi.svelte';
 	import type { Session } from './session.svelte.ts';
 
-	let { session, accueil = false, persister = false }: { session: Session; accueil?: boolean; persister?: boolean } = $props();
+	// `connecter`: where to plug an AI into this brain; a pasted brain lives in the tab only and has none.
+	let {
+		session,
+		accueil = false,
+		persister = false,
+		connecter
+	}: { session: Session; accueil?: boolean; persister?: boolean; connecter?: string } = $props();
 
 	const compteurs = $derived(
 		(
@@ -86,7 +92,7 @@
 		{/each}
 	</p>
 
-	<Guide {session} secondaire={accueil} />
+	<Guide {session} secondaire={accueil} {connecter} />
 	<Demander {session} />
 	{#if session.modele}<Agent {session} />{/if}
 

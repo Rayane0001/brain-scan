@@ -43,11 +43,11 @@ const outil = (id: Message['id'], texte: string, structure: unknown, isError = f
 
 function enTexte(fait: Fait, reponse: Reponse, donnees: DonneesCerveau, origine: string): string {
 	if (!('refus' in reponse)) {
-		return `${fait.sujet} : ${reponse.valeur} ${reponse.unite}. Source : ${reponse.source.page} · ${reponse.source.titre} (${origine}${reponse.source.url}).`;
+		return `${fait.sujet} : ${reponse.valeur} ${reponse.unite}. Source : ${reponse.source.page} · ${reponse.source.titre} (${new URL(reponse.source.url, origine)}).`;
 	}
 	const pages = reponse.enonces.map((e) => {
 		const s = donnees.sections.find((x) => x.id === e.section)!;
-		return `- ${s.page} · ${s.titre} dit ${e.valeur} ${fait.unite} (« ${e.citation} », ${origine}${s.url})`;
+		return `- ${s.page} · ${s.titre} dit ${e.valeur} ${fait.unite} (« ${e.citation} », ${new URL(s.url, origine)})`;
 	});
 	// Who to send the person to: an agent that cannot answer can at least say who can.
 	const equipes = responsables(fait, donnees);

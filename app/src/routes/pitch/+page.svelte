@@ -161,8 +161,9 @@
 					<a class="bouton discret" href="/scan?corpus=gitlab">Scanner GitLab</a>
 				{:else if cle === 'api'}
 					<h2>Une source de vérité pour toutes vos IA.</h2>
-					<pre><code>GET /api/v1/vues/{vue}/rechercher?q=…
-MCP /mcp/{vue}</code></pre>
+					<pre><code>GET /api/v1/vues/{vue}/rechercher?corpus={nom}&q=…
+MCP /mcp/{vue}?corpus={nom}</code></pre>
+					<a class="bouton discret" href="/connecter?corpus={nom}">Brancher une IA</a>
 				{:else if cle === 'client'}
 					<h2>Qui paie&nbsp;?</h2>
 					<ul class="valeurs points">

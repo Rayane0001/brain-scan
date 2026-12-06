@@ -54,6 +54,9 @@ const colle = z.object({
 		.max(500)
 });
 
+/** The published brain an API address names with ?corpus= (the fictive demo when absent); any other name is a 404. */
+export const cerveauDe = (url: URL) => cerveau(url.searchParams.get('corpus') ?? 'nordia') ?? error(404, 'Cerveau inconnu.');
+
 /** The brain a request works on: a published one by its name, or the visitor's own pasted pages. */
 export function donneesDe(corps: Record<string, unknown>): Pick<DonneesCerveau, 'faits' | 'sections'> {
 	if (corps.colle === undefined) return cerveau(corps.corpus ?? 'nordia') ?? error(404, 'Cerveau inconnu.');
