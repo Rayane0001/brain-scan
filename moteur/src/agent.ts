@@ -1,4 +1,4 @@
-import { enConflit } from './moteur.ts';
+import { enConflit, memeValeur } from './moteur.ts';
 import { rechercher, suggerer } from './recherche.ts';
 import { DES_DOCUMENTS, type DonneesCerveau, type TypeNoeud } from './types.ts';
 
@@ -21,6 +21,13 @@ export const lienEntre = (etat: Pick<Etat, 'liens'>, a: string, b: string) =>
 	etat.liens.find((l) => (l.source === a && l.cible === b) || (l.source === b && l.cible === a));
 const valeurs = (etat: Etat, fait: string) => [...new Set(etat.faits.find((f) => f.id === fait)?.enonces.map((e) => e.valeur))];
 
+/** The value as the pages state it, for one a model wrote its own way (« 100 USD » for « 100 », the unit kept apart); unchanged if no page states it. */
+export function valeurEnoncee(etat: Etat, fait: string, valeur: string): string {
+	const unite = etat.faits.find((f) => f.id === fait)?.unite.trim().toLowerCase();
+	const nue = memeValeur(unite && valeur.trim().toLowerCase().endsWith(unite) ? valeur.trim().slice(0, -unite.length) : valeur).trim();
+	return valeurs(etat, fait).find((v) => memeValeur(v) === nue || memeValeur(v) === memeValeur(valeur)) ?? valeur;
+}
+
 export function chercher(etat: Etat, texte: string) {
 	return { faits: rechercher(texte, etat).faits.slice(0, 8), noeuds: suggerer(texte, etat, 8) };
 }
@@ -34,7 +41,10 @@ export function inspecter(etat: Etat, id: string) {
 		fait: fait && {
 			...fait,
 			en_conflit: enConflit(fait),
-			enonces: fait.enonces.map((e) => ({ ...e, page: etat.sections.find((s) => s.id === e.section)?.page }))
+			enonces: fait.enonces.map((e) => {
+				const s = etat.sections.find((x) => x.id === e.section);
+				return { ...e, page: s?.page, date: s?.date };
+			})
 		}
 	};
 }
@@ -73,7 +83,10 @@ export function tendances(etat: Etat) {
  */
 export function carte(etat: Etat, max = 400): string | null {
 	if (etat.noeuds.length > max) return null;
-	const page = (id: string) => etat.sections.find((s) => s.id === id)?.page ?? id;
+	const page = (id: string) => {
+		const s = etat.sections.find((x) => x.id === id);
+		return s ? `${s.page}${s.date ? ` (modifiée le ${s.date})` : ''}` : id;
+	};
 	return [
 		'Nœuds (identifiant · type · libellé) :',
 		...etat.noeuds.filter((n) => n.type !== 'fait').map((n) => `${n.id} · ${n.type} · ${n.libelle}`),

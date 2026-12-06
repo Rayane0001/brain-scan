@@ -15,6 +15,8 @@ export type Echange = {
 	jetons: number;
 	recu: string | null;
 	panne: string | null;
+	/** The other facts of the article the question named by its number: one answer shows, the rest are one tap away. */
+	autres: Fait[];
 };
 /** What the session asks a model. Left out, everything still works, without free-form routing or rewording. */
 export type IA = {

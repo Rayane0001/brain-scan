@@ -7,7 +7,7 @@
 <svelte:head><title>Handbook · Nordia</title></svelte:head>
 
 <h1>Handbook</h1>
-<p class="chapo">Les {data.pages.length} pages lues par Brain Scan.</p>
+<p class="chapo">Les {data.pages.length} documents lus par Brain Scan.</p>
 <ul>
 	{#each data.pages as p (p.url)}
 		<li><a href={p.url}>{p.nom}</a></li>

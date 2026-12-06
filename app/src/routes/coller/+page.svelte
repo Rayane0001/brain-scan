@@ -44,15 +44,23 @@ Les notes de frais sont remboursées sous 45 jours. Le plafond d'un repas est de
 	const MAX = 20_000;
 	let trop = $derived(texte.length > MAX);
 
+	// When each dropped file last changed, by the name of its page: the one date a file carries. Typed or pasted text has none.
+	let dates: Record<string, string> = {};
+
 	/** Dropped or chosen files become pages: one « # name » heading each, unless the file already starts with its own. */
 	async function lire(fichiers: FileList | null | undefined) {
 		if (!fichiers?.length) return;
 		erreur = null;
+		dates = {};
 		try {
 			const pages = await Promise.all(
 				[...fichiers].map(async (f) => {
 					const contenu = (/\.pdf$/i.test(f.name) ? await textePdf(f) : await f.text()).trim();
-					return contenu.startsWith('# ') ? contenu : `# ${f.name.replace(/\.[^.]+$/, '')}\n${contenu}`;
+					const titre = contenu.startsWith('# ');
+					const nom = titre ? contenu.split('\n', 1)[0].slice(2).trim() : f.name.replace(/\.[^.]+$/, '');
+					// The day as the visitor's clock has it, written YYYY-MM-DD (the Swedish way).
+					dates[nom] = new Date(f.lastModified).toLocaleDateString('sv-SE');
+					return titre ? contenu : `# ${nom}\n${contenu}`;
 				})
 			);
 			texte = pages.join('\n\n');
@@ -78,6 +86,7 @@ Les notes de frais sont remboursées sous 45 jours. Le plafond d'un repas est de
 			const reponse = await fetch('/api/scan', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ texte }) });
 			const corps: DonneesCerveau & { message?: string } = await reponse.json();
 			if (reponse.ok) {
+				corps.sections = corps.sections.map((s) => (dates[s.page] ? { ...s, date: dates[s.page] } : s));
 				sessionStorage.setItem(CLE, JSON.stringify(corps));
 				donnees = avecSources(corps);
 			}
@@ -145,7 +154,7 @@ Les notes de frais sont remboursées sous 45 jours. Le plafond d'un repas est de
 					<p role="alert">L'IA n'est pas branchée sur ce serveur : la lecture de nouveaux documents est indisponible.</p>
 				{:else}
 					<button class="scanner" disabled={attente || trop}>
-						{attente ? `L'IA lit vos documents… (${Math.ceil(texte.length / 7000) * 6} s environ)` : 'Trouver les contradictions'}
+						{attente ? `L'IA lit vos documents… (${Math.ceil(texte.length / 7000) * 12} s environ)` : 'Trouver les contradictions'}
 					</button>
 				{/if}
 				{#if erreur}<p role="alert">{erreur}</p>{/if}

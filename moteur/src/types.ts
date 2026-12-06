@@ -29,6 +29,8 @@ export type Section = {
 	url: string;
 	commit: string;
 	texte: string;
+	/** Last change of the page (YYYY-MM-DD), only when its source gives one: a reason to prefer one page over another. */
+	date?: string;
 };
 
 /** One section stating one fact. `citation` is copied word for word from the section. */
@@ -108,7 +110,7 @@ export type PropsCerveau = {
 	chemin: string[];
 	/** Which wave to play: the scan, or the repair after a decision. */
 	onde: 'scan' | 'reparation' | null;
-	onselect: (id: string) => void;
+	onselect: (id: string | null) => void;
 	/** Asked when the user links two nodes by hand. */
 	onlien?: (source: string, cible: string) => void;
 	/** What the right-click menu offers on a node or a link, after the brain's own entries (open, link, isolate). */

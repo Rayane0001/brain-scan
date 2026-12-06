@@ -3,7 +3,7 @@
 	import { enumerer } from '#lib/responsables.ts';
 	import Marque from './Marque.svelte';
 	import { visible } from './visible.ts';
-	import type { Session } from './session.svelte.ts';
+	import { vraieQuestion, type Session } from './session.svelte.ts';
 
 	// The built-in assistant. It never writes a value itself: it shows what the engine returns.
 	// `lecture`: the tour asks the questions itself; only the answer shows.
@@ -46,7 +46,7 @@
 		{#if session.attente}
 			<p class="reponse attente">Le modèle cherche…</p>
 		{:else if session.echange}
-			{@const { fait, reponse, par, jetons, recu, panne } = session.echange}
+			{@const { fait, reponse, par, jetons, recu, panne, autres } = session.echange}
 			{@const equipes = fait ? session.responsables(fait) : []}
 			{@const refus = !!reponse && 'refus' in reponse}
 			{#key session.echange}
@@ -59,7 +59,7 @@
 								? 'Je ne peux pas répondre à cette question pour le moment.'
 								: 'Je ne sais pas : aucun fait du cerveau ne répond à cette question.'}
 						</p>
-						{#if !panne}<p class="trace">Question notée : elle manque à la documentation.</p>{/if}
+						{#if !panne && vraieQuestion(session.echange.question)}<p class="trace">Question notée : elle manque à la documentation.</p>{/if}
 						{#if !panne && session.faits.length}
 							<!-- A miss is not a dead end: what the brain does know, one tap away. -->
 							<p>Ce que le cerveau sait :</p>
@@ -70,12 +70,15 @@
 							</ul>
 						{/if}
 					{:else if 'refus' in reponse}
+						<p class="trace">{fait.sujet}</p>
 						<p>
 							<strong><Marque etat="conflit" /> Je ne réponds pas :</strong>
 							{reponse.enonces.length} pages se contredisent.
 						</p>
 						{#if equipes.length}<p>À choisir par : {enumerer(equipes)}.</p>{/if}
 					{:else}
+						<!-- Which fact was found: a vague question, or one naming an article, gets an answer that says what it is about. -->
+						<p class="trace">{fait.sujet}</p>
 						<p class="valeur"><strong>{reponse.valeur} {reponse.unite}</strong></p>
 						<p>
 							Source :
@@ -90,11 +93,20 @@
 							{par === 'ia'
 								? `Fait trouvé par le modèle · ${jetons} tokens`
 								: 'Fait trouvé par la recherche, sans modèle · 0 token'}{recu
-								? ` · Reçu ${recu} gardé : si cette valeur change, la personne sera prévenue.`
+								? ' · Réponse gardée : si cette valeur change, la personne sera prévenue.'
 								: ''}
 						</p>
 						{#if reponse && 'valeur' in reponse && !session.signale(fait.id)}
 							<button class="lien" onclick={() => session.signaler()}>Signaler cette réponse</button>
+						{/if}
+						{#if autres.length}
+							<!-- The article named in the question states more than one fact: the others, one tap away. -->
+							<p>Cet article énonce aussi :</p>
+							<ul class="exemple">
+								{#each autres as f (f.id)}
+									<li><button type="button" onclick={() => poser(`${f.sujet} ?`)}>{f.sujet} ?</button></li>
+								{/each}
+							</ul>
 						{/if}
 					{/if}
 				</div>

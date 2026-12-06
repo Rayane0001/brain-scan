@@ -1,5 +1,6 @@
 <script lang="ts">
-	import { nommer } from '#lib/assistant/reparation.ts';
+	import { jour, nommer } from '#lib/assistant/reparation.ts';
+	import { phrase } from '#lib/citations.ts';
 	import { enConflit, memeValeur } from '@brainscan/moteur/moteur.ts';
 	import Marque from './Marque.svelte';
 	import Reparer from './Reparer.svelte';
@@ -17,7 +18,9 @@
 					valeur,
 					enonces: fait.enonces.filter((e) => memeValeur(e.valeur) === cle),
 					// How many answers an AI already gave with this value: what makes a wrong page costly.
-					donnee: session.recus.filter((r) => r.fait === fait.id && memeValeur(r.valeur_donnee) === cle).length
+					donnee: session.recus.filter((r) => r.fait === fait.id && memeValeur(r.valeur_donnee) === cle).length,
+					// The latest change among its pages, when their source dates them: the newer page is often the one to keep.
+					date: fait.enonces.filter((e) => memeValeur(e.valeur) === cle).map((e) => session.section(e.section).date).filter((d) => d !== undefined).sort().at(-1)
 				}))
 			: []
 	);
@@ -47,20 +50,6 @@
 		effetLe = '';
 		precedente = '';
 	}
-
-	// A real page section can run for pages: show the quote with a little context, the full text is one click away.
-	const CONTEXTE = 160;
-	function citer(texte: string, citation: string) {
-		const i = texte.indexOf(citation);
-		if (i < 0) return [texte, '', ''];
-		const avant = texte.slice(0, i);
-		const apres = texte.slice(i + citation.length);
-		return [
-			avant.length > CONTEXTE ? `… ${avant.slice(-CONTEXTE).replace(/^\S*\s/, '')}` : avant,
-			citation,
-			apres.length > CONTEXTE ? `${apres.slice(0, CONTEXTE).replace(/\s\S*$/, '')} …` : apres
-		];
-	}
 </script>
 
 {#if fait}
@@ -69,7 +58,7 @@
 	<section id="fiche" aria-labelledby="titre-fait">
 		<div class="tete">
 			<h2 id="titre-fait">{fait.sujet}</h2>
-			<button class="discret fermer" onclick={() => session.selectionner(null)}>Fermer</button>
+			<button class="discret fermer" aria-keyshortcuts="Escape" title="Fermer (Échap)" onclick={() => session.selectionner(null)}>Fermer</button>
 		</div>
 
 		<!-- The state first, in its colour: what this fact needs from a human, before any detail. -->
@@ -156,6 +145,11 @@
 					<p class={['trace', { risque: version.donnee && (conflit || ecartee) }]}>
 						{version.donnee ? `Déjà donnée ${version.donnee} fois par une IA` : 'Jamais donnée par une IA'}
 					</p>
+					{#if versions.some((v) => v.date)}
+						<p class="trace">
+							{#if version.date}Dernière modification : <time datetime={version.date}>{jour(version.date)}</time>{:else}Page non datée{/if}
+						</p>
+					{/if}
 					<!-- Before the passages: the choice stays on screen without scrolling, the evidence sits right under it. -->
 					{#if conflit && enAttente === null}
 						<button onclick={() => (choix = { fait: fait.id, valeur: version.valeur })}>
@@ -164,7 +158,8 @@
 					{/if}
 					{#each version.enonces as enonce (enonce.section)}
 						{@const s = session.section(enonce.section)}
-						{@const [avant, cite, apres] = citer(s.texte, enonce.citation)}
+						{@const [avant, cite, apres] = phrase(s.texte, enonce.citation)}
+						<!-- One sentence per page, not the whole passage: the two values compare at a glance, the page is one click away. -->
 						<figure>
 							<blockquote>{avant}<mark>{cite}</mark>{apres}</blockquote>
 							<figcaption>

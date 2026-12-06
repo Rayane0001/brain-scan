@@ -357,7 +357,7 @@
 		},
 		{
 			"id": "F-vca-prix-3",
-			"sujet": "Montant du 3e prix",
+			"sujet": "Montant du 3e prix (prix du public)",
 			"unite": "€",
 			"domaine": "prix",
 			"enonces": [

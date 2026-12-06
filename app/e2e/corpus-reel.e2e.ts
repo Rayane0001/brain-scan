@@ -20,9 +20,14 @@ test('the real GitLab handbook: from its contradiction to a sourced answer', asy
 	await question.fill("Quel est le plafond d'un repas d'équipe ?");
 	await page.getByRole('button', { name: 'Demander', exact: true }).click();
 	await expect(page.getByTestId('reponse')).toContainText('Je ne réponds pas');
+	// The answer names the fact it found, so a vague question shows what was understood.
+	await expect(page.getByTestId('reponse')).toContainText("Plafond par personne d'un repas d'équipe");
 
 	// The refusal opens the fact: both pages side by side, each linked to its exact lines in the handbook.
 	await expect(page.locator('a[href*="corp-credit-cards.md#L"]').first()).toBeVisible();
+	// Each value says when its page last changed: a reason to choose.
+	await expect(page.locator('#fiche')).toContainText('Dernière modification : 03/12/2026');
+	await expect(page.locator('#fiche')).toContainText('Dernière modification : 02/12/2026');
 	await page.getByRole('button', { name: 'Choisir 80 USD' }).click();
 	await page.getByLabel('Motif (facultatif)').fill('La politique de frais fait foi');
 	await page.getByRole('button', { name: 'Valider le choix' }).click();
@@ -55,7 +60,7 @@ test('the real GitLab handbook: from its contradiction to a sourced answer', asy
 	expect(errors).toEqual([]);
 });
 
-// The hackathon's own rules, FAQ and kickoff slides: the tour plays on them, with no logged answer to repair.
+// The hackathon's own rules, FAQ and kickoff slides: the tour plays on them, with simulated answers to recall, said so on screen.
 test("the hackathon's own documents: the tour goes from the contradiction to the sourced answer", async ({ page }) => {
 	const errors: string[] = [];
 	page.on('console', (m) => m.type() === 'error' && errors.push(m.text()));
@@ -75,9 +80,10 @@ test("the hackathon's own documents: the tour goes from the contradiction to the
 	await expect(demo).toContainText("page d'équipe");
 	await page.keyboard.press('ArrowRight');
 	await expect(demo).toContainText("Le code vérifie que l'ancienne valeur n'y est plus");
-	// No answer was logged on this brain: the recall step says so instead of inventing people.
+	// The answers to recall are simulated on these real documents, and the caption says it.
 	await page.keyboard.press('ArrowRight');
-	await expect(demo).toContainText('personne à prévenir');
+	await expect(demo).toContainText('3 personnes avaient reçu par mail');
+	await expect(demo).toContainText('réponses simulées');
 	await page.keyboard.press('ArrowRight');
 	await expect(demo).toContainText('6 / 6');
 	await expect(page.getByTestId('reponse')).toContainText("page d'équipe");
@@ -149,6 +155,40 @@ test('a dropped PDF becomes a page with its text; a PDF without text is refused 
 	await fichiers.setInputFiles({ name: 'scan.pdf', mimeType: 'application/pdf', buffer: pdf('') });
 	await expect(page.getByRole('alert').filter({ hasText: 'scan.pdf ne contient pas de texte' })).toBeVisible();
 	await expect(page.getByLabel('Vos documents')).toHaveValue('# politique\nPlafond repas : 40 euros.');
+});
+
+test('a dropped file dates its page: the fact shows when each file last changed', async ({ page }) => {
+	// A scan needs a model: the demo brain stands in for its answer. Its two telework pages are the two files dropped.
+	await page.route('**/api/scan', (route) => route.fulfill({ json: brut }));
+	await page.goto('/coller');
+	await page.waitForLoadState('networkidle');
+	await page.getByLabel(/déposez vos fichiers/).setInputFiles([
+		{ name: 'Accord télétravail.md', mimeType: 'text/markdown', buffer: Buffer.from('3 jours par semaine.') },
+		{ name: 'livret.txt', mimeType: 'text/plain', buffer: Buffer.from("# Livret d'accueil\n2 jours par semaine.") }
+	]);
+	await expect(page.getByLabel('Vos documents')).toHaveValue(/# Accord télétravail/);
+	// Without a model the page shows no Scan button; the form itself still scans.
+	await page.locator('form').evaluate((f: HTMLFormElement) => f.requestSubmit());
+	await page.getByLabel('Votre question').fill('Nombre de jours de télétravail par semaine ?');
+	await page.getByRole('button', { name: 'Demander', exact: true }).click();
+	const aujourdhui = await page.evaluate(() => new Date().toLocaleDateString('fr-FR'));
+	await expect(page.locator('#fiche')).toContainText(`Dernière modification : ${aujourdhui}`);
+	// A page that came from no file stays undated.
+	await page.getByLabel('Votre question').fill('Plafond de remboursement d\'un repas en déplacement ?');
+	await page.getByRole('button', { name: 'Demander', exact: true }).click();
+	await expect(page.locator('#fiche')).toContainText('Plafond de remboursement');
+	await expect(page.locator('#fiche')).not.toContainText('Dernière modification');
+});
+
+test('an article named by its number is found without a model, its other facts one tap away', async ({ page }) => {
+	await page.goto('/scan?corpus=vca');
+	await page.waitForLoadState('networkidle');
+	await page.getByLabel('Votre question').fill('c quoi le règlement 7.1 ?');
+	await page.getByRole('button', { name: 'Demander', exact: true }).click();
+	const reponse = page.getByTestId('reponse');
+	await expect(reponse).toContainText('Cet article énonce aussi');
+	await reponse.getByRole('button', { name: /2e prix/ }).click();
+	await expect(reponse).toContainText('1 500');
 });
 
 test('a scan survives a reload of its tab, and starting over forgets it', async ({ page }) => {

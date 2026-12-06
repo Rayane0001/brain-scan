@@ -65,6 +65,8 @@
 		if (e.key !== 'Escape') return;
 		if (relier) basculerRelier();
 		else if (isole) isole = null;
+		// A field or an open menu owns its own Escape.
+		else if (selection && !(e.target instanceof Element && e.target.closest('input, textarea, select, [popover]'))) onselect(null);
 	}
 
 	const id = $props.id();
@@ -287,7 +289,7 @@
 		translate: 0 -50%;
 		display: block;
 		width: max-content;
-		max-width: min(21rem, 44vw);
+		max-width: min(21rem, 40vw);
 		padding: 0.25rem 0.5rem;
 		border: 1px solid var(--surface-2);
 		background: color-mix(in srgb, var(--fond) 88%, transparent);

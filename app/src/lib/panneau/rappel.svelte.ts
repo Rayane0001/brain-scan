@@ -158,7 +158,7 @@ export function creerRappel(ctx: ContexteRappel) {
 		if (!aRediger.length) return;
 		redactions = new Set([...redactions, ...aRediger.map((c) => c.id)]);
 		try {
-			const contexte = contexteCorrection(incident.impact, incident.resolution, 'personne', donnees);
+			const contexte = contexteCorrection(incident.impact, incident.resolution, 'personne', donnees, globalThis.location?.origin);
 			const brouillon = horsLigne
 				? { proposition: { ...rendre(secours(contexte), contexte), mode: 'secours' as const }, raison: ROUTINE[0] }
 				: await redigerPersonne(incident, donnees, corpus);

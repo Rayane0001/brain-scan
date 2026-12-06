@@ -20,7 +20,7 @@
 	<input
 		id="chercher-{id}"
 		type="search"
-		placeholder="Chercher un nœud"
+		placeholder="Chercher…"
 		autocomplete="off"
 		bind:value={texte}
 		onkeydown={(e) => e.key === 'Enter' && trouves[0] && choisir(trouves[0])}

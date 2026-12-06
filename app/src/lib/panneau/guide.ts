@@ -5,7 +5,7 @@ import type { Echange } from './session.svelte.ts';
 // What to do next, in one sentence and at most one button: someone who has never seen the product
 // can follow the whole journey from this alone.
 
-export const TEMPS = ['Voir', 'Choisir', 'Réparer'] as const;
+export const TEMPS = ['Voir', 'Trancher', 'Réparer'] as const;
 
 export type Guide = {
 	/** Index in TEMPS of the step in progress; TEMPS.length when nothing is left to do. */

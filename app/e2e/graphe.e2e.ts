@@ -69,6 +69,21 @@ test('the right-click menu isolates a node with its neighbours and deletes a han
 	expect(errors).toEqual([]);
 });
 
+test('Escape closes the open sheet, but not while typing in a field', async ({ page }) => {
+	await page.goto('/scan');
+	await page.waitForLoadState('networkidle');
+	const fiche = page.locator('#fiche');
+	await page.getByRole('region', { name: 'Faits du cerveau' }).getByRole('button', { name: /Plafond repas en déplacement/ }).click();
+	await expect(fiche).toBeVisible();
+
+	await page.getByLabel('Votre question').press('Escape');
+	await expect(fiche).toBeVisible();
+
+	await page.getByRole('button', { name: 'Choisir 28 €' }).focus();
+	await page.keyboard.press('Escape');
+	await expect(fiche).toBeHidden();
+});
+
 test('approved repairs are in the history: undone, then brought back with the choice', async ({ page }) => {
 	const errors: string[] = [];
 	page.on('pageerror', (e) => errors.push(e.message));

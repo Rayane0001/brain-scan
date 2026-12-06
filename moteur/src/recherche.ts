@@ -28,7 +28,7 @@ const SYNONYMES = [
 	['troisieme', '3e', 'third']
 ];
 
-/** Lower case, no accents, no stop words, a final plural "s" removed; a short word kept only if it holds a digit ("3e"). */
+/** Lower case, no accents, no stop words, a final plural "s" removed; a short word kept only if it is an ordinal ("3e", "1er"), not a bare number ("3.6" is no "3"). */
 const mots = (texte: string) =>
 	texte
 		.toLowerCase()
@@ -36,7 +36,7 @@ const mots = (texte: string) =>
 		.replace(/[̀-ͯ]/g, '')
 		.split(/[^a-z0-9]+/)
 		.map(singulier)
-		.filter((m) => (m.length > 2 || /\d/.test(m)) && !VIDES.has(m));
+		.filter((m) => (m.length > 2 || /^\d+[a-z]+$/.test(m)) && !VIDES.has(m));
 
 const groupes = new Map(SYNONYMES.flatMap((g) => g.flatMap(mots).map((m) => [m, g.flatMap(mots)] as const)));
 
@@ -72,6 +72,18 @@ function bm25(poids: Map<string, number>, docs: string[][]): number[] {
 	});
 }
 
+// An article number as people write it: « 3.6 », « 6.2 bis ».
+const ARTICLE = /\d+\.\d+(?: (?:bis|ter)\b)?/g;
+
+/** The facts stated by the articles a question names by their number (« le règlement 3.6 »); none when it names no article of the brain. */
+export function parArticle(question: string, donnees: Pick<DonneesCerveau, 'noeuds' | 'faits'>): string[] {
+	const nommes = new Set(question.toLowerCase().match(ARTICLE));
+	if (!nommes.size) return [];
+	const libelle = new Map(donnees.noeuds.map((n) => [n.id, n.libelle.toLowerCase()]));
+	const enonce = (section: string) => (libelle.get(section)?.match(ARTICLE) ?? []).some((a) => nommes.has(a));
+	return donnees.faits.filter((f) => f.enonces.some((e) => enonce(e.section))).map((f) => f.id);
+}
+
 export function rechercher(question: string, donnees: Pick<DonneesCerveau, 'noeuds' | 'faits'>, vue?: Vue): ResultatRecherche {
 	const noeud = new Map(donnees.noeuds.map((n) => [n.id, n]));
 	const faits = donnees.faits.filter((f) => !vue || vue.domaines.includes(noeud.get(f.id)?.domaine ?? ''));
@@ -85,15 +97,22 @@ export function rechercher(question: string, donnees: Pick<DonneesCerveau, 'noeu
 	);
 	// One shared word is a coincidence, not an answer: "premier prix" must not find the first tie-break rule.
 	// A question of two words or more needs two of them (or their synonyms) in the fact.
-	const demandes = [...new Set(mots(question))];
+	// A word most facts share names a source (« règlement »), not a fact: it cannot be what the question asks about.
+	const demandes = [...new Set(mots(question))].filter((m) => docs.filter((d) => d.includes(m)).length <= docs.length / 2);
 	const couverts = (doc: string[]) => demandes.filter((m) => [m, ...(groupes.get(m) ?? [])].some((x) => doc.includes(x))).length;
-	const assez = (i: number) => couverts(docs[i]) >= Math.min(2, demandes.length);
+	// A name in the fact's subject (« Paris ») must be in the question: « une nuit d'hôtel à Lyon » shares
+	// « nuit » and « hôtel » with the Paris cap, yet asks about another city.
+	const dits = new Set(mots(question));
+	const nomme = (i: number) => mots(faits[i].sujet.split(' ').slice(1).filter((m) => /^\p{Lu}/u.test(m)).join(' ')).every((m) => dits.has(m));
+	const assez = (i: number) => demandes.length > 0 && couverts(docs[i]) >= Math.min(2, demandes.length) && nomme(i);
 	const scores = bm25(ponderer(question), docs).map((score, i) => ({ fait: faits[i], score, i }));
-	const classes = scores.filter((s) => s.score > 0 && assez(s.i)).sort((a, b) => b.score - a.score);
+	// A question that names an article asks for what that article states, whatever its other words: all its facts, the closest first.
+	const article = new Set(parArticle(question, { noeuds: donnees.noeuds, faits }));
+	const classes = scores.filter((s) => (article.size ? article.has(s.fait.id) : s.score > 0 && assez(s.i))).sort((a, b) => b.score - a.score);
 	if (!classes.length) return { faits: [], sections: [], chemin: [] };
 
 	// Close runners-up are returned too; the caller answers with the first.
-	const retenus = classes.filter((s) => s.score >= classes[0].score / 2).map((s) => s.fait);
+	const retenus = classes.filter((s) => article.size || s.score >= classes[0].score / 2).map((s) => s.fait);
 	const sections = retenus[0].enonces.map((e) => e.section);
 	return {
 		faits: retenus.map((f) => f.id),

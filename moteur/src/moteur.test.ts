@@ -18,6 +18,13 @@ describe('brain.json respects the contract', () => {
 		expect(faux).toEqual([]);
 	});
 
+	it('every page date, when given, is a real day that has passed', () => {
+		const sections = Object.values(corpus).flatMap((c) => c.sections);
+		const fausses = sections.filter((s) => s.date !== undefined && !(/^\d{4}-\d{2}-\d{2}$/.test(s.date) && new Date(s.date) <= new Date()));
+		expect(sections.some((s) => s.date)).toBe(true);
+		expect(fausses.map((s) => s.id)).toEqual([]);
+	});
+
 	it('every fact, section and link end has a node', () => {
 		const ids = new Set(donnees.noeuds.map((n) => n.id));
 		const attendus = [
@@ -134,8 +141,28 @@ describe('rechercher', () => {
 		expect(rechercher('Comment on rend notre travail à la fin ?', vca).faits).toEqual([]);
 		expect(rechercher("C'est quoi le premier prix ?", donnees).faits).toEqual([]);
 	});
+	it('does not answer a question about a section number, nor one on a word every fact shares', () => {
+		// "3.6" is article 3.6, not the "3 à 6 personnes" of the team size; "règlement" names a source, not a fact.
+		expect(rechercher('c quoi le règlement 3.6?', corpus.vca).faits).toEqual(['F-vca-confirmation']);
+		expect(rechercher('règlement', corpus.vca).faits).toEqual([]);
+	});
+	it('finds every fact of an article named by its number, the closest to the other words first', () => {
+		expect(rechercher('article 7.1 ?', corpus.vca).faits.sort()).toEqual(['F-vca-prix-1', 'F-vca-prix-2', 'F-vca-prix-3']);
+		expect(rechercher('le 2e prix dans le 7.1', corpus.vca).faits[0]).toBe('F-vca-prix-2');
+		// « 6.2 » is not « 6.2 bis »; an article the brain does not have finds nothing.
+		expect(rechercher('article 6.2 ?', corpus.vca).faits).toEqual(['F-vca-grille']);
+		expect(rechercher('règlement 6.2 bis', corpus.vca).faits).toEqual(['F-vca-departage']);
+		expect(rechercher('et le 9.4 du règlement ?', corpus.vca).faits).toEqual([]);
+	});
+	it('does not answer the Paris hotel cap to a question about another city', () => {
+		expect(rechercher("Combien coûte une nuit d'hôtel à Lyon ?", donnees).faits).toEqual([]);
+		expect(rechercher("Plafond d'une nuit d'hôtel à Marseille ?", donnees).faits).toEqual([]);
+		expect(rechercher("Combien coûte une nuit d'hôtel à Paris ?", donnees).faits[0]).toBe('F-plafond-hotel');
+	});
 	it('tells ordinals apart: a short word with a digit counts', () => {
 		expect(rechercher('Montant du 3e prix ?', corpus.vca).faits[0]).toBe('F-vca-prix-3');
+		// The rules give the 3rd prize to the public's vote: people ask for it under that name.
+		expect(rechercher('Le prix du public vaut combien ?', corpus.vca).faits[0]).toBe('F-vca-prix-3');
 	});
 	it('stays inside the view it is given', () => {
 		const frais = donnees.vues.find((v) => v.id === 'frais')!;

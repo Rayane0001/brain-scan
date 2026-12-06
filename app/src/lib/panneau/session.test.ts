@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from 'vitest';
-import { donnees } from '@brainscan/moteur/donnees.ts';
+import { corpus, donnees } from '@brainscan/moteur/donnees.ts';
 import type { Proposition } from '@brainscan/moteur/agent.ts';
 import { creerSession, type IA } from './session.svelte.ts';
 
@@ -26,12 +26,25 @@ const ia = (router: IA['router']): IA & { appels: string[] } => {
 };
 
 describe('the assistant', () => {
-	it('does not call the model when the search finds the fact', async () => {
-		const modele = ia(async () => ({ fait: 'F-teletravail', jetons: 120 }));
+	it('lets the model find the fact first, even one the words would match wrongly', async () => {
+		// The words of « règlement 3.6 » once matched the team size; the model knows no fact answers it.
+		const modele = ia(async () => ({ fait: null, jetons: 120 }));
 		const session = creerSession(donnees, modele);
 		await session.demander('Quel est le plafond pour un repas ?');
+		expect(modele.appels).toEqual(['Quel est le plafond pour un repas ?']);
+		expect(session.echange).toMatchObject({ par: 'ia', fait: null, panne: null });
+	});
+
+	it('uses the search without a model, offline, or when the model fails, the outage on screen', async () => {
+		const modele = ia(async () => ({ fait: 'F-teletravail', jetons: 120 }));
+		const horsLigne = creerSession(donnees, modele);
+		await horsLigne.demander('Quel est le plafond pour un repas ?', 'visiteur', 'assistant intégré', true);
 		expect(modele.appels).toEqual([]);
-		expect(session.echange).toMatchObject({ par: 'recherche', reponse: { refus: 'conflit' }, recu: null });
+		expect(horsLigne.echange).toMatchObject({ par: 'recherche', reponse: { refus: 'conflit' }, recu: null });
+
+		const enPanne = creerSession(donnees, ia(async () => Promise.reject(new Error('Le modèle est injoignable.'))));
+		await enPanne.demander('Quel est le plafond pour un repas ?');
+		expect(enPanne.echange).toMatchObject({ par: 'recherche', reponse: { refus: 'conflit' }, panne: 'Le modèle est injoignable.' });
 	});
 
 	it('asks the model when the search finds nothing, and still reads the value from the engine', async () => {
@@ -52,6 +65,17 @@ describe('the assistant', () => {
 		await session.demander('Tous les combien dois-je modifier mes identifiants ?');
 		expect(session.echange).toMatchObject({ fait: null, panne: 'Le modèle est injoignable.' });
 		expect(session.attente).toBe(false);
+	});
+
+	it('looks an article up by its number without the model, and keeps its other facts one tap away', async () => {
+		const modele = ia(async () => ({ fait: null, jetons: 120 }));
+		const session = creerSession(corpus.vca, modele);
+		await session.demander('c quoi le règlement 3.6?');
+		expect(modele.appels).toEqual([]);
+		expect(session.echange).toMatchObject({ par: 'recherche', jetons: 0, fait: { id: 'F-vca-confirmation' }, autres: [] });
+		await session.demander('que dit le 7.1 sur le 2e prix ?');
+		expect(session.echange?.fait?.id).toBe('F-vca-prix-2');
+		expect(session.echange?.autres.map((f) => f.id).sort()).toEqual(['F-vca-prix-1', 'F-vca-prix-3']);
 	});
 
 	it('says it does not know when there is no model and no match', async () => {
@@ -86,7 +110,7 @@ describe('repair', () => {
 
 describe('a choice', () => {
 	it('reopened, takes the answer on screen away, makes the assistant refuse again and drops the rewording a model wrote', async () => {
-		const session = creerSession(donnees, ia(async () => ({ fait: null, jetons: 120 })));
+		const session = creerSession(donnees, ia(async () => ({ fait: 'F-plafond-repas', jetons: 120 })));
 		session.trancher('F-plafond-repas', '28');
 		await session.reformuler('F-plafond-repas', 'S-frais-faq');
 		session.toutApprouver('F-plafond-repas');
@@ -282,6 +306,10 @@ describe('what the visit leaves to follow up', () => {
 		expect(session.suivi.sansReponse).toEqual([{ question: 'Quelle heure est-il ?', fois: 2 }]);
 		session.oublierQuestion('Quelle heure est-il ?');
 		expect(session.suivi.sansReponse).toEqual([]);
+		// Noise is not a gap in the documentation.
+		await session.demander('a');
+		await session.demander('<img src=x onerror=alert(1)>');
+		expect(session.suivi.sansReponse).toEqual([]);
 
 		const enPanne = creerSession(
 			donnees,
@@ -295,7 +323,7 @@ describe('what the visit leaves to follow up', () => {
 
 	it('counts how each answer was found, and the tokens only when a model was called', async () => {
 		const session = creerSession(donnees, ia(async () => ({ fait: 'F-rotation-mdp', jetons: 120 })));
-		await session.demander('Plafond repas en déplacement ?');
+		await session.demander('Plafond repas en déplacement ?', 'visiteur', 'assistant intégré', true);
 		expect(session.echange).toMatchObject({ par: 'recherche', jetons: 0 });
 		await session.demander('Tous les combien dois-je modifier mes identifiants ?');
 		expect(session.echange).toMatchObject({ par: 'ia', jetons: 120 });
