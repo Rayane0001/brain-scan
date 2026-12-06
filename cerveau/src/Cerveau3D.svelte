@@ -64,6 +64,8 @@
 		if (e.key !== 'Escape') return;
 		if (relier) basculerRelier();
 		else if (isole) isole = null;
+		// A field or an open menu owns its own Escape.
+		else if (selection && !(e.target instanceof Element && e.target.closest('input, textarea, select, [popover]'))) onselect(null);
 	}
 
 	const id = $props.id();

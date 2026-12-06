@@ -23,11 +23,12 @@
 	function touche(e: KeyboardEvent) {
 		// Typing a question or choosing in a list must not drive the demo.
 		if (e.target instanceof HTMLInputElement || e.target instanceof HTMLSelectElement) return;
-		if (e.key === 'ArrowRight') {
+		// PageDown and PageUp: what a presenter's remote sends.
+		if (e.key === 'ArrowRight' || e.key === 'PageDown') {
 			e.preventDefault();
 			suivant();
 		}
-		if (e.key === 'ArrowLeft') {
+		if (e.key === 'ArrowLeft' || e.key === 'PageUp') {
 			e.preventDefault();
 			precedent();
 		}

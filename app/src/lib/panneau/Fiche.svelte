@@ -1,5 +1,6 @@
 <script lang="ts">
 	import { enConflit } from '@brainscan/moteur/moteur.ts';
+	import { phrase } from '#lib/citations.ts';
 	import Marque from './Marque.svelte';
 	import Reparer from './Reparer.svelte';
 	import Responsable from './Responsable.svelte';
@@ -31,20 +32,6 @@
 		choix = null;
 		note = '';
 	}
-
-	// A real page section can run for pages: show the quote with a little context, the full text is one click away.
-	const CONTEXTE = 160;
-	function citer(texte: string, citation: string) {
-		const i = texte.indexOf(citation);
-		if (i < 0) return [texte, '', ''];
-		const avant = texte.slice(0, i);
-		const apres = texte.slice(i + citation.length);
-		return [
-			avant.length > CONTEXTE ? `… ${avant.slice(-CONTEXTE).replace(/^\S*\s/, '')}` : avant,
-			citation,
-			apres.length > CONTEXTE ? `${apres.slice(0, CONTEXTE).replace(/\s\S*$/, '')} …` : apres
-		];
-	}
 </script>
 
 {#if fait}
@@ -53,7 +40,7 @@
 	<section id="fiche" aria-labelledby="titre-fait">
 		<div class="tete">
 			<h2 id="titre-fait">{fait.sujet}</h2>
-			<button class="discret fermer" onclick={() => session.selectionner(null)}>Fermer</button>
+			<button class="discret fermer" aria-keyshortcuts="Escape" title="Fermer (Échap)" onclick={() => session.selectionner(null)}>Fermer</button>
 		</div>
 
 		<p class="statut">
@@ -68,8 +55,7 @@
 				{/if}
 				Valeur en vigueur : <b>{fait.verite} {fait.unite}</b>, choisie par {fait.tranche_par === 'visiteur'
 					? 'vous'
-					: fait.tranche_par}{#if decision?.type === 'choix'}
-					le <time datetime={decision.date}>{new Date(decision.date).toLocaleString('fr-FR', { dateStyle: 'short', timeStyle: 'short' })}</time
+					: fait.tranche_par}{#if decision?.type === 'choix'}{' '}le <time datetime={decision.date}>{new Date(decision.date).toLocaleString('fr-FR', { dateStyle: 'short', timeStyle: 'short' })}</time
 					>{/if}.
 				{#if decision?.type === 'choix' && decision.note}<q class="note">{decision.note}</q>{/if}
 				<button class="discret" onclick={() => session.rouvrir(fait.id)}>Revenir sur ce choix</button>
@@ -116,15 +102,10 @@
 					{#if version.donnee}
 						<p class="trace">Déjà donnée {version.donnee} fois par une IA</p>
 					{/if}
-					<!-- Before the passages: the choice stays on screen without scrolling, the evidence sits right under it. -->
-					{#if conflit && enAttente === null}
-						<button onclick={() => (choix = { fait: fait.id, valeur: version.valeur })}>
-							Choisir {version.valeur} {fait.unite}
-						</button>
-					{/if}
 					{#each version.enonces as enonce (enonce.section)}
 						{@const s = session.section(enonce.section)}
-						{@const [avant, cite, apres] = citer(s.texte, enonce.citation)}
+						{@const [avant, cite, apres] = phrase(s.texte, enonce.citation)}
+						<!-- One sentence per page, not the whole passage: the two values compare at a glance, the page is one click away. -->
 						<figure>
 							<blockquote>{avant}<mark>{cite}</mark>{apres}</blockquote>
 							<figcaption>
@@ -134,6 +115,11 @@
 							</figcaption>
 						</figure>
 					{/each}
+					{#if conflit && enAttente === null}
+						<button class="choisir" onclick={() => (choix = { fait: fait.id, valeur: version.valeur })}>
+							Choisir {version.valeur} {fait.unite}
+						</button>
+					{/if}
 				</article>
 			{/each}
 		</div>
@@ -231,6 +217,10 @@
 		display: flex;
 		flex-wrap: wrap;
 		gap: 0.5rem;
+	}
+	/* At the foot of each column, level across both: read the evidence, then choose. */
+	.choisir {
+		margin-top: auto;
 	}
 	.note {
 		display: block;

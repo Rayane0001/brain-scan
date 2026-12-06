@@ -1,4 +1,4 @@
-const comportement = (): ScrollBehavior =>
+export const comportement = (): ScrollBehavior =>
 	matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth';
 
 /** Attachment: bring a block that just appeared into view. 'start' puts it at the top: it is the next thing to act on. */
