@@ -30,7 +30,7 @@
 		{#if !session.faitChoisi}
 			<div class="tete">
 				<h2>{noeud.libelle}</h2>
-				<button class="discret fermer" onclick={() => session.selectionner(null)}>Fermer</button>
+				<button class="discret fermer" aria-keyshortcuts="Escape" title="Fermer (Échap)" onclick={() => session.selectionner(null)}>Fermer</button>
 			</div>
 		{/if}
 		<details open={!session.faitChoisi}>

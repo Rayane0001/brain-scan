@@ -110,7 +110,7 @@ export type PropsCerveau = {
 	chemin: string[];
 	/** Which wave to play: the scan, or the repair after a decision. */
 	onde: 'scan' | 'reparation' | null;
-	onselect: (id: string) => void;
+	onselect: (id: string | null) => void;
 	/** Asked when the user links two nodes by hand. */
 	onlien?: (source: string, cible: string) => void;
 	/** What the right-click menu offers on a node or a link, after the brain's own entries (open, link, isolate). */
