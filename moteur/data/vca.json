@@ -1689,38 +1689,7 @@
 			"tranche_par": null
 		}
 	],
-	"recus": [
-		{
-			"id": "R-sim-depot-1",
-			"question": "On dépose le projet où ?",
-			"fait": "F-vca-depot",
-			"valeur_donnee": "par mail",
-			"section": "S-faq-a-quelle-heure-commence-et-se-termine-l-evenement",
-			"destinataire": "équipe simulée A",
-			"date": "2026-12-05",
-			"via": "assistant de l’événement (simulation)"
-		},
-		{
-			"id": "R-sim-depot-2",
-			"question": "Comment rendre notre projet avant 15h ?",
-			"fait": "F-vca-depot",
-			"valeur_donnee": "par mail",
-			"section": "S-faq-a-quelle-heure-commence-et-se-termine-l-evenement",
-			"destinataire": "équipe simulée B",
-			"date": "2026-12-05",
-			"via": "assistant de l’événement (simulation)"
-		},
-		{
-			"id": "R-sim-depot-3",
-			"question": "Où envoyer les liens du projet ?",
-			"fait": "F-vca-depot",
-			"valeur_donnee": "par mail",
-			"section": "S-faq-a-quelle-heure-commence-et-se-termine-l-evenement",
-			"destinataire": "équipe simulée C",
-			"date": "2026-12-06",
-			"via": "assistant de l’événement (simulation)"
-		}
-	],
+	"recus": [],
 	"vues": [
 		{
 			"id": "tout",

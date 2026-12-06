@@ -20,8 +20,6 @@
 					enonces: fait.enonces.filter((e) => memeValeur(e.valeur) === cle),
 					// How many answers an AI already gave with this value: what makes a wrong page costly.
 					donnee: session.recus.filter((r) => r.fait === fait.id && memeValeur(r.valeur_donnee) === cle).length,
-					// On real documents the bundled answers are invented for the demo: the count must say so, wherever it shows.
-					simulee: !session.donnees.fictif && session.recus.filter((r) => r.fait === fait.id && memeValeur(r.valeur_donnee) === cle && r.origine === 'synthetique').length,
 					// The latest change among its pages, when their source dates them: the newer page is often the one to keep.
 					date: fait.enonces.filter((e) => memeValeur(e.valeur) === cle).map((e) => session.section(e.section).date).filter((d) => d !== undefined).sort().at(-1)
 				}))
@@ -145,10 +143,7 @@
 					<!-- Always there, so the two columns line up: what a wrong value has already cost is the reason to choose. -->
 					<p class={['trace', { risque: version.donnee && (conflit || ecartee) }]}>
 						{version.donnee
-							? t(
-									`Déjà donnée ${version.donnee} fois par une IA${version.simulee ? (version.simulee === version.donnee ? ' (simulation)' : ` (dont ${version.simulee} en simulation)`) : ''}`,
-									`Already given ${version.donnee} times by an AI${version.simulee ? (version.simulee === version.donnee ? ' (simulated)' : ` (${version.simulee} of them simulated)`) : ''}`
-								)
+							? t(`Déjà donnée ${version.donnee} fois par une IA`, `Already given ${version.donnee} times by an AI`)
 							: t('Jamais donnée par une IA', 'Never given by an AI')}
 					</p>
 					{#if versions.some((v) => v.date)}

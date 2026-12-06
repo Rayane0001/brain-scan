@@ -17,7 +17,7 @@ export function parcours(session: Session, anglais = false) {
 	const n = (nombre: number, un: string, plusieurs: string) => `${nombre} ${nombre > 1 ? plusieurs : un}`;
 	const conflits = faits.filter(enConflit).length;
 	const fausses = cible.enonces.filter((e) => e.valeur !== valeur).length;
-	// A corpus may ship no logged answer: there is then nobody to recall.
+	// A real corpus ships no logged answer (a test holds it): there is then nobody to recall, and nobody is invented.
 	const recues = recus.filter((r) => r.fait === cible.id && r.valeur_donnee !== valeur);
 	const prevenus = [...new Set(recues.map((r) => r.destinataire))];
 	const personnes = prevenus.length;
@@ -57,17 +57,18 @@ export function parcours(session: Session, anglais = false) {
 			action: () => session.trancher(cible.id, valeur, 'visiteur', '', undefined, true)
 		},
 		{
+			// The source itself is never edited: what is done here is a correction written, checked and approved.
 			texte: t(
-				`${n(fausses, 'page corrigée', 'pages corrigées')}. Le code vérifie que l'ancienne valeur n'y est plus.`,
-				`${n(fausses, 'page corrected', 'pages corrected')}. The code checks that the old value is gone.`
+				`${n(fausses, 'correction de page approuvée', 'corrections de page approuvées')}. Le code vérifie que l'ancienne valeur n'y est plus.`,
+				`${n(fausses, 'page correction approved', 'page corrections approved')}. The code checks that the old value is gone.`
 			),
 			action: () => session.toutApprouver(cible.id)
 		},
 		{
 			texte: personnes
 				? t(
-						`${n(personnes, 'personne avait', 'personnes avaient')} reçu ${`${recues[0].valeur_donnee} ${cible.unite}`.trim()} : le correctif part à chacune${session.donnees.fictif ? '' : ' (réponses simulées sur ces documents réels)'}.`,
-						`${n(personnes, 'person had', 'people had')} received ${`${recues[0].valeur_donnee} ${cible.unite}`.trim()}: the fix goes to each of them${session.donnees.fictif ? '' : ' (answers simulated on these real documents)'}.`
+						`${n(personnes, 'personne avait', 'personnes avaient')} reçu ${`${recues[0].valeur_donnee} ${cible.unite}`.trim()} : le correctif part à chacune.`,
+						`${n(personnes, 'person had', 'people had')} received ${`${recues[0].valeur_donnee} ${cible.unite}`.trim()}: the fix goes to each of them.`
 					)
 				: t("Aucune mauvaise réponse n'était partie : personne à prévenir.", 'No wrong answer had gone out: nobody to notify.'),
 			// A no-op when nobody was warned.
