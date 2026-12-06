@@ -1,8 +1,8 @@
 import { describe, expect, it } from 'vitest';
 import { donnees } from './donnees';
-import { clePage, conflits, etat, etatsNoeuds, repondre, trancher, verifier } from './moteur';
+import { clePage, conflits, enConflit, etat, etatsNoeuds, repondre, trancher, verifier } from './moteur';
 import { rechercher, suggerer } from './recherche';
-import type { Approbations } from './types';
+import type { Approbations, Fait } from './types';
 
 const fait = (id: string) => donnees.faits.find((f) => f.id === id)!;
 const rien: Approbations = { pages: [], personnes: [] };
@@ -81,6 +81,25 @@ describe('see, decide, repair', () => {
 			personnes: personnes.map((r) => r.id)
 		};
 		expect(etat(faits, donnees.recus, tout)).toEqual({ accordes: 8, enConflit: 4, desynchronises: 0 });
+	});
+});
+
+describe('the same value written two ways', () => {
+	// Values a scan of pasted pages really returned (« 4 » mois vs « quatre », « seconde classe » vs « 2nde classe »).
+	const deux = (a: string, b: string): Fait => ({
+		id: 'F-x', sujet: 'x', unite: '', verite: null, tranche_par: null,
+		enonces: [{ section: 'S-a', valeur: a, citation: a }, { section: 'S-b', valeur: b, citation: b }]
+	});
+	it('is not a contradiction', () => {
+		for (const [a, b] of [['4', 'quatre'], ['seconde classe', '2nde classe'], ['3 000', '3000'], ['0,45', '0.45'], ['Page d’équipe', 'page d’équipe']])
+			expect(enConflit(deux(a, b)), `${a} / ${b}`).toBe(false);
+	});
+	it('still tells real differences apart', () => {
+		for (const [a, b] of [['Deux', '3'], ['30', 'un mois'], ['150', '15']]) expect(enConflit(deux(a, b)), `${a} / ${b}`).toBe(true);
+	});
+	it('leaves nothing to repair on a page that says the decided value in other words', () => {
+		const f = { ...deux('quatre', '6'), enonces: [...deux('quatre', '6').enonces, { section: 'S-c', valeur: '4', citation: '4' }] };
+		expect(trancher(f, '4', 'rh', []).pages.map((e) => e.section)).toEqual(['S-b']);
 	});
 });
 
