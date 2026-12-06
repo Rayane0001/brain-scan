@@ -139,6 +139,25 @@ test('a scan survives a reload of its tab, and starting over forgets it', async 
 	await expect(page.getByRole('heading', { name: 'Collez vos documents.' })).toBeVisible();
 });
 
+test("the hackathon's brain answers outside AIs too: the pitch's addresses work, sources stay real links", async ({ page, request }) => {
+	const api = await (await request.get('/api/v1/vues/jury/rechercher?corpus=vca&q=qui%20passe%20au%20tour%20suivant%20après%20un%20duel')).json();
+	expect(api).toMatchObject({ vue: 'jury', reponse: { refus: 'conflit' }, responsables: ['Organisation'] });
+	expect((await request.get('/api/v1/vues/jury/rechercher?corpus=inconnu&q=duel')).status()).toBe(404);
+	const mcp = await request.post('/mcp/jury?corpus=vca', {
+		headers: { accept: 'application/json, text/event-stream' },
+		data: { jsonrpc: '2.0', id: 1, method: 'tools/call', params: { name: 'rechercher', arguments: { question: 'qui passe après un duel ?' } } }
+	});
+	const texte: string = (await mcp.json()).result.content[0].text;
+	expect(texte).toContain('https://vca.euratechnologies.com/');
+	expect(texte).not.toMatch(/https?:\/\/[^\s]*https:/);
+	await page.goto('/connecter?corpus=vca');
+	await expect(page.getByRole('button', { name: /Jury et battles/ })).toBeVisible();
+	await page.getByRole('button', { name: /Jury et battles/ }).click();
+	await page.getByRole('button', { name: 'Essayer ici' }).click();
+	await expect(page.getByLabel('Réponse')).toContainText('"vue": "jury"');
+	await expect(page.getByRole('link', { name: 'Retour au cerveau' })).toHaveAttribute('href', '/scan?corpus=vca');
+});
+
 test('the pitch opens the paste page on the real Air Canada case', async ({ page }) => {
 	await page.goto('/coller?cas=air-canada');
 	await expect(page.getByLabel('Vos documents')).toHaveValue(/within 90 days[\s\S]*does not apply to requests/);

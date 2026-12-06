@@ -1,12 +1,12 @@
 import { json } from '@sveltejs/kit';
 import { API_TOKEN } from '$app/env/private';
-import { donnees } from '@brainscan/moteur/donnees.ts';
 import { traiterMcp } from '#lib/server/mcp.ts';
-import { ouvrirVue } from '#lib/server/vues.ts';
+import { cerveauDe, ouvrirVue } from '#lib/server/vues.ts';
 import type { RequestHandler } from './$types';
 
 // The MCP door of one view: the same access rule as the REST API (public view, or the API token).
 export const POST: RequestHandler = async ({ params, request, url }) => {
+	const donnees = cerveauDe(url);
 	const vue = ouvrirVue(donnees.vues, params.vue, request.headers.get('authorization'), API_TOKEN);
 	const message: unknown = await request.json().catch(() => null);
 	if (!message || typeof message !== 'object' || Array.isArray(message)) {

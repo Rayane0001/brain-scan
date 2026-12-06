@@ -272,7 +272,7 @@ test('the guide alone leads a newcomer from the first contradiction to the answe
 test('the Connect an AI screen gives a call that works', async ({ page }) => {
 	await page.goto('/connecter');
 	await page.waitForLoadState('networkidle');
-	await expect(page.locator('pre').first()).toContainText('/api/v1/vues/tout/rechercher?q=');
+	await expect(page.locator('pre').first()).toContainText('/api/v1/vues/tout/rechercher?corpus=nordia&q=');
 
 	await page.getByRole('button', { name: 'Essayer ici' }).click();
 	await expect(page.getByLabel('Réponse')).toContainText('"refus": "conflit"');
@@ -281,8 +281,8 @@ test('the Connect an AI screen gives a call that works', async ({ page }) => {
 	await expect(page.getByLabel('Outils MCP')).toContainText('lire_fait');
 
 	await page.getByRole('button', { name: /Frais professionnels/ }).click();
-	await expect(page.locator('pre').first()).toContainText('/api/v1/vues/frais/rechercher?q=');
-	await expect(page.getByLabel('Adresse MCP')).toContainText('/mcp/frais');
+	await expect(page.locator('pre').first()).toContainText('/api/v1/vues/frais/rechercher?corpus=nordia&q=');
+	await expect(page.getByLabel('Adresse MCP')).toContainText('/mcp/frais?corpus=nordia');
 });
 
 test('the pitch deck runs from the keyboard and replays the journey on the brain', async ({ page }) => {
