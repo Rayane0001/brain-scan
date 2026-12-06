@@ -133,6 +133,8 @@ test('demo mode plays the whole journey from the keyboard', async ({ page }) => 
 	await page.keyboard.press('ArrowLeft');
 	await expect(demo).toContainText('5 / 6');
 	await expect(page.getByTestId('reponse')).toBeHidden();
+	// The approval step shows its proof on screen: the corrected pages.
+	await expect(page.getByRole('heading', { name: 'Pages corrigées' })).toBeInViewport();
 	await page.keyboard.press('ArrowRight');
 	await expect(demo).toContainText('6 / 6');
 	await expect(page.getByTestId('compteurs')).toContainText('8 accordés');
