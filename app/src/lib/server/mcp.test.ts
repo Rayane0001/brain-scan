@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { donnees } from '@brainscan/moteur/donnees.ts';
+import { corpus, donnees } from '@brainscan/moteur/donnees.ts';
 import { traiterMcp } from './mcp.ts';
 
 const vue = donnees.vues.find((v) => v.id === 'tout')!;
@@ -57,5 +57,21 @@ describe('MCP', () => {
 		const vide = corps(moderne('tools/call', { name: 'rechercher', arguments: { question: ' ' } })).result!;
 		expect(vide.isError).toBe(true);
 		expect(corps(moderne('tools/call', { name: 'effacer', arguments: {} })).error?.code).toBe(-32602);
+	});
+
+	it('reads a rule in words without a stray space, and keeps a real source link whole', () => {
+		const vca = corpus.vca;
+		const r = traiterMcp(
+			{ jsonrpc: '2.0', id: 1, method: 'tools/call', params: { name: 'lire_fait', arguments: { fait: 'F-vca-duel' }, _meta: { 'io.modelcontextprotocol/protocolVersion': V } } },
+			V,
+			'tools/call',
+			vca,
+			vca.vues.find((v) => v.id === 'jury')!,
+			'https://brainscan.test'
+		);
+		const texte = (corps(r).result!.content as { text: string }[])[0].text;
+		expect(texte).toContain('dit le mieux noté (« ');
+		expect(texte).toContain('https://vca.euratechnologies.com/reglement');
+		expect(texte).not.toContain('brainscan.testhttps');
 	});
 });

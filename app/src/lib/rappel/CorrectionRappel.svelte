@@ -20,6 +20,16 @@
 		correction.etat === 'revue_manuelle' || (!estPage && correction.etat === 'approuvee')));
 	let rejette = $state(false);
 	let motif = $state('');
+	// An approved page goes back to the company's own wiki: its corrected text, one click away.
+	let copie = $state<'faite' | 'refusee' | null>(null);
+	async function copier(texte: string) {
+		try {
+			await navigator.clipboard.writeText(texte);
+			copie = 'faite';
+		} catch {
+			copie = 'refusee';
+		}
+	}
 </script>
 
 <p class="etat" data-etat={correction.etat}>{etats[correction.etat]}{#if origine}<span class="mode"> · {origine}</span>{/if}</p>
@@ -41,6 +51,13 @@
 			</details>
 		{/if}
 	</div>
+{/if}
+{#if estPage && correction.etat === 'approuvee' && correction.proposition}
+	{@const texte = correction.proposition.texte}
+	<div class="actions">
+		<button class="discret" onclick={() => copier(texte)}>{copie === 'faite' ? 'Texte copié' : 'Copier le texte corrigé'}</button>
+	</div>
+	{#if copie === 'refusee'}<p role="alert">Le navigateur a refusé l'accès au presse-papiers : sélectionnez le texte à la main.</p>{/if}
 {/if}
 {#if editable}
 	<div class="actions">

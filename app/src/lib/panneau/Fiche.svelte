@@ -1,6 +1,6 @@
 <script lang="ts">
 	import { nommer } from '#lib/assistant/reparation.ts';
-	import { enConflit } from '@brainscan/moteur/moteur.ts';
+	import { enConflit, memeValeur } from '@brainscan/moteur/moteur.ts';
 	import Marque from './Marque.svelte';
 	import Reparer from './Reparer.svelte';
 	import Responsable from './Responsable.svelte';
@@ -12,11 +12,12 @@
 	const fait = $derived(session.faitChoisi);
 	const versions = $derived(
 		fait
-			? [...new Set(fait.enonces.map((e) => e.valeur))].map((valeur) => ({
+			? // « 4 » and « quatre » are one value: one column, named as the first page writes it.
+				[...new Map(fait.enonces.map((e) => [memeValeur(e.valeur), e.valeur])).entries()].map(([cle, valeur]) => ({
 					valeur,
-					enonces: fait.enonces.filter((e) => e.valeur === valeur),
+					enonces: fait.enonces.filter((e) => memeValeur(e.valeur) === cle),
 					// How many answers an AI already gave with this value: what makes a wrong page costly.
-					donnee: session.recus.filter((r) => r.fait === fait.id && r.valeur_donnee === valeur).length
+					donnee: session.recus.filter((r) => r.fait === fait.id && memeValeur(r.valeur_donnee) === cle).length
 				}))
 			: []
 	);
