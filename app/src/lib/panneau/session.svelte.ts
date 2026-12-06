@@ -28,7 +28,7 @@ const fusionner = <A extends object, B extends object>(a: A, b: B) =>
  * every rule lives in the engine. State stays in the visitor's browser: two visitors never collide.
  * Rappel is a slice of this one store, composed here around the same state.
  */
-export function creerSession(donnees: DonneesCerveau, ia?: IA) {
+export function creerSession(donnees: DonneesCerveau, ia?: IA, corpus = 'nordia') {
 	const origine: Origine = donnees.fictif ? 'synthetique' : 'importe';
 	const recusInitiaux = () => donnees.recus.map((r) => versTrace(r, origine));
 	// Raw state, replaced on every change: the 3D brain reads these lists and deep proxies would slow it down.
@@ -70,6 +70,7 @@ export function creerSession(donnees: DonneesCerveau, ia?: IA) {
 
 	const rappel = creerRappel({
 		donnees,
+		corpus,
 		rediger: ia && ((fait, s, verite) => ia.rediger(fait, s, verite)),
 		faits: () => faits,
 		recus: () => recus,

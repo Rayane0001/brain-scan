@@ -41,9 +41,14 @@ export function validerPatch(
 	const section = sections.find((s) => s.id === p.section);
 	if (!section) return refus('Section inconnue.');
 	if (p.commit !== section.commit) return refus('La version de la page a changé depuis la décision.');
-	if (!section.texte.includes(p.original)) return refus('Le passage d’origine ne figure pas mot pour mot dans la page.');
 	const ancien = enonceAncien(fait, section.id, resolution);
 	if (!ancien) return refus('Cette page n’énonce aucune autre valeur que la valeur décidée.');
+	if (p.original !== ancien.citation || !section.texte.includes(ancien.citation)) {
+		return refus('Le passage d’origine doit correspondre exactement à la citation du fait.');
+	}
+	if (!/[\r\n]/.test(p.original) && /[\r\n]/.test(p.propose)) {
+		return refus('Le correctif ne peut pas ajouter de ligne au passage.');
+	}
 
 	const avant = jetons(p.original).map((m) => m[0]);
 	const apres = jetons(p.propose).map((m) => m[0]);

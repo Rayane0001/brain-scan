@@ -11,7 +11,6 @@
 		"dev": "vite dev",
 		"build": "wrangler types && vite build",
 		"preview": "wrangler dev .svelte-kit/cloudflare/_worker.js --port ${E2E_PORT:-4173}",
-		"preview:e2e": "wrangler dev .svelte-kit/cloudflare/_worker.js --port ${E2E_PORT:-4173} --var RAPPEL_LABO:1",
 		"prepare": "svelte-kit sync || echo ''",
 		"clean": "node --input-type=module -e \"import{rmSync}from'node:fs';rmSync('.svelte-kit/cloudflare',{recursive:true,force:true})\"",
 		"check": "npm run clean && wrangler types && svelte-kit sync && svelte-check --tsconfig ./tsconfig.json",

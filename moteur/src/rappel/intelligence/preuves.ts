@@ -24,12 +24,15 @@ export type ContexteRapport = {
 };
 
 type Corpus = Pick<DonneesCerveau, 'faits' | 'sections'> & Partial<Pick<DonneesCerveau, 'liens' | 'noeuds'>>;
+type Remediation = Partial<Record<EtatCorrection, number>>;
 
 /** Receipts named individually: the ones a human must look at, capped so the context stays small at 100k receipts. */
 const RECUS_NOMMES = 12;
 const PRIORITE: Classement[] = ['incertain', 'invalide', 'errone'];
 
-export function contexteRapport(incident: Incident, donnees: Corpus): ContexteRapport {
+export function contexteRapport(
+	incident: Incident, donnees: Corpus, options: { remediation?: Remediation } = {}
+): ContexteRapport {
 	const { resolution, impact } = incident;
 	const fait = donnees.faits.find((f) => f.id === incident.fait);
 	if (!fait || resolution.fait !== fait.id || impact.fait !== fait.id) throw new Error('Incident sans fait correspondant.');
@@ -72,7 +75,9 @@ export function contexteRapport(incident: Incident, donnees: Corpus): ContexteRa
 			return [autre, { ref: `dependance:${autre}`, libelle: libelles.get(autre) ?? autre, confirmee: l.valide }] as const;
 		})).values()];
 
-	const remediation = Object.fromEntries(Object.entries(progression(incident)).filter(([, n]) => n > 0));
+	const remediation = options.remediation
+		? Object.fromEntries(Object.entries(options.remediation).filter(([, n]) => n > 0))
+		: Object.fromEntries(Object.entries(progression(incident)).filter(([, n]) => n > 0));
 	const refs: Preuve[] = [
 		{ ref: `fait:${fait.id}`, libelle: fait.sujet, nature: 'fait' },
 		...[...new Map(sources.map((s) => [s.ref, s])).values()].map((s) => ({ ref: s.ref, libelle: `${s.page} · ${s.titre}`, nature: 'section' as const })),

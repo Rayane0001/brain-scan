@@ -8,7 +8,7 @@ test('demo path runs with zero console or uncaught errors', async ({ page }) => 
 
 	const brouillons: string[] = [];
 	page.on('request', (r) => {
-		if (r.method() === 'POST' && r.url().endsWith('/api/v1/rappel/correction')) brouillons.push(r.postDataJSON().cible);
+		if (r.method() === 'POST' && new URL(r.url()).pathname.endsWith('/api/v1/rappel/correction')) brouillons.push(r.postDataJSON().cible);
 	});
 
 	await page.goto('/scan');
@@ -142,7 +142,7 @@ test('a session receipt becomes an affected recipient when a decision changes', 
 	const retardee = Promise.withResolvers<void>();
 	const liberer = Promise.withResolvers<void>();
 	const estAncienne = (body: { valeur: string; cible: string }) => body.valeur === '3' && body.cible === 'personne';
-	await page.route('**/api/v1/rappel/correction', async (route) => {
+	await page.route('**/api/v1/rappel/correction**', async (route) => {
 		if (estAncienne(route.request().postDataJSON())) {
 			retardee.resolve();
 			await liberer.promise;
@@ -169,7 +169,7 @@ test('a session receipt becomes an affected recipient when a decision changes', 
 	await expect(correction).toContainText('2 jours');
 	await expect(correction).toContainText('À approuver');
 	const ancienne = page.waitForResponse((response) =>
-		response.url().endsWith('/api/v1/rappel/correction') && estAncienne(response.request().postDataJSON()));
+		new URL(response.url()).pathname.endsWith('/api/v1/rappel/correction') && estAncienne(response.request().postDataJSON()));
 	liberer.resolve();
 	await (await ancienne).finished();
 	await expect(correction).toContainText('A reçu 3 jours');
@@ -218,7 +218,7 @@ test('les reçus incertains cessent de bloquer après une décision de revue', a
 test('une correction éligible peut être rédigée à nouveau après revue', async ({ page }) => {
 	const brouillons: string[] = [];
 	page.on('request', (r) => {
-		if (r.method() === 'POST' && r.url().endsWith('/api/v1/rappel/correction')) brouillons.push(r.postDataJSON().cible);
+		if (r.method() === 'POST' && new URL(r.url()).pathname.endsWith('/api/v1/rappel/correction')) brouillons.push(r.postDataJSON().cible);
 	});
 	await page.goto('/scan');
 	await page.waitForLoadState('networkidle');
