@@ -3,6 +3,7 @@
 	import { cerveau as trouver, corpus } from '@brainscan/moteur/donnees.ts';
 	import { conflits, enConflit } from '@brainscan/moteur/moteur.ts';
 	import { page } from '$app/state';
+	import { encode } from 'uqr';
 	import { parcours } from '#lib/panneau/parcours.svelte.ts';
 	import { creerSession } from '#lib/panneau/session.svelte.ts';
 
@@ -11,6 +12,8 @@
 	// line, since the battles run without sound.
 	// It plays on the hackathon's own documents; /pitch?corpus=nordia falls back on the fictive company.
 	const nom = page.url.searchParams.get('corpus') ?? 'vca';
+	// The room scans the deck's own address: still right if the site moves to another host.
+	const qr = encode(page.url.origin, { border: 2 });
 	const donnees = trouver(nom);
 	if (!donnees) throw new Error(`Pitch : cerveau inconnu « ${nom} »`);
 	const session = creerSession(donnees);
@@ -120,6 +123,7 @@
 					<h2>2024 : le chatbot d’Air Canada contredit le site d’Air Canada.</h2>
 					<p class="sous">Un client suit le chatbot. Le tribunal tient la compagnie pour responsable de ce que dit son IA.</p>
 					<p class="url"><a href="https://en.wikipedia.org/wiki/Moffatt_v._Air_Canada">Moffatt v. Air Canada, 2024 BCCRT 149</a></p>
+					<a class="bouton discret" href="/coller?cas=air-canada">Le scanner</a>
 				{:else if cle === 'conflit'}
 					<h2>{cible.enonces.length} pages, {parValeur.length} réponses.</h2>
 					<p class="sous">{question}</p>
@@ -160,8 +164,9 @@
 					<a class="bouton discret" href="/scan?corpus=gitlab">Scanner GitLab</a>
 				{:else if cle === 'api'}
 					<h2>Une source de vérité pour toutes vos IA.</h2>
-					<pre><code>GET /api/v1/vues/{vue}/rechercher?q=…
-MCP /mcp/{vue}</code></pre>
+					<pre><code>GET /api/v1/vues/{vue}/rechercher?corpus={nom}&q=…
+MCP /mcp/{vue}?corpus={nom}</code></pre>
+					<a class="bouton discret" href="/connecter?corpus={nom}">Brancher une IA</a>
 				{:else if cle === 'client'}
 					<h2>Qui paie&nbsp;?</h2>
 					<ul class="valeurs points">
@@ -186,6 +191,12 @@ MCP /mcp/{vue}</code></pre>
 					<a class="bouton cta" href={demo}>Lancer la démo</a>
 					<a class="bouton discret" href="/coller">Scanner vos documents</a>
 					<p class="url">{page.url.host}</p>
+					<svg class="qr" viewBox="0 0 {qr.size} {qr.size}" role="img" aria-label="QR code de {page.url.host}" shape-rendering="crispEdges">
+						<rect width={qr.size} height={qr.size} />
+						<path
+							d={qr.data.flatMap((ligne, y) => ligne.map((noir, x) => (noir ? `M${x} ${y}h1v1h-1z` : ''))).join('')}
+						/>
+					</svg>
 				{/if}
 			</section>
 		{/key}
@@ -340,6 +351,14 @@ MCP /mcp/{vue}</code></pre>
 	.url {
 		font-family: var(--police-code);
 		color: var(--machine);
+	}
+	/* Dark modules on a light ground: what every phone camera reads. */
+	.qr {
+		width: 9em;
+		fill: var(--fond);
+	}
+	.qr rect {
+		fill: var(--accord);
 	}
 
 	.cerveau {

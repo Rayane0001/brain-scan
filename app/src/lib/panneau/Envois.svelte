@@ -1,5 +1,5 @@
 <script lang="ts">
-	import { couper } from '#lib/assistant/reparation.ts';
+	import { couper, nommer } from '#lib/assistant/reparation.ts';
 	import { enumerer } from '#lib/responsables.ts';
 	import type { Session } from './session.svelte.ts';
 
@@ -69,9 +69,9 @@
 			{#each session.reports as c (c.cle)}
 				{@const [avant, valeur, apres] = couper(c.texte, c.fait.verite ?? '')}
 				<li>
-					<a href={c.section.url} target="_blank" rel="noreferrer">{c.section.page} · {c.section.titre}</a>{a(c.section.id)}
+					<a href={c.section.url} target="_blank" rel="noreferrer">{nommer(c.section)}</a>{a(c.section.id)}
 					<p>
-						{#if c.valide}À remplacer par : {avant}<mark>{valeur}</mark>{apres}{:else}{MAIN}{/if}
+						{#if c.valide}À remplacer par : {avant}{#if valeur}<mark>{valeur}</mark>{/if}{apres}{:else}{MAIN}{/if}
 					</p>
 				</li>
 			{/each}

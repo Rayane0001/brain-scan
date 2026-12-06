@@ -1,4 +1,5 @@
 import { expect, test } from '@playwright/test';
+import brut from '../../moteur/data/brain.json' with { type: 'json' };
 
 // A to Z on a real, messy corpus: the GitLab handbook. See the contradiction, ask, choose, repair, ask again.
 test('the real GitLab handbook: from its contradiction to a sourced answer', async ({ page }) => {
@@ -106,4 +107,81 @@ test('pasting documents: the page opens, and without a model it says so instead 
 	expect(reponse.status()).toBe(503);
 	expect((await request.post('/api/scan', { data: { texte: '' } })).status()).toBe(400);
 	expect((await request.post('/api/scan', { data: { texte: 'x'.repeat(20_001) } })).status()).toBe(400);
+});
+
+// A one-page PDF, built here so the test needs no binary file. No text gives a PDF like a scan: images only.
+function pdf(texte: string) {
+	const flux = texte ? `BT /F1 12 Tf 10 50 Td (${texte}) Tj ET` : '';
+	const objets = [
+		'<< /Type /Catalog /Pages 2 0 R >>',
+		'<< /Type /Pages /Kids [3 0 R] /Count 1 >>',
+		'<< /Type /Page /Parent 2 0 R /MediaBox [0 0 300 100] /Contents 4 0 R /Resources << /Font << /F1 5 0 R >> >> >>',
+		`<< /Length ${flux.length} >>\nstream\n${flux}\nendstream`,
+		'<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica >>'
+	];
+	let corps = '%PDF-1.4\n';
+	const positions = objets.map((o, i) => {
+		const position = corps.length;
+		corps += `${i + 1} 0 obj\n${o}\nendobj\n`;
+		return position;
+	});
+	const xref = corps.length;
+	corps += `xref\n0 ${objets.length + 1}\n0000000000 65535 f \n${positions.map((p) => `${String(p).padStart(10, '0')} 00000 n \n`).join('')}`;
+	corps += `trailer\n<< /Size ${objets.length + 1} /Root 1 0 R >>\nstartxref\n${xref}\n%%EOF`;
+	return Buffer.from(corps, 'latin1');
+}
+
+test('a dropped PDF becomes a page with its text; a PDF without text is refused out loud', async ({ page }) => {
+	await page.goto('/coller');
+	// The file input only reads a PDF once hydrated: a file set on the server-rendered page is lost.
+	await page.waitForLoadState('networkidle');
+	const fichiers = page.getByLabel(/déposez vos fichiers/);
+	await fichiers.setInputFiles({ name: 'politique.pdf', mimeType: 'application/pdf', buffer: pdf('Plafond repas : 40 euros.') });
+	await expect(page.getByLabel('Vos documents')).toHaveValue('# politique\nPlafond repas : 40 euros.');
+	await fichiers.setInputFiles({ name: 'scan.pdf', mimeType: 'application/pdf', buffer: pdf('') });
+	await expect(page.getByRole('alert').filter({ hasText: 'scan.pdf ne contient pas de texte' })).toBeVisible();
+	await expect(page.getByLabel('Vos documents')).toHaveValue('# politique\nPlafond repas : 40 euros.');
+});
+
+test('a scan survives a reload of its tab, and starting over forgets it', async ({ page }) => {
+	await page.goto('/coller');
+	// A scan needs a model; the demo brain stands in for one already scanned and kept by the tab.
+	await page.evaluate((brain) => sessionStorage.setItem('brainscan-colle', brain), JSON.stringify(brut));
+	await page.reload();
+	await expect(page.getByTestId('compteurs')).toBeVisible();
+	await page.getByRole('button', { name: 'Recommencer' }).click();
+	await expect(page.getByRole('heading', { name: 'Collez vos documents.' })).toBeVisible();
+	await page.reload();
+	await expect(page.getByRole('heading', { name: 'Collez vos documents.' })).toBeVisible();
+});
+
+test("the hackathon's brain answers outside AIs too: the pitch's addresses work, sources stay real links", async ({ page, request }) => {
+	const api = await (await request.get('/api/v1/vues/jury/rechercher?corpus=vca&q=qui%20passe%20au%20tour%20suivant%20après%20un%20duel')).json();
+	expect(api).toMatchObject({ vue: 'jury', reponse: { refus: 'conflit' }, responsables: ['Organisation'] });
+	expect((await request.get('/api/v1/vues/jury/rechercher?corpus=inconnu&q=duel')).status()).toBe(404);
+	const mcp = await request.post('/mcp/jury?corpus=vca', {
+		headers: { accept: 'application/json, text/event-stream' },
+		data: { jsonrpc: '2.0', id: 1, method: 'tools/call', params: { name: 'rechercher', arguments: { question: 'qui passe après un duel ?' } } }
+	});
+	const texte: string = (await mcp.json()).result.content[0].text;
+	expect(texte).toContain('https://vca.euratechnologies.com/');
+	expect(texte).not.toMatch(/https?:\/\/[^\s]*https:/);
+	await page.goto('/connecter?corpus=vca');
+	await expect(page.getByRole('button', { name: /Jury et battles/ })).toBeVisible();
+	await page.getByRole('button', { name: /Jury et battles/ }).click();
+	await page.getByRole('button', { name: 'Essayer ici' }).click();
+	await expect(page.getByLabel('Réponse')).toContainText('"vue": "jury"');
+	await expect(page.getByRole('link', { name: 'Retour au cerveau' })).toHaveAttribute('href', '/scan?corpus=vca');
+});
+
+test('the pitch opens the paste page on the real Air Canada case', async ({ page }) => {
+	await page.goto('/coller?cas=air-canada');
+	await expect(page.getByLabel('Vos documents')).toHaveValue(/within 90 days[\s\S]*does not apply to requests/);
+});
+
+test('pasted pages travel with each AI request, checked first', async ({ request }) => {
+	const colle = { sections: [{ id: 'S-a', page: 'A', titre: 'A', url: '#', commit: 'collé', texte: 'Plafond : 25 €.' }], faits: [] };
+	expect((await request.post('/api/assistant/router', { data: { question: 'plafond ?', colle: { sections: 'oops' } } })).status()).toBe(400);
+	// Well formed, it goes as far as the model, absent from the test server.
+	expect((await request.post('/api/assistant/router', { data: { question: 'plafond ?', colle } })).status()).toBe(503);
 });

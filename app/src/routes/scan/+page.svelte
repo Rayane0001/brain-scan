@@ -106,7 +106,7 @@
 					<span class="large">{a.nom}</span><span class="etroit">{a.court}</span>
 				</a>
 			{/each}
-			<a class="bouton discret" href="/connecter"><span class="large">Connecter une IA</span><span class="etroit">Connecter</span></a>
+			<a class="bouton discret" href="/connecter?corpus={data.cerveau}"><span class="large">Connecter une IA</span><span class="etroit">Connecter</span></a>
 			<button class="discret" aria-pressed={demo} onclick={() => (demo ? quitter() : (demo = true))}>Mode démo</button>
 		</nav>
 	</header>
@@ -130,7 +130,7 @@
 		{/if}
 	</div>
 	<!-- A visit opened on the tour neither reads nor writes the visitor's save; while the tour plays, nothing is written. -->
-	<Panneau {session} corpus={data.cerveau} laboAutorise={data.laboAutorise} accueil={accroche} persister={sauvegarde && !demo} />
+	<Panneau {session} corpus={data.cerveau} laboAutorise={data.laboAutorise} accueil={accroche} persister={sauvegarde && !demo} connecter="/connecter?corpus={data.cerveau}" />
 </main>
 
 <style>

@@ -1,15 +1,15 @@
 import { error, json } from '@sveltejs/kit';
 import { API_TOKEN } from '$app/env/private';
-import { donnees } from '@brainscan/moteur/donnees.ts';
 import { creerRecu, LIMITES_RECU } from '@brainscan/moteur/rappel/index.ts';
 import { repondre } from '@brainscan/moteur/moteur.ts';
 import { rechercher } from '@brainscan/moteur/recherche.ts';
 import { responsables } from '#lib/responsables.ts';
-import { laQuestion, ouvrirVue } from '#lib/server/vues.ts';
+import { cerveauDe, laQuestion, ouvrirVue } from '#lib/server/vues.ts';
 import type { RequestHandler } from './$types';
 
 // The published brain returns a receipt for an answered value. The server does not store it.
 export const GET: RequestHandler = ({ params, url, request }) => {
+	const donnees = cerveauDe(url);
 	const vue = ouvrirVue(donnees.vues, params.vue, request.headers.get('authorization'), API_TOKEN);
 	const question = laQuestion(url);
 	const via = url.searchParams.get('via');

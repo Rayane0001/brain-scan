@@ -1,10 +1,9 @@
 import { error } from '@sveltejs/kit';
 import { z } from 'zod';
-import { cerveau } from '@brainscan/moteur/donnees.ts';
 import { enPanne, ouvrir } from '#lib/server/acces.ts';
 import { agir } from '#lib/server/ia.ts';
 import { lireRappelAgent } from '#lib/server/rappel/etat-agent.ts';
-import { corpsJson } from '#lib/server/vues.ts';
+import { corpsJson, donneesDe } from '#lib/server/vues.ts';
 import type { RequestHandler } from './$types';
 
 // The visitor's brain lives in their browser: it comes with the request, checked here, and never stored.
@@ -35,8 +34,7 @@ const TAILLE_MAX = 2 * 1024 * 1024;
 // Optional `rappel`: bounded, de-identified incident snapshot for read-only Rappel tools (W2 wires the client).
 export const POST: RequestHandler = async (event) => {
 	const corps = await corpsJson(event.request, TAILLE_MAX);
-	const donnees = cerveau(corps.corpus ?? 'nordia');
-	if (!donnees) error(404, 'Cerveau inconnu.');
+	const donnees = donneesDe(corps);
 	const { consigne } = corps;
 	if (typeof consigne !== 'string' || !consigne.trim() || consigne.length > 500) error(400, 'Demande vide ou trop longue (500 caractères au plus).');
 	const lu = etat.safeParse(corps.etat);
