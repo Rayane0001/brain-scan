@@ -1,5 +1,6 @@
 <script lang="ts">
 	import type { CibleMenu, EtatNoeud, PropsCerveau } from '@brainscan/moteur/types.ts';
+	import Cerveau from './Cerveau.svelte';
 	import Chercher from './Chercher.svelte';
 	import Consigne from './Consigne.svelte';
 	import Forme from './Forme.svelte';
@@ -118,10 +119,9 @@
 					scene = s;
 				})
 				.catch((e: unknown) => {
-					// No WebGL (old GPU, blocked driver): say so and fall back to the list, never a blank square.
+					// No WebGL (old GPU, blocked driver): the flat SVG brain takes over, never a blank square.
 					console.error(e);
-					erreur = tr('Pas de 3D sur cet appareil : voici le cerveau en liste.', 'No 3D on this device: here is the brain as a list.');
-					liste = true;
+					erreur = tr('Pas de 3D sur cet appareil : le cerveau est en 2D.', 'No 3D on this device: the brain is in 2D.');
 				});
 		};
 		// `differe`: far down a page, three.js and the GPU wait until the brain is about to be seen
@@ -166,6 +166,9 @@
 		onclick={surToile}
 		oncontextmenu={surToile}
 	></canvas>
+	{#if erreur}
+		<div class="plat"><Cerveau {noeuds} {liens} {etats} {selection} {chemin} {onde} {onselect} /></div>
+	{/if}
 
 	<div class="calque" role="group" aria-label={tr("Cerveau de l'entreprise", 'The company’s brain')}>
 		<!-- In the list's own flow: it never covers a node. -->
@@ -208,7 +211,7 @@
 		{#if onlien}
 			<button aria-pressed={relier} onclick={basculerRelier} title={tr('Créer une relation entre deux nœuds', 'Create a relation between two nodes')}>{tr('Relier', 'Link')}</button>
 		{/if}
-		<button aria-pressed={liste} onclick={() => (liste = !liste)} disabled={!!erreur} title={tr('Tous les nœuds en liste, au clavier', 'Every node as a list, for the keyboard')}>{tr('Liste', 'List')}</button>
+		<button aria-pressed={liste} onclick={() => (liste = !liste)} title={tr('Tous les nœuds en liste, au clavier', 'Every node as a list, for the keyboard')}>{tr('Liste', 'List')}</button>
 		<button class="affichage" popovertarget="affichage-{id}" disabled={!scene} aria-label={tr("Options d'affichage", 'Display options')} title={tr("Options d'affichage", 'Display options')}>
 			<svg viewBox="0 0 16 16" aria-hidden="true"><circle cx="3" cy="8" r="1.2" /><circle cx="8" cy="8" r="1.2" /><circle cx="13" cy="8" r="1.2" /></svg>
 		</button>
@@ -332,6 +335,14 @@
 	.liste canvas {
 		left: min(24rem, 100%);
 		width: calc(100% - min(24rem, 100%));
+	}
+	/* Clear of the tools above and the legend below. */
+	.plat {
+		position: absolute;
+		inset: 3rem 0.5rem 2.6rem;
+	}
+	.liste .plat {
+		left: min(24rem, 100%);
 	}
 	.liste.relier .calque {
 		padding-top: 6.2rem;
