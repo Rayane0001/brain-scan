@@ -60,7 +60,7 @@ test('the real GitLab handbook: from its contradiction to a sourced answer', asy
 	expect(errors).toEqual([]);
 });
 
-// The hackathon's own rules, FAQ and kickoff slides: the tour plays on them, with simulated answers to recall, said so on screen.
+// The hackathon's own rules, FAQ and kickoff slides: the tour plays on them, with no logged answer to repair.
 test("the hackathon's own documents: the tour goes from the contradiction to the sourced answer", async ({ page }) => {
 	const errors: string[] = [];
 	page.on('console', (m) => m.type() === 'error' && errors.push(m.text()));
@@ -76,16 +76,15 @@ test("the hackathon's own documents: the tour goes from the contradiction to the
 	await expect(page.getByTestId('reponse')).toContainText('Je ne réponds pas');
 	// The refusal names who decides: the organisers publish all four documents.
 	await expect(page.getByTestId('reponse')).toContainText('À choisir par : Organisation');
-	// No AI ever answered these teams: on real documents the count says it is simulated, even outside the tour.
-	await expect(page.locator('#fiche')).toContainText('Déjà donnée 3 fois par une IA (simulation)');
+	// No AI ever answered on these documents: neither value shows an answer count.
+	await expect(page.locator('#fiche')).not.toContainText('Déjà donnée');
 	await page.keyboard.press('ArrowRight');
 	await expect(demo).toContainText("page d'équipe");
 	await page.keyboard.press('ArrowRight');
 	await expect(demo).toContainText("Le code vérifie que l'ancienne valeur n'y est plus");
-	// The answers to recall are simulated on these real documents, and the caption says it.
+	// No answer was logged on this brain: the recall step says so instead of inventing people.
 	await page.keyboard.press('ArrowRight');
-	await expect(demo).toContainText('3 personnes avaient reçu par mail');
-	await expect(demo).toContainText('réponses simulées');
+	await expect(demo).toContainText('personne à prévenir');
 	await page.keyboard.press('ArrowRight');
 	await expect(demo).toContainText('6 / 6');
 	await expect(page.getByTestId('reponse')).toContainText("page d'équipe");

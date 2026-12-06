@@ -14,7 +14,7 @@ export function parcours(session: Session) {
 	const n = (nombre: number, un: string, plusieurs: string) => `${nombre} ${nombre > 1 ? plusieurs : un}`;
 	const conflits = faits.filter(enConflit).length;
 	const fausses = cible.enonces.filter((e) => e.valeur !== valeur).length;
-	// A corpus may ship no logged answer: there is then nobody to recall.
+	// A real corpus ships no logged answer (a test holds it): there is then nobody to recall, and nobody is invented.
 	const recues = recus.filter((r) => r.fait === cible.id && r.valeur_donnee !== valeur);
 	const prevenus = [...new Set(recues.map((r) => r.destinataire))];
 	const personnes = prevenus.length;
@@ -51,12 +51,13 @@ export function parcours(session: Session) {
 			action: () => session.trancher(cible.id, valeur, 'visiteur', '', undefined, true)
 		},
 		{
-			texte: `${n(fausses, 'page corrigée', 'pages corrigées')}. Le code vérifie que l'ancienne valeur n'y est plus.`,
+			// The source itself is never edited: what is done here is a correction written, checked and approved.
+			texte: `${n(fausses, 'correction de page approuvée', 'corrections de page approuvées')}. Le code vérifie que l'ancienne valeur n'y est plus.`,
 			action: () => session.toutApprouver(cible.id)
 		},
 		{
 			texte: personnes
-				? `${n(personnes, 'personne avait', 'personnes avaient')} reçu ${`${recues[0].valeur_donnee} ${cible.unite}`.trim()} : le correctif part à chacune${session.donnees.fictif ? '' : ' (réponses simulées sur ces documents réels)'}.`
+				? `${n(personnes, 'personne avait', 'personnes avaient')} reçu ${`${recues[0].valeur_donnee} ${cible.unite}`.trim()} : le correctif part à chacune.`
 				: "Aucune mauvaise réponse n'était partie : personne à prévenir.",
 			// A no-op when nobody was warned.
 			action: () => session.envoyerTout(cible.id)
