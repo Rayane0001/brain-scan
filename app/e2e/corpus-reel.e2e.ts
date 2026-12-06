@@ -28,6 +28,11 @@ test('the real GitLab handbook: from its contradiction to a sourced answer', asy
 
 	await page.getByRole('button', { name: 'Tout approuver' }).click();
 	await expect(compteurs).toContainText('11 accordés');
+	// The corrected page goes back to the company's wiki in one click.
+	await page.context().grantPermissions(['clipboard-read', 'clipboard-write']);
+	await page.getByRole('button', { name: 'Copier le texte corrigé' }).click();
+	await expect(page.getByRole('button', { name: 'Texte copié' })).toBeVisible();
+	expect(await page.evaluate(() => navigator.clipboard.readText())).toMatch(/should not exceed \$80 per person/);
 
 	await question.fill("Quel est le plafond d'un repas d'équipe ?");
 	await page.getByRole('button', { name: 'Demander', exact: true }).click();
