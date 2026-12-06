@@ -46,7 +46,7 @@
 		{#if session.attente}
 			<p class="reponse attente">Le modèle cherche…</p>
 		{:else if session.echange}
-			{@const { fait, reponse, par, jetons, recu, panne } = session.echange}
+			{@const { fait, reponse, par, jetons, recu, panne, autres } = session.echange}
 			{@const equipes = fait ? session.responsables(fait) : []}
 			{@const refus = !!reponse && 'refus' in reponse}
 			{#key session.echange}
@@ -98,6 +98,15 @@
 						</p>
 						{#if reponse && 'valeur' in reponse && !session.signale(fait.id)}
 							<button class="lien" onclick={() => session.signaler()}>Signaler cette réponse</button>
+						{/if}
+						{#if autres.length}
+							<!-- The article named in the question states more than one fact: the others, one tap away. -->
+							<p>Cet article énonce aussi :</p>
+							<ul class="exemple">
+								{#each autres as f (f.id)}
+									<li><button type="button" onclick={() => poser(`${f.sujet} ?`)}>{f.sujet} ?</button></li>
+								{/each}
+							</ul>
 						{/if}
 					{/if}
 				</div>

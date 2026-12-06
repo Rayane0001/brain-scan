@@ -1,6 +1,6 @@
 import { etat, etatFait, etatsNoeuds, repondre } from '@brainscan/moteur/moteur.ts';
 import { lienEntre, refus, type Proposition } from '@brainscan/moteur/agent.ts';
-import { rechercher, suggerer, type Suggestion } from '@brainscan/moteur/recherche.ts';
+import { parArticle, rechercher, suggerer, type Suggestion } from '@brainscan/moteur/recherche.ts';
 import { creerRecu, versTrace, type Origine, type RecuTrace } from '@brainscan/moteur/rappel/index.ts';
 import { DES_DOCUMENTS, type DonneesCerveau, type Fait, type Lien, type Noeud, type TypeNoeud } from '@brainscan/moteur/types.ts';
 import { messageResponsable } from '#lib/assistant/reparation.ts';
@@ -361,7 +361,9 @@ export function creerSession(donnees: DonneesCerveau, ia?: IA, corpus = 'nordia'
 			let par: Echange['par'] = 'recherche';
 			let enPanne: string | null = null;
 			let jetons = 0;
-			if (!ia || horsLigne) id = recherche();
+			// An article named by its number is an exact lookup: no model needed, and none could do better.
+			const article = parArticle(question, { noeuds, faits });
+			if (!ia || horsLigne || article.length) id = recherche();
 			else {
 				attente = true;
 				try {
@@ -406,7 +408,7 @@ export function creerSession(donnees: DonneesCerveau, ia?: IA, corpus = 'nordia'
 					jetons: suivi.usage.jetons + jetons
 				}
 			};
-			echange = { question, fait, reponse, par, jetons, recu, panne: enPanne };
+			echange = { question, fait, reponse, par, jetons, recu, panne: enPanne, autres: faits.filter((f) => f !== fait && article.includes(f.id)) };
 		},
 
 		renommer(id: string, libelle: string) {

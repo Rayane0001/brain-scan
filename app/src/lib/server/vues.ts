@@ -68,7 +68,19 @@ export async function corpsJson(requete: Request, maxOctets?: number): Promise<R
 const court = z.string().max(300);
 // Pasted pages come back with each AI request (they are never stored): checked here, capped like the paste page.
 const colle = z.object({
-	sections: z.array(z.object({ id: court, page: court, titre: court, url: z.string().max(2000), commit: court, texte: z.string().max(20_000) })).max(500),
+	sections: z
+		.array(
+			z.object({
+				id: court,
+				page: court,
+				titre: court,
+				url: z.string().max(2000),
+				commit: court,
+				texte: z.string().max(20_000),
+				date: z.iso.date().optional()
+			})
+		)
+		.max(500),
 	faits: z
 		.array(
 			z.object({

@@ -143,8 +143,16 @@ describe('rechercher', () => {
 	});
 	it('does not answer a question about a section number, nor one on a word every fact shares', () => {
 		// "3.6" is article 3.6, not the "3 à 6 personnes" of the team size; "règlement" names a source, not a fact.
-		expect(rechercher('c quoi le règlement 3.6?', corpus.vca).faits).toEqual([]);
+		expect(rechercher('c quoi le règlement 3.6?', corpus.vca).faits).toEqual(['F-vca-confirmation']);
 		expect(rechercher('règlement', corpus.vca).faits).toEqual([]);
+	});
+	it('finds every fact of an article named by its number, the closest to the other words first', () => {
+		expect(rechercher('article 7.1 ?', corpus.vca).faits.sort()).toEqual(['F-vca-prix-1', 'F-vca-prix-2', 'F-vca-prix-3']);
+		expect(rechercher('le 2e prix dans le 7.1', corpus.vca).faits[0]).toBe('F-vca-prix-2');
+		// « 6.2 » is not « 6.2 bis »; an article the brain does not have finds nothing.
+		expect(rechercher('article 6.2 ?', corpus.vca).faits).toEqual(['F-vca-grille']);
+		expect(rechercher('règlement 6.2 bis', corpus.vca).faits).toEqual(['F-vca-departage']);
+		expect(rechercher('et le 9.4 du règlement ?', corpus.vca).faits).toEqual([]);
 	});
 	it('does not answer the Paris hotel cap to a question about another city', () => {
 		expect(rechercher("Combien coûte une nuit d'hôtel à Lyon ?", donnees).faits).toEqual([]);

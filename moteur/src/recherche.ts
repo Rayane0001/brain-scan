@@ -72,6 +72,18 @@ function bm25(poids: Map<string, number>, docs: string[][]): number[] {
 	});
 }
 
+// An article number as people write it: « 3.6 », « 6.2 bis ».
+const ARTICLE = /\d+\.\d+(?: (?:bis|ter)\b)?/g;
+
+/** The facts stated by the articles a question names by their number (« le règlement 3.6 »); none when it names no article of the brain. */
+export function parArticle(question: string, donnees: Pick<DonneesCerveau, 'noeuds' | 'faits'>): string[] {
+	const nommes = new Set(question.toLowerCase().match(ARTICLE));
+	if (!nommes.size) return [];
+	const libelle = new Map(donnees.noeuds.map((n) => [n.id, n.libelle.toLowerCase()]));
+	const enonce = (section: string) => (libelle.get(section)?.match(ARTICLE) ?? []).some((a) => nommes.has(a));
+	return donnees.faits.filter((f) => f.enonces.some((e) => enonce(e.section))).map((f) => f.id);
+}
+
 export function rechercher(question: string, donnees: Pick<DonneesCerveau, 'noeuds' | 'faits'>, vue?: Vue): ResultatRecherche {
 	const noeud = new Map(donnees.noeuds.map((n) => [n.id, n]));
 	const faits = donnees.faits.filter((f) => !vue || vue.domaines.includes(noeud.get(f.id)?.domaine ?? ''));
@@ -94,11 +106,13 @@ export function rechercher(question: string, donnees: Pick<DonneesCerveau, 'noeu
 	const nomme = (i: number) => mots(faits[i].sujet.split(' ').slice(1).filter((m) => /^\p{Lu}/u.test(m)).join(' ')).every((m) => dits.has(m));
 	const assez = (i: number) => demandes.length > 0 && couverts(docs[i]) >= Math.min(2, demandes.length) && nomme(i);
 	const scores = bm25(ponderer(question), docs).map((score, i) => ({ fait: faits[i], score, i }));
-	const classes = scores.filter((s) => s.score > 0 && assez(s.i)).sort((a, b) => b.score - a.score);
+	// A question that names an article asks for what that article states, whatever its other words: all its facts, the closest first.
+	const article = new Set(parArticle(question, { noeuds: donnees.noeuds, faits }));
+	const classes = scores.filter((s) => (article.size ? article.has(s.fait.id) : s.score > 0 && assez(s.i))).sort((a, b) => b.score - a.score);
 	if (!classes.length) return { faits: [], sections: [], chemin: [] };
 
 	// Close runners-up are returned too; the caller answers with the first.
-	const retenus = classes.filter((s) => s.score >= classes[0].score / 2).map((s) => s.fait);
+	const retenus = classes.filter((s) => article.size || s.score >= classes[0].score / 2).map((s) => s.fait);
 	const sections = retenus[0].enonces.map((e) => e.section);
 	return {
 		faits: retenus.map((f) => f.id),

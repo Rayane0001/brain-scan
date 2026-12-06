@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from 'vitest';
-import { donnees } from '@brainscan/moteur/donnees.ts';
+import { corpus, donnees } from '@brainscan/moteur/donnees.ts';
 import type { Proposition } from '@brainscan/moteur/agent.ts';
 import { creerSession, type IA } from './session.svelte.ts';
 
@@ -65,6 +65,17 @@ describe('the assistant', () => {
 		await session.demander('Tous les combien dois-je modifier mes identifiants ?');
 		expect(session.echange).toMatchObject({ fait: null, panne: 'Le modèle est injoignable.' });
 		expect(session.attente).toBe(false);
+	});
+
+	it('looks an article up by its number without the model, and keeps its other facts one tap away', async () => {
+		const modele = ia(async () => ({ fait: null, jetons: 120 }));
+		const session = creerSession(corpus.vca, modele);
+		await session.demander('c quoi le règlement 3.6?');
+		expect(modele.appels).toEqual([]);
+		expect(session.echange).toMatchObject({ par: 'recherche', jetons: 0, fait: { id: 'F-vca-confirmation' }, autres: [] });
+		await session.demander('que dit le 7.1 sur le 2e prix ?');
+		expect(session.echange?.fait?.id).toBe('F-vca-prix-2');
+		expect(session.echange?.autres.map((f) => f.id).sort()).toEqual(['F-vca-prix-1', 'F-vca-prix-3']);
 	});
 
 	it('says it does not know when there is no model and no match', async () => {

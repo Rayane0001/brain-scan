@@ -157,6 +157,40 @@ test('a dropped PDF becomes a page with its text; a PDF without text is refused 
 	await expect(page.getByLabel('Vos documents')).toHaveValue('# politique\nPlafond repas : 40 euros.');
 });
 
+test('a dropped file dates its page: the fact shows when each file last changed', async ({ page }) => {
+	// A scan needs a model: the demo brain stands in for its answer. Its two telework pages are the two files dropped.
+	await page.route('**/api/scan', (route) => route.fulfill({ json: brut }));
+	await page.goto('/coller');
+	await page.waitForLoadState('networkidle');
+	await page.getByLabel(/déposez vos fichiers/).setInputFiles([
+		{ name: 'Accord télétravail.md', mimeType: 'text/markdown', buffer: Buffer.from('3 jours par semaine.') },
+		{ name: 'livret.txt', mimeType: 'text/plain', buffer: Buffer.from("# Livret d'accueil\n2 jours par semaine.") }
+	]);
+	await expect(page.getByLabel('Vos documents')).toHaveValue(/# Accord télétravail/);
+	// Without a model the page shows no Scan button; the form itself still scans.
+	await page.locator('form').evaluate((f: HTMLFormElement) => f.requestSubmit());
+	await page.getByLabel('Votre question').fill('Nombre de jours de télétravail par semaine ?');
+	await page.getByRole('button', { name: 'Demander', exact: true }).click();
+	const aujourdhui = await page.evaluate(() => new Date().toLocaleDateString('fr-FR'));
+	await expect(page.locator('#fiche')).toContainText(`Dernière modification : ${aujourdhui}`);
+	// A page that came from no file stays undated.
+	await page.getByLabel('Votre question').fill('Plafond de remboursement d\'un repas en déplacement ?');
+	await page.getByRole('button', { name: 'Demander', exact: true }).click();
+	await expect(page.locator('#fiche')).toContainText('Plafond de remboursement');
+	await expect(page.locator('#fiche')).not.toContainText('Dernière modification');
+});
+
+test('an article named by its number is found without a model, its other facts one tap away', async ({ page }) => {
+	await page.goto('/scan?corpus=vca');
+	await page.waitForLoadState('networkidle');
+	await page.getByLabel('Votre question').fill('c quoi le règlement 7.1 ?');
+	await page.getByRole('button', { name: 'Demander', exact: true }).click();
+	const reponse = page.getByTestId('reponse');
+	await expect(reponse).toContainText('Cet article énonce aussi');
+	await reponse.getByRole('button', { name: /2e prix/ }).click();
+	await expect(reponse).toContainText('1 500');
+});
+
 test('a scan survives a reload of its tab, and starting over forgets it', async ({ page }) => {
 	await page.goto('/coller');
 	// A scan needs a model; the demo brain stands in for one already scanned and kept by the tab.
