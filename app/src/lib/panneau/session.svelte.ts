@@ -69,7 +69,7 @@ export function creerSession(donnees: DonneesCerveau, ia?: IA) {
 			section: section(enonce.section),
 			texte,
 			parIA: cle in redigees,
-			valide: correctionValide(texte, enonce, verite),
+			valide: correctionValide(texte, enonce, verite, section(enonce.section).texte),
 			approuvee: approuve.pages.includes(cle)
 		};
 	};

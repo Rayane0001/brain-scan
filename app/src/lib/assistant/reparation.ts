@@ -5,17 +5,19 @@ import type { Enonce, Fait, Recu, Section } from '@brainscan/moteur/types.ts';
 
 const lettreOuChiffre = /^[\p{L}\p{N}]$/u;
 
-/** Where `valeur` first stands alone (-1 if never): "20" is not found inside "2026" or "120". No regex built from the value. */
-function seule(texte: string, valeur: string): number {
+/** Every place where `valeur` stands alone: "20" is not found inside "2026" or "120". No regex built from the value. */
+function positions(texte: string, valeur: string): number[] {
+	const trouvees: number[] = [];
 	for (let i = texte.indexOf(valeur); i >= 0 && i < texte.length; i = texte.indexOf(valeur, i + 1)) {
 		const fin = i + valeur.length;
 		// Two code units on each side, then whole code points: a letter outside the BMP is a surrogate pair.
 		const avant = [...texte.slice(Math.max(0, i - 2), i)].at(-1) ?? '';
 		const apres = [...texte.slice(fin, fin + 2)][0] ?? '';
-		if (!lettreOuChiffre.test(avant) && !lettreOuChiffre.test(apres)) return i;
+		if (!lettreOuChiffre.test(avant) && !lettreOuChiffre.test(apres)) trouvees.push(i);
 	}
-	return -1;
+	return trouvees;
 }
+const seule = (texte: string, valeur: string) => positions(texte, valeur)[0] ?? -1;
 
 export const contient = (texte: string, valeur: string) => seule(texte, valeur) >= 0;
 
@@ -25,14 +27,19 @@ export function couper(texte: string, valeur: string): [avant: string, trouve: s
 	return i < 0 ? [texte, '', ''] : [texte.slice(0, i), valeur, texte.slice(i + valeur.length)];
 }
 
-/** The mechanical fix: the same passage, with the stated value swapped for the decided one. */
+/** The fix written ahead for this value if there is one, else the same passage with the stated value swapped for the decided one. */
 export function corrigerPassage(section: Section, enonce: Enonce, verite: string): string {
-	return section.texte.replace(enonce.citation, enonce.citation.replace(enonce.valeur, verite));
+	const [de, a] = enonce.reformulations?.[verite] ?? [enonce.citation, enonce.citation.replace(enonce.valeur, verite)];
+	if (!section.texte.includes(de)) throw new Error(`Passage introuvable dans ${section.id} : ${de}`);
+	return section.texte.replace(de, a);
 }
 
-/** A corrected passage, written by code or by a model, is accepted only if it states the decided value and no longer the old one. */
-export const correctionValide = (texte: string, enonce: Enonce, verite: string) =>
-	contient(texte, verite) && !contient(texte, enonce.valeur);
+/**
+ * A corrected page, written by code or by a model, is accepted only if it states the decided value, no longer holds the quote,
+ * and states the old value fewer times than `avant` (the page as it was): the same words may stand elsewhere in the page for another matter.
+ */
+export const correctionValide = (texte: string, enonce: Enonce, verite: string, avant: string) =>
+	contient(texte, verite) && !texte.includes(enonce.citation) && positions(texte, enonce.valeur).length < positions(avant, enonce.valeur).length;
 
 /** The note for the teams that own a fact's pages: choose between the values, or check the one that was flagged. A fixed template. */
 export function messageResponsable(fait: Fait, signalee: string | null, sources: Section[]): string {
