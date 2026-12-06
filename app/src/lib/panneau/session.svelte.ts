@@ -28,8 +28,12 @@ const fusionner = <A extends object, B extends object>(a: A, b: B) =>
  * every rule lives in the engine. State stays in the visitor's browser: two visitors never collide.
  * Rappel is a slice of this one store, composed here around the same state.
  */
+/** A question worth keeping as a gap in the documentation: two real words, no markup. « a » or pasted HTML is noise. */
+export const vraieQuestion = (question: string) => !/[<>{}]/.test(question) && (question.match(/\p{L}{3,}/gu)?.length ?? 0) >= 2;
+
 export function creerSession(donnees: DonneesCerveau, ia?: IA, corpus = 'nordia') {
-	const origine: Origine = donnees.fictif ? 'synthetique' : 'importe';
+	// No corpus ships real logs: the answers bundled with one, even a real one, are demo answers.
+	const origine: Origine = 'synthetique';
 	const recusInitiaux = () => donnees.recus.map((r) => versTrace(r, origine));
 	// Raw state, replaced on every change: the 3D brain reads these lists and deep proxies would slow it down.
 	let faits = $state.raw(copie(donnees.faits));
@@ -392,7 +396,7 @@ export function creerSession(donnees: DonneesCerveau, ia?: IA, corpus = 'nordia'
 			if (fait) selection = fait.id;
 			// A miss, not an outage: the question itself is what the documentation lacks.
 			const deja = suivi.sansReponse.find((q) => q.question.toLowerCase() === question.toLowerCase());
-			const manque = fait || enPanne ? [] : [{ question: deja?.question ?? question, fois: (deja?.fois ?? 0) + 1 }];
+			const manque = fait || enPanne || !vraieQuestion(question) ? [] : [{ question: deja?.question ?? question, fois: (deja?.fois ?? 0) + 1 }];
 			suivi = {
 				...suivi,
 				sansReponse: manque.length ? [...suivi.sansReponse.filter((q) => q !== deja), ...manque] : suivi.sansReponse,

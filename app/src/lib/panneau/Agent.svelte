@@ -7,7 +7,13 @@
 	// Either way every change lands in the history, where it can be undone.
 	let { session }: { session: Session } = $props();
 
-	const EXEMPLES = ['Quels conflits trancher en premier, et pourquoi ?', 'Relie les outils aux équipes qui les utilisent', 'Quels rôles manquent au cerveau ?'];
+	// Only what this brain can act on: pasted pages have no tools nor teams to relate.
+	const present = (type: string) => session.noeuds.some((n) => n.type === type);
+	const exemples = $derived([
+		'Quels conflits trancher en premier, et pourquoi ?',
+		...(present('outil') && present('equipe') ? ['Relie les outils aux équipes qui les utilisent'] : []),
+		'Quels rôles manquent au cerveau ?'
+	]);
 	const DROITS = [
 		['ajout', 'ajouter des nœuds'],
 		['lien', 'relier des nœuds'],
@@ -46,7 +52,7 @@
 	>
 		<label class="etiquette" id="titre-agent" for="consigne">Demander à l'IA d'agir sur le cerveau</label>
 		<div class="champ">
-			<input id="consigne" bind:value={consigne} autocomplete="off" maxlength="500" placeholder="ex. range les outils de la finance" />
+			<input id="consigne" bind:value={consigne} autocomplete="off" maxlength="500" placeholder="ex. quels faits n’ont pas de responsable ?" />
 			<button disabled={session.attente}>Lancer</button>
 		</div>
 	</form>
@@ -63,7 +69,7 @@
 
 	{#if !session.conseil}
 		<ul class="exemples" aria-label="Demandes préparées">
-			{#each EXEMPLES as exemple (exemple)}
+			{#each exemples as exemple (exemple)}
 				<li><button type="button" class="discret" onclick={() => lancer(exemple)}>{exemple}</button></li>
 			{/each}
 		</ul>

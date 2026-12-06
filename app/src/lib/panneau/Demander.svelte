@@ -3,7 +3,7 @@
 	import { enumerer } from '#lib/responsables.ts';
 	import Marque from './Marque.svelte';
 	import { visible } from './visible.ts';
-	import type { Session } from './session.svelte.ts';
+	import { vraieQuestion, type Session } from './session.svelte.ts';
 
 	// The built-in assistant. It never writes a value itself: it shows what the engine returns.
 	// `lecture`: the tour asks the questions itself; only the answer shows.
@@ -59,7 +59,7 @@
 								? 'Je ne peux pas répondre à cette question pour le moment.'
 								: 'Je ne sais pas : aucun fait du cerveau ne répond à cette question.'}
 						</p>
-						{#if !panne}<p class="trace">Question notée : elle manque à la documentation.</p>{/if}
+						{#if !panne && vraieQuestion(session.echange.question)}<p class="trace">Question notée : elle manque à la documentation.</p>{/if}
 						{#if !panne && session.faits.length}
 							<!-- A miss is not a dead end: what the brain does know, one tap away. -->
 							<p>Ce que le cerveau sait :</p>

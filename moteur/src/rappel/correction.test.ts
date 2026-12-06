@@ -22,6 +22,12 @@ it('expose seulement le contexte du fait décidé et rend les valeurs et la sour
 	expect(() => contexteCorrection(impact, { ...resolution, version: 2 }, 'page', donnees)).toThrow();
 });
 
+it('keeps a closing parenthesis with its sentence, and gives a link that works outside the site', () => {
+	const ici = contexteCorrection(impact, resolution, 'personne', donnees, 'https://brainscan.example');
+	const texte = rendre({ objet: 'Correction', corps: 'La valeur est {{VALEUR}} (source : {{SOURCE}}).\n\nCordialement' }, ici).texte;
+	expect(texte).toBe('La valeur est 28 € (source : « Repas en déplacement · Politique de frais »).\nhttps://brainscan.example/nordia/politique-de-frais#repas-en-deplacement\n\nCordialement');
+});
+
 it.each([
 	null, [], {}, { objet: 42, corps: p.corps }, { ...p, objet: 'A'.repeat(121) },
 	{ ...p, corps: p.corps + 'A'.repeat(1201) }, { ...p, corps: '{{SOURCE}}' },

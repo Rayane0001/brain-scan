@@ -64,7 +64,7 @@ export const POST: RequestHandler = async (event) => {
 		nature: demande.nature, effetLe: demande.effetLe, valeurPrecedente: null, exceptions: [], version: demande.version
 	};
 	const impact = analyserImpact(selection, resolution, indexerRecus([]), new Set());
-	const contexte = contexteCorrection(impact, resolution, demande.cible, selection);
+	const contexte = contexteCorrection(impact, resolution, demande.cible, selection, event.url.origin);
 
 	const interdites = valeurs.filter((v) => v !== demande.valeur);
 	// The Lab can validate an injected page draft without opening a second live page provider.

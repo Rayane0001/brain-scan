@@ -2,7 +2,7 @@ import { enConflit } from '@brainscan/moteur/moteur.ts';
 import type { Session } from './session.svelte.ts';
 
 /** The demo journey on one session, one step per word. Shared by demo mode and the landing page's story. */
-export const TEMPS_DEMO = ['Détecter', 'Analyser', 'Décider', 'Corriger', 'Rappeler', 'Vérifier'] as const;
+export const TEMPS_DEMO = ['Voir', 'Analyser', 'Trancher', 'Corriger', 'Rappeler', 'Vérifier'] as const;
 
 export function parcours(session: Session) {
 	const { faits, sections, recus } = session.donnees;
@@ -14,7 +14,7 @@ export function parcours(session: Session) {
 	const n = (nombre: number, un: string, plusieurs: string) => `${nombre} ${nombre > 1 ? plusieurs : un}`;
 	const conflits = faits.filter(enConflit).length;
 	const fausses = cible.enonces.filter((e) => e.valeur !== valeur).length;
-	// A real corpus has no logged answers yet: there is then nobody to recall.
+	// A corpus may ship no logged answer: there is then nobody to recall.
 	const recues = recus.filter((r) => r.fait === cible.id && r.valeur_donnee !== valeur);
 	const prevenus = [...new Set(recues.map((r) => r.destinataire))];
 	const personnes = prevenus.length;
@@ -56,7 +56,7 @@ export function parcours(session: Session) {
 		},
 		{
 			texte: personnes
-				? `${n(personnes, 'personne avait', 'personnes avaient')} reçu ${recues[0].valeur_donnee} ${cible.unite} : le correctif part à chacune.`
+				? `${n(personnes, 'personne avait', 'personnes avaient')} reçu ${`${recues[0].valeur_donnee} ${cible.unite}`.trim()} : le correctif part à chacune${session.donnees.fictif ? '' : ' (réponses simulées sur ces documents réels)'}.`
 				: "Aucune mauvaise réponse n'était partie : personne à prévenir.",
 			// A no-op when nobody was warned.
 			action: () => session.envoyerTout(cible.id)

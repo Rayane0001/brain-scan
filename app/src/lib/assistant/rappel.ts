@@ -20,7 +20,7 @@ export async function redigerPersonne(
 ): Promise<Brouillon> {
 	const cible = 'personne';
 	const { fait, valeur, nature, effetLe } = incident.resolution;
-	const contexte = contexteCorrection(incident.impact, incident.resolution, cible, donnees);
+	const contexte = contexteCorrection(incident.impact, incident.resolution, cible, donnees, globalThis.location?.origin);
 	let raison = 'Aucun fournisseur IA configuré.';
 	try {
 		if (typeof window === 'undefined') throw new Error(raison);

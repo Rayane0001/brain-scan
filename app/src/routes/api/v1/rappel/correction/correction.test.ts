@@ -41,7 +41,7 @@ function envoyer(corps: unknown, vue?: string, jeton?: string, corpus = 'nordia'
 	const request = new Request(url, {
 		method: 'POST', headers: jeton ? { authorization: `Bearer ${jeton}` } : {}, body: typeof corps === 'string' ? corps : JSON.stringify(corps)
 	});
-	return POST({ request, getClientAddress: () => adresse } as unknown as RequestEvent<Record<string, never>, '/api/v1/rappel/correction'>);
+	return POST({ request, url, getClientAddress: () => adresse } as unknown as RequestEvent<Record<string, never>, '/api/v1/rappel/correction'>);
 }
 
 describe('POST /api/v1/rappel/correction', () => {

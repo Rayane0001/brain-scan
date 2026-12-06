@@ -57,7 +57,7 @@
 	const CERVEAUX = [
 		{ id: 'nordia', nom: 'Nordia (fictif)' },
 		{ id: 'vca', nom: 'Ce hackathon (réel)' },
-		{ id: 'gitlab', nom: 'Handbook GitLab (réel)' }
+		{ id: 'gitlab', nom: 'GitLab (réel)' }
 	];
 
 	let demo = $state(page.url.searchParams.has('demo'));
@@ -295,7 +295,7 @@
 			font-size: 0.72rem;
 		}
 		nav select {
-			max-width: 8.5rem;
+			max-width: 10.5rem;
 		}
 		/* The caption takes the height it needs: in a fixed row, the brain kept its own minimum height and its legend covered the caption. */
 		main.encadre {

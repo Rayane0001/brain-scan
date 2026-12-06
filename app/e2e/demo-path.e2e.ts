@@ -254,10 +254,10 @@ test('demo mode plays the whole journey from the keyboard', async ({ page }) => 
 	await page.goto('/scan?demo');
 	await page.waitForLoadState('networkidle');
 	const demo = page.getByRole('region', { name: 'Mode démo' });
-	await expect(demo).toContainText(/Détecter\s*1 \/ 6/);
+	await expect(demo).toContainText(/Voir\s*1 \/ 6/);
 
 	// The whole product in six words, the recall included; each step puts its own proof on screen.
-	const temps = ['Analyser', 'Décider', 'Corriger', 'Rappeler', 'Vérifier'];
+	const temps = ['Analyser', 'Trancher', 'Corriger', 'Rappeler', 'Vérifier'];
 	for (const [i, nom] of temps.entries()) {
 		await page.keyboard.press('ArrowRight');
 		await expect(demo).toContainText(new RegExp(`${nom}\\s*${i + 2} / 6`));
@@ -268,7 +268,7 @@ test('demo mode plays the whole journey from the keyboard', async ({ page }) => 
 		if (nom === 'Corriger') await expect(page.getByRole('heading', { name: 'Pages corrigées' })).toBeInViewport();
 		if (nom === 'Rappeler') await expect(demo).toContainText('3 personnes avaient reçu');
 		// The caption also draws what the step produced: here the choice, value by value.
-		if (nom === 'Décider') await expect(demo.locator('.sortie')).toHaveText(/28\s€\s*Retenue\s*20\s€\s*Écartée/);
+		if (nom === 'Trancher') await expect(demo.locator('.sortie')).toHaveText(/28\s€\s*Retenue\s*20\s€\s*Écartée/);
 	}
 
 	// One step back replays the journey up to that step, then forward again.
