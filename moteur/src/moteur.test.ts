@@ -134,6 +134,11 @@ describe('rechercher', () => {
 		expect(rechercher('Comment on rend notre travail à la fin ?', vca).faits).toEqual([]);
 		expect(rechercher("C'est quoi le premier prix ?", donnees).faits).toEqual([]);
 	});
+	it('does not answer a question about a section number, nor one on a word every fact shares', () => {
+		// "3.6" is article 3.6, not the "3 à 6 personnes" of the team size; "règlement" names a source, not a fact.
+		expect(rechercher('c quoi le règlement 3.6?', corpus.vca).faits).toEqual([]);
+		expect(rechercher('règlement', corpus.vca).faits).toEqual([]);
+	});
 	it('tells ordinals apart: a short word with a digit counts', () => {
 		expect(rechercher('Montant du 3e prix ?', corpus.vca).faits[0]).toBe('F-vca-prix-3');
 	});
