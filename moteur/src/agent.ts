@@ -67,6 +67,27 @@ export function tendances(etat: Etat) {
 	};
 }
 
+/**
+ * The whole brain in a few lines, given to the agent up front: on a small brain it proposes in one or two calls instead of
+ * exploring blind. Null past `max` nodes, where it must explore with its tools.
+ */
+export function carte(etat: Etat, max = 400): string | null {
+	if (etat.noeuds.length > max) return null;
+	const page = (id: string) => etat.sections.find((s) => s.id === id)?.page ?? id;
+	return [
+		'Nœuds (identifiant · type · libellé) :',
+		...etat.noeuds.filter((n) => n.type !== 'fait').map((n) => `${n.id} · ${n.type} · ${n.libelle}`),
+		'Faits (identifiant · sujet · ce que dit chaque page, avec sa citation) :',
+		...etat.faits.map(
+			(f) =>
+				`${f.id} · ${f.sujet} · ${f.enonces.map((e) => `${page(e.section)} : ${`${e.valeur} ${f.unite}`.trim()} (« ${e.citation} »)`).join(' ; ')}` +
+				(f.verite !== null ? ` · tranché : ${f.verite}` : enConflit(f) ? ' · EN CONFLIT' : '')
+		),
+		'Liens (source → cible · type) :',
+		...etat.liens.map((l) => `${l.source} → ${l.cible} · ${l.type}${l.valide ? '' : ' (proposé)'}`)
+	].join('\n');
+}
+
 /** Why this proposal cannot apply to this state, or null. Checked by the server for the model, and again by the browser before applying. */
 export function refus(etat: Etat, p: Proposition): string | null {
 	const existe = (id: string) => etat.noeuds.some((n) => n.id === id);
