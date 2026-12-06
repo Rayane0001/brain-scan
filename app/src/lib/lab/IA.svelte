@@ -1,5 +1,7 @@
 <script lang="ts">
+	import { page } from '$app/state';
 	import type { Corpus } from './scenario.ts';
+	import { endpointCorrection } from '#lib/rappel/correction-url.ts';
 	let { corpus }: { corpus: Corpus } = $props();
 
 	// Calls the real endpoint. The server builds the context from the published brain; the Lab only names a fact and a value.
@@ -46,7 +48,7 @@
 		}
 		const debut = performance.now();
 		try {
-			const r = await fetch('/api/v1/rappel/correction', {
+			const r = await fetch(endpointCorrection(page.url.search), {
 				method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(demande)
 			});
 			const texte = await r.text();
