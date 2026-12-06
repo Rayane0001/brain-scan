@@ -93,3 +93,8 @@ test('pasting documents: the page opens, and without a model it says so instead 
 	expect((await request.post('/api/scan', { data: { texte: '' } })).status()).toBe(400);
 	expect((await request.post('/api/scan', { data: { texte: 'x'.repeat(20_001) } })).status()).toBe(400);
 });
+
+test('the pitch opens the paste page on the real Air Canada case', async ({ page }) => {
+	await page.goto('/coller?cas=air-canada');
+	await expect(page.getByLabel('Vos documents')).toHaveValue(/within 90 days[\s\S]*does not apply to requests/);
+});

@@ -1,13 +1,21 @@
 <script lang="ts">
 	import type { DonneesCerveau } from '@brainscan/moteur/types.ts';
 	import Logo from '#lib/Logo.svelte';
+	import { page } from '$app/state';
 	import Resultat from './Resultat.svelte';
 	import type { PageProps } from './$types';
 
 	let { data }: PageProps = $props();
 
+	// A real case, one click away: the two texts a tribunal compared (Moffatt v. Air Canada, 2024 BCCRT 149), quoted from the decision.
+	const AIR_CANADA = `# Réponse de l'assistant d'Air Canada (citée au §15 de la décision)
+Air Canada offers reduced bereavement fares if you need to travel because of an imminent death or a death in your immediate family. If you need to travel immediately or have already travelled and would like to submit your ticket for a reduced bereavement rate, kindly do so within 90 days of the date your ticket was issued by completing our Ticket Refund Application form.
+
+# Page « Bereavement travel » d'Air Canada (résumée au §17 de la décision)
+The bereavement policy does not apply to requests for bereavement consideration after travel has been completed.`;
 	// An invented example, so the box is never empty: the visitor replaces it with their own pages.
-	let texte = $state(`# Guide du télétravail
+	// ?cas=air-canada opens on the real case (the pitch links here).
+	let texte = $state(page.url.searchParams.get('cas') === 'air-canada' ? AIR_CANADA : `# Guide du télétravail
 Chaque salarié peut télétravailler 2 jours par semaine. Le matériel est commandé sur le portail interne.
 
 # FAQ des nouveaux arrivants
@@ -15,12 +23,6 @@ Combien de jours à distance ? Jusqu'à 3 jours par semaine. Les notes de frais 
 
 # Politique de frais
 Les notes de frais sont remboursées sous 45 jours. Le plafond d'un repas est de 25 €.`);
-	// A real case, one click away: the two texts a tribunal compared (Moffatt v. Air Canada, 2024 BCCRT 149), quoted from the decision.
-	const AIR_CANADA = `# Réponse de l'assistant d'Air Canada (citée au §15 de la décision)
-Air Canada offers reduced bereavement fares if you need to travel because of an imminent death or a death in your immediate family. If you need to travel immediately or have already travelled and would like to submit your ticket for a reduced bereavement rate, kindly do so within 90 days of the date your ticket was issued by completing our Ticket Refund Application form.
-
-# Page « Bereavement travel » d'Air Canada (résumée au §17 de la décision)
-The bereavement policy does not apply to requests for bereavement consideration after travel has been completed.`;
 	let attente = $state(false);
 	let erreur = $state<string | null>(null);
 	let donnees = $state.raw<DonneesCerveau | null>(null);

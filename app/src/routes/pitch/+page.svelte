@@ -120,6 +120,7 @@
 					<h2>2024 : le chatbot d’Air Canada contredit le site d’Air Canada.</h2>
 					<p class="sous">Un client suit le chatbot. Le tribunal tient la compagnie pour responsable de ce que dit son IA.</p>
 					<p class="url"><a href="https://en.wikipedia.org/wiki/Moffatt_v._Air_Canada">Moffatt v. Air Canada, 2024 BCCRT 149</a></p>
+					<a class="bouton discret" href="/coller?cas=air-canada">Le scanner</a>
 				{:else if cle === 'conflit'}
 					<h2>{cible.enonces.length} pages, {parValeur.length} réponses.</h2>
 					<p class="sous">{question}</p>
