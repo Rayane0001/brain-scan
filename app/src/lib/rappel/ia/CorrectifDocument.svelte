@@ -6,10 +6,12 @@
 	import InspecteurConfidentialite from './InspecteurConfidentialite.svelte';
 	import ModeIA from './ModeIA.svelte';
 
-	let { incident, donnees, section: sectionId, vue = null, avance = false, onapprouver }: {
+	let { incident, donnees, section: sectionId, corpus = null, vue = null, avance = false, onapprouver }: {
 		incident: Incident;
 		donnees: Pick<DonneesCerveau, 'faits' | 'sections'>;
 		section: string;
+		/** Published brain id (`nordia` | `gitlab`); forwarded as `?corpus=`. */
+		corpus?: string | null;
 		vue?: string | null;
 		avance?: boolean;
 		/** The approved proposal. Approving never writes to the source document. */
@@ -40,7 +42,12 @@
 		echec = null;
 		approuve = null;
 		try {
-			reponse = await demanderCorrectif(incident, sectionId, { vue, ...(sortieInjectee === undefined ? {} : { sortieInjectee }) });
+			if (!section || !('patch' in local)) throw new Error('refus' in local ? local.refus : 'Page introuvable.');
+			reponse = await demanderCorrectif(incident, sectionId, {
+				corpus, vue,
+				source: { commit: section.commit, original: local.patch.original },
+				...(sortieInjectee === undefined ? {} : { sortieInjectee })
+			});
 		} catch (e) {
 			echec = (e as Error).message;
 		} finally {

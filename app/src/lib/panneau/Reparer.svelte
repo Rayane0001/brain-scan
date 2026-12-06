@@ -1,12 +1,14 @@
 <script lang="ts">
+	import { page } from '$app/state';
 	import { contexteRapport, rapportDeterministe } from '@brainscan/moteur/rappel/index.ts';
 	import type { Classement, Incident, RecuClasse } from '@brainscan/moteur/rappel/index.ts';
 	import { jour } from '#lib/assistant/reparation.ts';
+	import { lien } from '#lib/rappel/centre/bandeau.svelte.ts';
 	import type { Session } from './session.svelte.ts';
 	import { visible } from './visible.ts';
 	import CorrectionRappel from '../rappel/CorrectionRappel.svelte';
 
-	let { incident, session, corpus, laboAutorise }: { incident: Incident; session: Session; corpus?: string; laboAutorise: boolean } = $props();
+	let { incident, session }: { incident: Incident; session: Session; corpus?: string; laboAutorise?: boolean } = $props();
 	const fait = $derived(session.faitChoisi);
 	const originales = $derived(incident.resolution.valeurPrecedente
 		? [incident.resolution.valeurPrecedente]
@@ -69,6 +71,7 @@
 	{#if !incident.impact.recus.length}<p class="trace">Aucun reçu enregistré pour cette décision.</p>{/if}
 	{#if incertain}<p class="trace">{incertain} {incertain === 1 ? 'reçu' : 'reçus'} à vérifier dans Impact.</p>{/if}
 	<div class="actions">
+		<a class="bouton discret" href={lien('/scan/rappel/incidents', page.url, { incident: incident.id })}>Ouvrir l’incident dans Rappel</a>
 		{#if incident.statut === 'ouvert' && !session.aConfirmer(incident.fait) && aApprouver}
 			<button onclick={() => session.toutApprouver(incident.fait)}>Tout approuver</button>
 		{:else if incident.statut === 'ouvert' && aEnvoyer}
@@ -79,9 +82,6 @@
 			<button onclick={() => session.clore(incident.id)}>Clore le rappel</button>
 		{:else}
 			<button onclick={verifier}>Vérifier l’assistant</button>
-		{/if}
-		{#if laboAutorise && corpus}
-			<a href="/scan/rappel/incidents?{new URLSearchParams({ incident: incident.id, corpus })}">Explorer l’incident</a>
 		{/if}
 	</div>
 	<details>

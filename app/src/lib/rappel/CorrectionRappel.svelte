@@ -3,15 +3,16 @@
 	import { couper } from '#lib/assistant/reparation.ts';
 	import type { Session } from '../panneau/session.svelte';
 
-	let { correction, session }: { correction: Correction; session: Session } = $props();
+	let { correction, session, faitId, lectureSeule = false }: { correction: Correction; session: Session; faitId?: string; lectureSeule?: boolean } = $props();
 	const etats: Record<EtatCorrection, string> = {
 		a_rediger: 'Rédaction en cours', proposee: 'À approuver', approuvee: 'Approuvée',
 		envoyee_simulee: 'Envoi simulé', rejetee: 'Rejetée', revue_manuelle: 'Revue manuelle', obsolete: 'Obsolète'
 	};
 	const modes = { ia: 'Rédigé par l’IA', secours: 'Texte de secours', injecte: 'Texte injecté' };
 	const estPage = $derived(correction.cible.type === 'page');
-	const editable = $derived(correction.etat === 'a_rediger' || correction.etat === 'proposee' ||
-		correction.etat === 'revue_manuelle' || (!estPage && correction.etat === 'approuvee'));
+	const fait = $derived(faitId ? session.faits.find((f) => f.id === faitId) : session.faitChoisi);
+	const editable = $derived(!lectureSeule && (correction.etat === 'a_rediger' || correction.etat === 'proposee' ||
+		correction.etat === 'revue_manuelle' || (!estPage && correction.etat === 'approuvee')));
 	const titre = $derived(correction.etat === 'approuvee' && estPage
 		? 'Correction approuvée — page non modifiée' : etats[correction.etat]);
 	let rejette = $state(false);
@@ -24,9 +25,9 @@
 		<p class="mode">{modes[correction.proposition.mode]}</p>
 		{#if session.raisons[correction.id]}<p class="raison">{session.raisons[correction.id]}</p>{/if}
 		<p><strong>{correction.proposition.objet}</strong></p>
-		{#if correction.cible.type === 'page' && session.faitChoisi?.verite}
+		{#if correction.cible.type === 'page' && fait?.verite}
 			{@const section = correction.cible.section}
-			{@const [avant, valeur, apres] = couper(correction.proposition.texte, session.faitChoisi.verite)}
+			{@const [avant, valeur, apres] = couper(correction.proposition.texte, fait.verite)}
 			<blockquote class="texte">{avant}<mark>{valeur}</mark>{apres}</blockquote>
 			{#if session.corrections.some((c) => c.section.id === section && c.valide)}
 				<p class="trace">Vérifié par le code : la valeur décidée y est, l’ancienne n’y est plus.</p>
@@ -43,9 +44,9 @@
 		{#if correction.etat === 'proposee'}
 			{#if correction.cible.type === 'page'}
 				{@const section = correction.cible.section}
-				<button onclick={() => session.approuverPage(session.faitChoisi!.id, section)}>Approuver la correction</button>
+				<button onclick={() => session.approuverPage(fait!.id, section)}>Approuver la correction</button>
 				{#if session.modele}
-					<button class="discret" onclick={() => session.reformuler(session.faitChoisi!.id, section)}>Reformuler avec l'IA</button>
+					<button class="discret" onclick={() => session.reformuler(fait!.id, section)}>Reformuler avec l'IA</button>
 				{/if}
 			{:else}
 				<button onclick={() => session.approuver(correction)}>Approuver</button>
@@ -57,8 +58,8 @@
 		{/if}
 		{#if correction.etat === 'revue_manuelle' && session.peutRediger(correction)}
 			<button disabled={session.redactions.has(correction.id)} onclick={() => {
-				if (correction.cible.type === 'page' && session.modele && session.faitChoisi) {
-					void session.reformuler(session.faitChoisi.id, correction.cible.section);
+				if (correction.cible.type === 'page' && session.modele && fait) {
+					void session.reformuler(fait.id, correction.cible.section);
 				} else session.reprendreRedaction(correction);
 			}}>
 				{session.redactions.has(correction.id) ? 'Rédaction en cours' : 'Rédiger à nouveau'}

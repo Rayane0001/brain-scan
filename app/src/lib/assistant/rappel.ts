@@ -12,14 +12,20 @@ type ReponseBrouillon = {
 	erreur: { type: string; message: string } | null;
 };
 
-export async function redigerPersonne(incident: Incident, donnees: DonneesCerveau): Promise<Brouillon> {
+export async function redigerPersonne(
+	incident: Incident,
+	donnees: DonneesCerveau,
+	corpus = 'nordia'
+): Promise<Brouillon> {
 	const cible = 'personne';
 	const { fait, valeur, nature, effetLe } = incident.resolution;
 	const contexte = contexteCorrection(incident.impact, incident.resolution, cible, donnees);
 	let raison = 'Aucun fournisseur IA configuré.';
 	try {
 		if (typeof window === 'undefined') throw new Error(raison);
-		const reponse = await fetch('/api/v1/rappel/correction', {
+		const url = new URL('/api/v1/rappel/correction', window.location.origin);
+		url.searchParams.set('corpus', corpus);
+		const reponse = await fetch(url, {
 			method: 'POST',
 			headers: { 'Content-Type': 'application/json' },
 			body: JSON.stringify({ fait, valeur, cible, nature, effetLe })

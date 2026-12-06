@@ -1,20 +1,24 @@
 import { expect, test } from '@playwright/test';
 
 // Advanced Rappel: /lab/rappel redirects into Control Center scenarios; injected AI never calls a provider.
+const avance = process.env.RAPPEL_LABO === '1';
+
 test('le lab Rappel génère, analyse, passe ses régressions et rejette une sortie hostile', async ({ page }) => {
+	test.skip(!avance, 'Le labo est fermé dans ce build');
 	test.setTimeout(90_000);
 	const errors: string[] = [];
 	page.on('console', (m) => m.type() === 'error' && errors.push(`${m.text()} (${m.location().url})`));
 	page.on('pageerror', (e) => errors.push(e.message));
 
 	const lab = await page.goto('/lab/rappel');
+	await expect(page).toHaveURL(/\/scan\/rappel\/avance\/scenarios/);
 	expect(lab?.headers()['content-security-policy']).toContain("connect-src 'self'");
 	expect(lab?.headers()['x-content-type-options']).toBe('nosniff');
-	await expect(page).toHaveURL(/\/scan\/rappel\/avance\/scenarios/);
 	await expect(page.getByRole('heading', { name: 'Studio de scénarios' })).toBeVisible();
+	await expect(page.getByTestId('contexte-genre')).toHaveText('Simulation synthétique');
 
 	await page.getByLabel('Nombre de réponses').selectOption('1000');
-	await page.getByRole('button', { name: 'Lancer la simulation' }).click();
+	await page.getByTestId('lancer').click();
 	await expect(page.getByTestId('synthese-resume')).toContainText('1 000 reçus synthétiques');
 
 	const nombre = async (id: string) => Number(await page.getByTestId(id).textContent());
@@ -49,4 +53,22 @@ test('le lab Rappel génère, analyse, passe ses régressions et rejette une sor
 	await expect(page.getByTestId('ia-resultat')).toContainText('sortie injectée, aucun appel');
 
 	expect(errors).toEqual([]);
+});
+
+test('le flag contrôle les liens et les accès directs au labo', async ({ page, request }) => {
+	await page.goto('/scan/rappel');
+	await expect(page.getByRole('heading', { name: 'Vue d’ensemble' })).toBeVisible();
+	const menu = page.getByRole('button', { name: 'Menu' });
+	if (await menu.isVisible()) await menu.click();
+	await expect(page.getByTestId('mode-avance')).toHaveCount(avance ? 1 : 0);
+
+	for (const chemin of ['scenarios', 'performance', 'confiance', 'ia']) {
+		const r = await request.get(`/scan/rappel/avance/${chemin}`);
+		expect(r.status()).toBe(avance ? 200 : 404);
+	}
+	const index = await request.get('/scan/rappel/avance', { maxRedirects: 0 });
+	expect(index.status()).toBe(avance ? 307 : 404);
+	const ancien = await request.get('/lab/rappel?corpus=nordia', { maxRedirects: 0 });
+	expect(ancien.status()).toBe(avance ? 307 : 404);
+	if (avance) expect(ancien.headers().location).toBe('/scan/rappel/avance/scenarios?corpus=nordia');
 });

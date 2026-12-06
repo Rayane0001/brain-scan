@@ -100,6 +100,7 @@
 			</div>
 		</div>
 		<nav aria-label="Brain Scan">
+			<a class="bouton discret" href="/scan/rappel{page.url.search}">Rappel</a>
 			{#each AUTRES.filter((a) => a.id !== data.cerveau) as a (a.id)}
 				<a class="bouton discret" href={a.id === 'nordia' ? '/scan' : `/scan?corpus=${a.id}`} data-sveltekit-reload>
 					<span class="large">{a.nom}</span><span class="etroit">{a.court}</span>

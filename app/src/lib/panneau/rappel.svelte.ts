@@ -19,6 +19,8 @@ type Ligne = { id: string; fait: string; valeur: string; par: string; date: stri
 /** What the Rappel slice reads from the session that composes it: the same state, never a copy. */
 export type ContexteRappel = {
 	donnees: DonneesCerveau;
+	/** Active scan corpus id (`nordia` | `gitlab` | `vca`), forwarded as `?corpus=` to Rappel APIs. */
+	corpus: string;
 	rediger?: (fait: string, section: string, verite: string) => Promise<string>;
 	faits(): Fait[];
 	recus(): RecuTrace[];
@@ -74,7 +76,7 @@ function recueillirApprobations(incidents: Iterable<Incident>): Approbations {
  * `cycle` is called by the session's own choice and reopening, so the journal and the registry move together.
  */
 export function creerRappel(ctx: ContexteRappel) {
-	const { donnees } = ctx;
+	const { donnees, corpus } = ctx;
 	let registre = $state.raw<RegistreRappel>(registreVide());
 	let panne = $state<string | null>(null);
 	let redactions = $state.raw<ReadonlySet<string>>(new Set());
@@ -160,7 +162,7 @@ export function creerRappel(ctx: ContexteRappel) {
 			const contexte = contexteCorrection(incident.impact, incident.resolution, 'personne', donnees);
 			const brouillon = horsLigne
 				? { proposition: { ...rendre(secours(contexte), contexte), mode: 'secours' as const }, raison: 'Modèle déterministe de la démonstration.' }
-				: await redigerPersonne(incident, donnees);
+				: await redigerPersonne(incident, donnees, corpus);
 			if (!encoreActif()) return;
 			for (const c of aRediger) {
 				if (registre.incidents[incident.id].corrections[c.id] !== c) continue;

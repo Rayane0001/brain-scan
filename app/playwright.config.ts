@@ -4,6 +4,12 @@ import { defineConfig, devices } from '@playwright/test';
 // is never reused, since it may be another worktree's build. A busy port fails the run instead of testing the wrong code.
 const port = Number(process.env.E2E_PORT ?? 4173);
 
+// Dual preview for RAPPEL_LABO (narrow, documented):
+// - Default / CI: one preview with RAPPEL_LABO=0 — operational Centre + access 404s for /avance and /lab/rappel.
+// - Lab journey: RAPPEL_LABO=1 npm test -w app -- lab-rappel  (same config, second preview build).
+// app/e2e/lab-rappel.e2e.ts skips the full lab path when the flag is off and asserts both shapes of the gate.
+const labo = process.env.RAPPEL_LABO === '1' ? '1' : '0';
+
 export default defineConfig({
 	testMatch: '**/*.e2e.ts',
 	fullyParallel: true,
@@ -12,8 +18,7 @@ export default defineConfig({
 	forbidOnly: !!process.env.CI,
 	reporter: process.env.CI ? 'github' : 'list',
 	// Tests hit the built Worker in local wrangler, the same code that ships to Cloudflare.
-	// preview:e2e injects RAPPEL_LABO=1 so /scan/rappel/avance/* opens when `dev` is false.
-	webServer: { command: 'npm run build && npm run preview:e2e', port, reuseExistingServer: false },
+	webServer: { command: `npm run build && npm run preview -- --var RAPPEL_LABO:${labo}`, port, reuseExistingServer: false },
 	// CI uses the runner's preinstalled Chrome instead of downloading Chromium.
 	use: {
 		baseURL: `http://localhost:${port}`,

@@ -6,10 +6,12 @@
 	import InspecteurConfidentialite from './InspecteurConfidentialite.svelte';
 	import ModeIA from './ModeIA.svelte';
 
-	let { incident, donnees, recus, vue = null, avance = false, onpreuve }: {
+	let { incident, donnees, recus, corpus = null, vue = null, avance = false, onpreuve }: {
 		incident: Incident;
 		donnees: Pick<DonneesCerveau, 'faits' | 'sections'> & Partial<Pick<DonneesCerveau, 'liens' | 'noeuds'>>;
 		recus: readonly RecuTrace[];
+		/** Published brain id (`nordia` | `gitlab`); forwarded as `?corpus=`. */
+		corpus?: string | null;
 		vue?: string | null;
 		/** Developer mode: injected outputs, rejected drafts and the privacy inspector. */
 		avance?: boolean;
@@ -42,7 +44,9 @@
 		enCours = true;
 		echec = null;
 		try {
-			reponse = await demanderAnalyse(incident, recus, { vue, ...(sortieInjectee === undefined ? {} : { sortieInjectee }) });
+			reponse = await demanderAnalyse(incident, recus, {
+				corpus, vue, ...(sortieInjectee === undefined ? {} : { sortieInjectee })
+			});
 		} catch (e) {
 			echec = (e as Error).message;
 		} finally {
