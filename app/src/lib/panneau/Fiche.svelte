@@ -102,6 +102,12 @@
 					{#if version.donnee}
 						<p class="trace">Déjà donnée {version.donnee} fois par une IA</p>
 					{/if}
+					<!-- Before the passages: the choice stays on screen without scrolling, the evidence sits right under it. -->
+					{#if conflit && enAttente === null}
+						<button onclick={() => (choix = { fait: fait.id, valeur: version.valeur })}>
+							Choisir {version.valeur} {fait.unite}
+						</button>
+					{/if}
 					{#each version.enonces as enonce (enonce.section)}
 						{@const s = session.section(enonce.section)}
 						{@const [avant, cite, apres] = phrase(s.texte, enonce.citation)}
@@ -115,11 +121,6 @@
 							</figcaption>
 						</figure>
 					{/each}
-					{#if conflit && enAttente === null}
-						<button class="choisir" onclick={() => (choix = { fait: fait.id, valeur: version.valeur })}>
-							Choisir {version.valeur} {fait.unite}
-						</button>
-					{/if}
 				</article>
 			{/each}
 		</div>
@@ -217,10 +218,6 @@
 		display: flex;
 		flex-wrap: wrap;
 		gap: 0.5rem;
-	}
-	/* At the foot of each column, level across both: read the evidence, then choose. */
-	.choisir {
-		margin-top: auto;
 	}
 	.note {
 		display: block;
