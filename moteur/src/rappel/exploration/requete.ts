@@ -22,7 +22,6 @@ export type GroupeRecus = { cle: string; total: number; destinataires: number };
 export const PAR_PAGE_MAX = 200;
 export const DATE_INCONNUE = 'date inconnue';
 const rangs: Record<Classement, number> = { errone: 0, incertain: 1, invalide: 2, perime: 3, exception: 4, deja_corrige: 5, juste: 6 };
-const echapper = (t: string) => t.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
 const texte = (v: unknown) => (typeof v === 'string' ? v : '');
 
 function jourValide(nom: string, v: string | undefined): string | null {
@@ -36,7 +35,8 @@ export function interrogerRecus(recus: readonly RecuClasse[], q: RequeteRecus): 
 	const parPage = Math.min(PAR_PAGE_MAX, Math.max(1, Math.floor(q.parPage ?? 50)));
 	const du = jourValide('du', q.du);
 	const au = jourValide('au', q.au);
-	const motif = q.texte?.trim() ? new RegExp(echapper(q.texte.trim()), 'iu') : null;
+	// A plain substring, not a RegExp: what the visitor types can never cost more than a scan.
+	const cherche = q.texte?.trim().toLowerCase() || null;
 	const classements = q.classements?.length ? new Set(q.classements) : null;
 	const via = q.via?.length ? new Set(q.via) : null;
 	const faits = q.faits?.length ? new Set(q.faits) : null;
@@ -51,7 +51,7 @@ export function interrogerRecus(recus: readonly RecuClasse[], q: RequeteRecus): 
 			const jour = jourISO(recu.date);
 			if (!jour || (du && jour < du) || (au && jour > au)) continue;
 		}
-		if (motif && !motif.test(texte(recu.question)) && !motif.test(texte(recu.destinataire)) && !motif.test(texte(recu.id))) continue;
+		if (cherche && ![recu.question, recu.destinataire, recu.id].some((v) => texte(v).toLowerCase().includes(cherche))) continue;
 		trouves.push(r);
 	}
 
