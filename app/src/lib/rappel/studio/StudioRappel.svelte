@@ -25,7 +25,6 @@
 	let messageExport = $state<string | null>(null);
 	let erreurExport = $state<string | null>(null);
 	let onglet = $state('impact');
-	let initialisationFaite = false;
 
 	const modeleActif = $derived(BIBLIOTHEQUE.find((m) => m.id === modeleId) ?? initial);
 	const scenarioActif = $derived(lab.scenario);
@@ -182,11 +181,8 @@
 		{ id: 'incident', libelle: 'Incident simulé', compte: lab.registre.journal.length }
 	]);
 
-	$effect(() => {
-		if (initialisationFaite) return;
-		initialisationFaite = true;
-		if (!lab.synthese && lab.scenario?.resolution.par === 'lab') choisirModele(initial);
-	});
+	// Sync: deferred $effect could overwrite taille after the user already changed Lancement.
+	if (!lab.synthese && lab.scenario?.resolution.par === 'lab') choisirModele(initial);
 </script>
 
 <article class="ui exploration studio" aria-labelledby="studio-titre">
