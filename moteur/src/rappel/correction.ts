@@ -30,7 +30,9 @@ export function contexteCorrection(
 	impact: Impact,
 	resolution: Resolution,
 	cible: ContexteCorrection['cible'],
-	donnees: Pick<DonneesCerveau, 'faits' | 'sections'>
+	donnees: Pick<DonneesCerveau, 'faits' | 'sections'>,
+	/** The site's address: a page hosted here has a relative link, useless in a message read elsewhere. Unknown outside a browser or a request. */
+	origine = ''
 ): ContexteCorrection {
 	if (impact.fait !== resolution.fait || impact.version !== resolution.version) {
 		throw new Error('Cet impact ne correspond pas à la décision.');
@@ -44,7 +46,7 @@ export function contexteCorrection(
 	const { titre, page, url } = reponse.source;
 	return {
 		cible, sujet: fait.sujet, valeur: reponse.valeur, unite: fait.unite, citation: enonce.citation,
-		source: { titre, page, url }, nature: resolution.nature, effetLe: resolution.effetLe
+		source: { titre, page, url: url.startsWith('/') ? origine + url : url }, nature: resolution.nature, effetLe: resolution.effetLe
 	};
 }
 
@@ -93,7 +95,7 @@ export function rendre(p: PropositionIA, ctx: ContexteCorrection): { objet: stri
 	const corps = estSecours ? `Valeur à retenir : ${valeur}\nSource : ${source}` : p.corps;
 	const texte = corps
 		.replace(/\{\{VALEUR\}\}[^\S\r\n]*(?=\{\{SOURCE\}\})/g, () => `${valeur} — `)
-		.replace(/\{\{VALEUR\}\}|\{\{SOURCE\}\}(?:[^\S\r\n]*([.!?;:,…]+))?[^\S\r\n]*/g,
+		.replace(/\{\{VALEUR\}\}|\{\{SOURCE\}\}(?:[^\S\r\n]*([.!?;:,…)]+))?[^\S\r\n]*/g,
 			(balise, ponctuation: string | undefined, index: number, brouillon: string) => {
 				if (balise === valeur) return affichageValeur;
 				const espaceAvant = index > 0 && !/\s/.test(brouillon[index - 1]) ? ' ' : '';

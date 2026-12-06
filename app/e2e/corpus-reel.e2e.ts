@@ -60,7 +60,7 @@ test('the real GitLab handbook: from its contradiction to a sourced answer', asy
 	expect(errors).toEqual([]);
 });
 
-// The hackathon's own rules, FAQ and kickoff slides: the tour plays on them, with no logged answer to repair.
+// The hackathon's own rules, FAQ and kickoff slides: the tour plays on them, with simulated answers to recall, said so on screen.
 test("the hackathon's own documents: the tour goes from the contradiction to the sourced answer", async ({ page }) => {
 	const errors: string[] = [];
 	page.on('console', (m) => m.type() === 'error' && errors.push(m.text()));
@@ -80,9 +80,10 @@ test("the hackathon's own documents: the tour goes from the contradiction to the
 	await expect(demo).toContainText("page d'équipe");
 	await page.keyboard.press('ArrowRight');
 	await expect(demo).toContainText("Le code vérifie que l'ancienne valeur n'y est plus");
-	// No answer was logged on this brain: the recall step says so instead of inventing people.
+	// The answers to recall are simulated on these real documents, and the caption says it.
 	await page.keyboard.press('ArrowRight');
-	await expect(demo).toContainText('personne à prévenir');
+	await expect(demo).toContainText('3 personnes avaient reçu par mail');
+	await expect(demo).toContainText('réponses simulées');
 	await page.keyboard.press('ArrowRight');
 	await expect(demo).toContainText('6 / 6');
 	await expect(page.getByTestId('reponse')).toContainText("page d'équipe");

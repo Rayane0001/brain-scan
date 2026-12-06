@@ -71,7 +71,7 @@
 		{ cle: 'client', etape: 5, legende: 'Qui paie : l’équipe qui déploie un assistant interne et répond de ce qu’il dit.' },
 		{ cle: 'difference', etape: 5, legende: 'Un assistant classique cite une page au hasard. Brain Scan refuse, fait choisir, répare.' },
 		{ cle: 'equipe', etape: 5, legende: 'Family Poulet : construit ici, en un week-end, et déjà en ligne.' },
-		{ cle: 'fin', etape: 5, legende: 'Combien de contradictions chez vous\u00a0? La démo est en ligne, sans compte.' }
+		{ cle: 'fin', etape: 5, legende: 'La démo est en ligne, sans compte : scannez le code, essayez sur vos documents.' }
 	];
 	let i = $state(0);
 	const cle = $derived(diapos[i].cle);
@@ -176,7 +176,7 @@ MCP /mcp/{vue}?corpus={nom}</code></pre>
 						<li><strong>Prix</strong><span>hypothèse à tester : 199 € par mois</span></li>
 					</ul>
 				{:else if cle === 'difference'}
-					<h2>Refuser. Trancher. Réparer.</h2>
+					<h2>Voir. Trancher. Réparer.</h2>
 					<p class="sous">Un assistant d’entreprise cherche une réponse. Brain Scan vérifie d’abord que vos documents sont d’accord.</p>
 				{:else if cle === 'equipe'}
 					<h2>Family Poulet</h2>

@@ -295,6 +295,10 @@ describe('what the visit leaves to follow up', () => {
 		expect(session.suivi.sansReponse).toEqual([{ question: 'Quelle heure est-il ?', fois: 2 }]);
 		session.oublierQuestion('Quelle heure est-il ?');
 		expect(session.suivi.sansReponse).toEqual([]);
+		// Noise is not a gap in the documentation.
+		await session.demander('a');
+		await session.demander('<img src=x onerror=alert(1)>');
+		expect(session.suivi.sansReponse).toEqual([]);
 
 		const enPanne = creerSession(
 			donnees,

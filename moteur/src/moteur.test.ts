@@ -146,6 +146,11 @@ describe('rechercher', () => {
 		expect(rechercher('c quoi le règlement 3.6?', corpus.vca).faits).toEqual([]);
 		expect(rechercher('règlement', corpus.vca).faits).toEqual([]);
 	});
+	it('does not answer the Paris hotel cap to a question about another city', () => {
+		expect(rechercher("Combien coûte une nuit d'hôtel à Lyon ?", donnees).faits).toEqual([]);
+		expect(rechercher("Plafond d'une nuit d'hôtel à Marseille ?", donnees).faits).toEqual([]);
+		expect(rechercher("Combien coûte une nuit d'hôtel à Paris ?", donnees).faits[0]).toBe('F-plafond-hotel');
+	});
 	it('tells ordinals apart: a short word with a digit counts', () => {
 		expect(rechercher('Montant du 3e prix ?', corpus.vca).faits[0]).toBe('F-vca-prix-3');
 		// The rules give the 3rd prize to the public's vote: people ask for it under that name.

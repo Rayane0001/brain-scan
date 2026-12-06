@@ -289,7 +289,7 @@
 		translate: 0 -50%;
 		display: block;
 		width: max-content;
-		max-width: min(21rem, 44vw);
+		max-width: min(21rem, 40vw);
 		padding: 0.25rem 0.5rem;
 		border: 1px solid var(--surface-2);
 		background: color-mix(in srgb, var(--fond) 88%, transparent);
