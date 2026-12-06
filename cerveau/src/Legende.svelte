@@ -1,46 +1,48 @@
 <script lang="ts">
 	import Forme from './Forme.svelte';
+	import { traducteur } from './langue.ts';
 
 	// Legend in four words, and a native popover that says what each state means for the user.
 	// The wording follows the engine's rules (moteur/src/moteur.ts: enConflit, etatFait).
 	const id = $props.id();
+	const tr = traducteur();
 </script>
 
 <div class="legende">
-	<ul aria-label="Légende">
-		<li><Forme etat="accorde" />accordé</li>
-		<li><Forme etat="conflit" />en conflit</li>
-		<li><Forme etat="desynchronise" />à réparer</li>
-		<li><Forme etat="choisi" />sélectionné</li>
+	<ul aria-label={tr('Légende', 'Legend')}>
+		<li><Forme etat="accorde" />{tr('accordé', 'settled')}</li>
+		<li><Forme etat="conflit" />{tr('en conflit', 'in conflict')}</li>
+		<li><Forme etat="desynchronise" />{tr('à réparer', 'to repair')}</li>
+		<li><Forme etat="choisi" />{tr('sélectionné', 'selected')}</li>
 	</ul>
-	<button class="aide" popovertarget="aide-{id}" aria-label="Que veulent dire ces états ?">
+	<button class="aide" popovertarget="aide-{id}" aria-label={tr('Que veulent dire ces états ?', 'What do these states mean?')}>
 		<svg viewBox="0 0 16 16" aria-hidden="true"><circle cx="8" cy="8" r="7" /><path d="M8 7v4.5M8 4.6v.1" /></svg>
 	</button>
 </div>
 
 <div id="aide-{id}" popover class="explications">
-	<h2>Lire le cerveau</h2>
+	<h2>{tr('Lire le cerveau', 'Reading the brain')}</h2>
 	<dl>
-		<dt><Forme etat="accorde" />Accordé</dt>
-		<dd>Toutes les pages qui citent ce fait donnent la même valeur. L'assistant peut répondre.</dd>
-		<dt><Forme etat="conflit" />En conflit</dt>
-		<dd>Deux pages donnent deux valeurs différentes. L'assistant refuse de répondre tant qu'un humain n'a pas choisi la bonne valeur.</dd>
-		<dt><Forme etat="desynchronise" />À réparer</dt>
-		<dd>Un humain a choisi la bonne valeur, mais une page ou une réponse déjà envoyée porte encore l'ancienne valeur.</dd>
-		<dt><Forme etat="neutre" />Autre</dt>
-		<dd>Une équipe, un outil ou un processus : rien à vérifier.</dd>
-		<dt><Forme etat="choisi" />Sélectionné</dt>
-		<dd>Le nœud ouvert dans le panneau.</dd>
+		<dt><Forme etat="accorde" />{tr('Accordé', 'Settled')}</dt>
+		<dd>{tr("Toutes les pages qui citent ce fait donnent la même valeur. L'assistant peut répondre.", 'Every page that states this fact gives the same value. The assistant can answer.')}</dd>
+		<dt><Forme etat="conflit" />{tr('En conflit', 'In conflict')}</dt>
+		<dd>{tr("Deux pages donnent deux valeurs différentes. L'assistant refuse de répondre tant qu'un humain n'a pas choisi la bonne valeur.", 'Two pages give two different values. The assistant refuses to answer until a human has chosen the right one.')}</dd>
+		<dt><Forme etat="desynchronise" />{tr('À réparer', 'To repair')}</dt>
+		<dd>{tr("Un humain a choisi la bonne valeur, mais une page ou une réponse déjà envoyée porte encore l'ancienne valeur.", 'A human has chosen the right value, but a page or an answer already sent still carries the old one.')}</dd>
+		<dt><Forme etat="neutre" />{tr('Autre', 'Other')}</dt>
+		<dd>{tr('Une équipe, un outil ou un processus : rien à vérifier.', 'A team, a tool or a process: nothing to check.')}</dd>
+		<dt><Forme etat="choisi" />{tr('Sélectionné', 'Selected')}</dt>
+		<dd>{tr('Le nœud ouvert dans le panneau.', 'The node open in the panel.')}</dd>
 	</dl>
 	<dl class="traits">
-		<dt><svg viewBox="0 0 24 4" aria-hidden="true"><line x1="0" y1="2" x2="24" y2="2" /></svg>Trait plein</dt>
-		<dd>Une relation validée entre deux nœuds.</dd>
-		<dt><svg viewBox="0 0 24 4" aria-hidden="true"><line class="propose" x1="0" y1="2" x2="24" y2="2" /></svg>Pointillés</dt>
-		<dd>Une relation proposée par l'IA, pas encore validée par un humain.</dd>
-		<dt><svg viewBox="0 0 24 4" aria-hidden="true"><line class="influx" x1="0" y1="2" x2="24" y2="2" /></svg>Trait lavande</dt>
-		<dd>Les pages parcourues par la dernière recherche pour trouver la réponse.</dd>
+		<dt><svg viewBox="0 0 24 4" aria-hidden="true"><line x1="0" y1="2" x2="24" y2="2" /></svg>{tr('Trait plein', 'Solid line')}</dt>
+		<dd>{tr('Une relation validée entre deux nœuds.', 'An approved relation between two nodes.')}</dd>
+		<dt><svg viewBox="0 0 24 4" aria-hidden="true"><line class="propose" x1="0" y1="2" x2="24" y2="2" /></svg>{tr('Pointillés', 'Dotted line')}</dt>
+		<dd>{tr("Une relation proposée par l'IA, pas encore validée par un humain.", 'A relation proposed by the AI, not yet approved by a human.')}</dd>
+		<dt><svg viewBox="0 0 24 4" aria-hidden="true"><line class="influx" x1="0" y1="2" x2="24" y2="2" /></svg>{tr('Trait lavande', 'Lavender line')}</dt>
+		<dd>{tr('Les pages parcourues par la dernière recherche pour trouver la réponse.', 'The pages the last search went through to find the answer.')}</dd>
 	</dl>
-	<button class="fermer" popovertarget="aide-{id}" popovertargetaction="hide">Fermer</button>
+	<button class="fermer" popovertarget="aide-{id}" popovertargetaction="hide">{tr('Fermer', 'Close')}</button>
 </div>
 
 <style>

@@ -4,7 +4,7 @@ import { expect, test } from '@playwright/test';
 test('a node added by hand gets proposed links, survives a reload, and the history goes back and forth', async ({ page }) => {
 	const errors: string[] = [];
 	page.on('pageerror', (e) => errors.push(e.message));
-	await page.goto('/scan');
+	await page.goto('/fr/scan');
 	await page.waitForLoadState('networkidle');
 
 	const ajouter = page.getByRole('region', { name: 'Ajouter au cerveau' });
@@ -42,7 +42,7 @@ test('a node added by hand gets proposed links, survives a reload, and the histo
 test('the right-click menu isolates a node with its neighbours and deletes a hand-made one; search jumps to a node', async ({ page }) => {
 	const errors: string[] = [];
 	page.on('pageerror', (e) => errors.push(e.message));
-	await page.goto('/scan');
+	await page.goto('/fr/scan');
 	await page.waitForLoadState('networkidle');
 	const cerveau = page.getByRole('group', { name: "Cerveau de l'entreprise" });
 
@@ -70,7 +70,7 @@ test('the right-click menu isolates a node with its neighbours and deletes a han
 });
 
 test('Escape closes the open sheet, but not while typing in a field', async ({ page }) => {
-	await page.goto('/scan');
+	await page.goto('/fr/scan');
 	await page.waitForLoadState('networkidle');
 	const fiche = page.locator('#fiche');
 	await page.getByRole('region', { name: 'Faits du cerveau' }).getByRole('button', { name: /Plafond repas en déplacement/ }).click();
@@ -87,7 +87,7 @@ test('Escape closes the open sheet, but not while typing in a field', async ({ p
 test('approved repairs are in the history: undone, then brought back with the choice', async ({ page }) => {
 	const errors: string[] = [];
 	page.on('pageerror', (e) => errors.push(e.message));
-	await page.goto('/scan');
+	await page.goto('/fr/scan');
 	await page.waitForLoadState('networkidle');
 	const historique = page.getByRole('region', { name: /Historique/ });
 
@@ -119,7 +119,7 @@ test('approved repairs are in the history: undone, then brought back with the ch
 test('the list has its own header and leaves the graph in sight; link mode says its two steps and can be cancelled', async ({ page, isMobile }) => {
 	const errors: string[] = [];
 	page.on('pageerror', (e) => errors.push(e.message));
-	await page.goto('/scan');
+	await page.goto('/fr/scan');
 	await page.waitForLoadState('networkidle');
 	const cerveau = page.locator('.cerveau .cerveau');
 	await cerveau.getByRole('button', { name: 'Liste', exact: true }).click();
@@ -145,7 +145,7 @@ test('the list has its own header and leaves the graph in sight; link mode says 
 
 test('the panel is as wide as the visitor makes it, and stays so after a reload', async ({ page, isMobile }) => {
 	test.skip(isMobile, 'On a phone the panel is a sheet under the brain: there is no side to drag.');
-	await page.goto('/scan');
+	await page.goto('/fr/scan');
 	await page.waitForLoadState('networkidle');
 	const panneau = page.locator('#panneau');
 	const avant = (await panneau.boundingBox())!.width;

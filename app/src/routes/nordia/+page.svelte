@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { l } from '#lib/traduire.ts';
 	import type { PageProps } from './$types';
 
 	let { data }: PageProps = $props();
@@ -10,7 +11,7 @@
 <p class="chapo">Les {data.pages.length} documents lus par Brain Scan.</p>
 <ul>
 	{#each data.pages as p (p.url)}
-		<li><a href={p.url}>{p.nom}</a></li>
+		<li><a href={l(p.url)}>{p.nom}</a></li>
 	{/each}
 </ul>
 

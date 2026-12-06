@@ -1,5 +1,6 @@
 <script lang="ts">
 	import { onMount } from 'svelte';
+	import { en, t } from '#lib/traduire.ts';
 	import { parcours } from './parcours.svelte.ts';
 	import Sortie from './Sortie.svelte';
 	import { comportement } from './visible.ts';
@@ -10,7 +11,7 @@
 	let { session, onquitter }: { session: Session; onquitter: () => void } = $props();
 
 	// svelte-ignore state_referenced_locally (the script is written once, from the data as published)
-	const journee = parcours(session);
+	const journee = parcours(session, en());
 	const { etapes, bilan } = journee;
 	const i = $derived(journee.i);
 	const dernier = $derived(i === etapes.length - 1);
@@ -55,10 +56,10 @@
 
 <svelte:window onkeydown={touche} />
 
-<div class="encart ui" role="region" aria-label="Mode démo">
+<div class="encart ui" role="region" aria-label={t('Mode démo', 'Demo mode')}>
 	<div class="recit">
 		<p class="temps">
-			<span class="nom">{etapes[i].temps}</span>
+			<span class="nom">{etapes[i].nom}</span>
 			<span class="fil" aria-hidden="true">{#each etapes as etape, k (etape.temps)}<i class={{ fait: k <= i }}></i>{/each}</span>
 			<span class="compte">{i + 1} / {etapes.length}</span>
 		</p>
@@ -66,22 +67,25 @@
 		{#if dernier}
 			<!-- The ending, counted: what the six steps changed in this brain. -->
 			<p class="bilan">
-				{bilan.conflits} contradictions au départ, {bilan.conflits - 1} maintenant. Le cerveau revient comme il était : à vous de choisir.
+				{t(
+					`${bilan.conflits} contradictions au départ, ${bilan.conflits - 1} maintenant. Le cerveau revient comme il était : à vous de choisir.`,
+					`${bilan.conflits} contradictions at the start, ${bilan.conflits - 1} now. The brain goes back to how it was: your turn to choose.`
+				)}
 			</p>
 		{/if}
 		<div class="actions">
 			{#if dernier}
 				<!-- Watching is not doing: the tour ends by handing the brain over. -->
-				<button onclick={onquitter}>À vous d'essayer</button>
+				<button onclick={onquitter}>{t("À vous d'essayer", 'Your turn to try')}</button>
 			{:else}
-				<button onclick={suivant}>Suivant <kbd>→</kbd></button>
+				<button onclick={suivant}>{t('Suivant', 'Next')} <kbd>→</kbd></button>
 			{/if}
-			<button class="discret" disabled={i === 0} onclick={precedent}>Précédent <kbd>←</kbd></button>
+			<button class="discret" disabled={i === 0} onclick={precedent}>{t('Précédent', 'Previous')} <kbd>←</kbd></button>
 			{#if dernier}
-				<button class="discret quitter" onclick={suivant}>Recommencer <kbd>→</kbd></button>
+				<button class="discret quitter" onclick={suivant}>{t('Recommencer', 'Start again')} <kbd>→</kbd></button>
 			{:else}
 				<!-- Never a trap: the way out says what it does. -->
-				<button class="discret quitter" onclick={onquitter}>Passer la démo <kbd>Échap</kbd></button>
+				<button class="discret quitter" onclick={onquitter}>{t('Passer la démo', 'Skip the demo')} <kbd>{t('Échap', 'Esc')}</kbd></button>
 			{/if}
 		</div>
 	</div>

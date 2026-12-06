@@ -1,6 +1,7 @@
 <script lang="ts">
 	import { etatFait } from '@brainscan/moteur/moteur.ts';
 	import type { EtatFait } from '@brainscan/moteur/types.ts';
+	import { t } from '#lib/traduire.ts';
 	import Marque from './Marque.svelte';
 	import type { Session } from './session.svelte.ts';
 
@@ -21,7 +22,7 @@
 					signale,
 					// The label the brain shows for this fact, so the list and the brain read the same.
 					libelle: session.noeuds.find((n) => n.id === fait.id)?.libelle ?? fait.sujet,
-					resume: { conflit: `${valeurs} valeurs`, desynchronise: 'à réparer', accorde: signale ? 'signalé' : 'accordé' }[etat]
+					resume: { conflit: t(`${valeurs} valeurs`, `${valeurs} values`), desynchronise: t('à réparer', 'to repair'), accorde: signale ? t('signalé', 'flagged') : t('accordé', 'settled') }[etat]
 				};
 			})
 			.sort((a, b) => RANG[a.etat] - RANG[b.etat])
@@ -29,7 +30,7 @@
 </script>
 
 <section aria-labelledby="titre-faits">
-	<h2 class="etiquette" id="titre-faits">Faits du cerveau</h2>
+	<h2 class="etiquette" id="titre-faits">{t('Faits du cerveau', 'Facts in the brain')}</h2>
 	<ul>
 		{#each lignes as ligne (ligne.id)}
 			<li>
@@ -41,7 +42,7 @@
 			</li>
 		{/each}
 	</ul>
-	{#if !lignes.length}<p class="trace">Ce cerveau ne contient encore aucun fait.</p>{/if}
+	{#if !lignes.length}<p class="trace">{t('Ce cerveau ne contient encore aucun fait.', 'This brain holds no fact yet.')}</p>{/if}
 </section>
 
 <style>

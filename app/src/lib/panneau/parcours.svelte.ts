@@ -3,8 +3,11 @@ import type { Session } from './session.svelte.ts';
 
 /** The demo journey on one session, one step per word. Shared by demo mode and the landing page's story. */
 export const TEMPS_DEMO = ['Voir', 'Analyser', 'Trancher', 'Corriger', 'Rappeler', 'Vérifier'] as const;
+const TEMPS_EN = ['See', 'Analyse', 'Decide', 'Correct', 'Recall', 'Verify'] as const;
 
-export function parcours(session: Session) {
+/** `anglais`: the captions in English. The documents keep the language they were written in. */
+export function parcours(session: Session, anglais = false) {
+	const t = (fr: string, en: string) => (anglais ? en : fr);
 	const { faits, sections, recus } = session.donnees;
 	const cible = faits.find(enConflit);
 	if (!cible) throw new Error('Parcours : aucun fait en conflit dans les données');
@@ -36,39 +39,48 @@ export function parcours(session: Session) {
 
 	const etapes = [
 		{
-			texte: `${n(sections.length, 'page scannée', 'pages scannées')} : ${n(conflits, 'contradiction', 'contradictions')}.`,
+			texte: t(
+				`${n(sections.length, 'page scannée', 'pages scannées')} : ${n(conflits, 'contradiction', 'contradictions')}.`,
+				`${n(sections.length, 'page scanned', 'pages scanned')}: ${n(conflits, 'contradiction', 'contradictions')}.`
+			),
 			action: () => {
 				session.remettreAZero();
 				return session.scanner();
 			}
 		},
 		{
-			texte: "On pose la question à l'assistant : il refuse, les pages se contredisent.",
+			texte: t("On pose la question à l'assistant : il refuse, les pages se contredisent.", 'We ask the assistant: it refuses, the pages contradict each other.'),
 			action: () => session.demander(question, 'visiteur', 'assistant intégré', true)
 		},
 		{
-			texte: `Un humain tranche : ${choisie}.`,
+			texte: t(`Un humain tranche : ${choisie}.`, `A human decides: ${choisie}.`),
 			action: () => session.trancher(cible.id, valeur, 'visiteur', '', undefined, true)
 		},
 		{
-			texte: `${n(fausses, 'page corrigée', 'pages corrigées')}. Le code vérifie que l'ancienne valeur n'y est plus.`,
+			texte: t(
+				`${n(fausses, 'page corrigée', 'pages corrigées')}. Le code vérifie que l'ancienne valeur n'y est plus.`,
+				`${n(fausses, 'page corrected', 'pages corrected')}. The code checks that the old value is gone.`
+			),
 			action: () => session.toutApprouver(cible.id)
 		},
 		{
 			texte: personnes
-				? `${n(personnes, 'personne avait', 'personnes avaient')} reçu ${`${recues[0].valeur_donnee} ${cible.unite}`.trim()} : le correctif part à chacune${session.donnees.fictif ? '' : ' (réponses simulées sur ces documents réels)'}.`
-				: "Aucune mauvaise réponse n'était partie : personne à prévenir.",
+				? t(
+						`${n(personnes, 'personne avait', 'personnes avaient')} reçu ${`${recues[0].valeur_donnee} ${cible.unite}`.trim()} : le correctif part à chacune${session.donnees.fictif ? '' : ' (réponses simulées sur ces documents réels)'}.`,
+						`${n(personnes, 'person had', 'people had')} received ${`${recues[0].valeur_donnee} ${cible.unite}`.trim()}: the fix goes to each of them${session.donnees.fictif ? '' : ' (answers simulated on these real documents)'}.`
+					)
+				: t("Aucune mauvaise réponse n'était partie : personne à prévenir.", 'No wrong answer had gone out: nobody to notify.'),
 			// A no-op when nobody was warned.
 			action: () => session.envoyerTout(cible.id)
 		},
 		{
-			texte: "Même question : l'assistant répond, source à l'appui.",
+			texte: t("Même question : l'assistant répond, source à l'appui.", 'Same question: the assistant answers, with its source.'),
 			action: () => {
 				session.verifier();
 				return session.demander(question, 'visiteur', 'assistant intégré', true);
 			}
 		}
-	].map((etape, i) => ({ ...etape, temps: TEMPS_DEMO[i] }));
+	].map((etape, i) => ({ ...etape, temps: TEMPS_DEMO[i], nom: anglais ? TEMPS_EN[i] : TEMPS_DEMO[i] }));
 
 	let i = $state(0);
 	let file = Promise.resolve();

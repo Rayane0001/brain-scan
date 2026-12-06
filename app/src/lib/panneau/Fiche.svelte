@@ -2,6 +2,7 @@
 	import { jour, nommer } from '#lib/assistant/reparation.ts';
 	import { phrase } from '#lib/citations.ts';
 	import { enConflit, memeValeur } from '@brainscan/moteur/moteur.ts';
+	import { l, t } from '#lib/traduire.ts';
 	import Marque from './Marque.svelte';
 	import Reparer from './Reparer.svelte';
 	import Responsable from './Responsable.svelte';
@@ -60,37 +61,37 @@
 	<section id="fiche" aria-labelledby="titre-fait">
 		<div class="tete">
 			<h2 id="titre-fait">{fait.sujet}</h2>
-			<button class="discret fermer" aria-keyshortcuts="Escape" title="Fermer (Échap)" onclick={() => session.selectionner(null)}>Fermer</button>
+			<button class="discret fermer" aria-keyshortcuts="Escape" title={t('Fermer (Échap)', 'Close (Esc)')} onclick={() => session.selectionner(null)}>{t('Fermer', 'Close')}</button>
 		</div>
 
 		<!-- The state first, in its colour: what this fact needs from a human, before any detail. -->
 		<p class={['statut', conflit ? 'conflit' : fait.verite !== null && etat === 'desynchronise' ? 'desynchronise' : 'accorde']}>
 			{#if conflit}
-				<strong class="conflit"><Marque etat="conflit" /> Valeur à choisir</strong>
-				{fait.enonces.length} pages, {versions.length} valeurs différentes.
+				<strong class="conflit"><Marque etat="conflit" /> {t('Valeur à choisir', 'Value to choose')}</strong>
+				{fait.enonces.length} pages, {versions.length} {t('valeurs différentes', 'different values')}.
 			{:else if fait.verite !== null}
 				{#if etat === 'desynchronise'}
-					<strong class="desynchronise"><Marque etat="desynchronise" /> À réparer</strong>
+					<strong class="desynchronise"><Marque etat="desynchronise" /> {t('À réparer', 'To repair')}</strong>
 				{:else}
-					<strong class="accorde"><Marque etat="accorde" /> Accordé</strong>
+					<strong class="accorde"><Marque etat="accorde" /> {t('Accordé', 'Settled')}</strong>
 				{/if}
-				Valeur en vigueur : <b>{fait.verite} {fait.unite}</b>, choisie par {fait.tranche_par === 'visiteur'
-					? 'vous'
+				{t('Valeur en vigueur :', 'Value in force:')} <b>{fait.verite} {fait.unite}</b>, {t('choisie par', 'chosen by')} {fait.tranche_par === 'visiteur'
+					? t('vous', 'you')
 					: fait.tranche_par}{#if decision?.type === 'choix'}
-					{' '}le <time datetime={decision.date}>{new Date(decision.date).toLocaleString('fr-FR', { dateStyle: 'short', timeStyle: 'short' })}</time
+					{' '}{t('le', 'on')} <time datetime={decision.date}>{new Date(decision.date).toLocaleString(t('fr-FR', 'en-GB'), { dateStyle: 'short', timeStyle: 'short' })}</time
 					>{/if}.
 				{#if decision?.type === 'choix' && decision.note}<q class="note">{decision.note}</q>{/if}
-				<button class="discret" onclick={() => session.rouvrir(fait.id)}>Revenir sur ce choix</button>
+				<button class="discret" onclick={() => session.rouvrir(fait.id)}>{t('Revenir sur ce choix', 'Reconsider this choice')}</button>
 			{:else}
-				<strong class="accorde"><Marque etat="accorde" /> Accordé</strong>
-				{fait.enonces.length > 1 ? `Les ${fait.enonces.length} pages disent la même chose.` : 'Une seule page en parle.'}
+				<strong class="accorde"><Marque etat="accorde" /> {t('Accordé', 'Settled')}</strong>
+				{fait.enonces.length > 1 ? t(`Les ${fait.enonces.length} pages disent la même chose.`, `The ${fait.enonces.length} pages say the same thing.`) : t('Une seule page en parle.', 'Only one page mentions it.')}
 			{/if}
 		</p>
 
 		{#if session.aConfirmer(fait.id)}
 			<p class="ia" role="status">
-				<b>Appliquée par l’IA, à confirmer par un humain.</b> Aucune correction ne part avant.
-				<button onclick={() => session.confirmer(fait.id)}>Confirmer la valeur</button>
+				<b>{t('Appliquée par l’IA, à confirmer par un humain.', 'Applied by the AI, to be confirmed by a human.')}</b> {t('Aucune correction ne part avant.', 'No correction goes out before that.')}
+				<button onclick={() => session.confirmer(fait.id)}>{t('Confirmer la valeur', 'Confirm the value')}</button>
 			</p>
 		{/if}
 		<Responsable {session} {fait} />
@@ -99,28 +100,26 @@
 			{@const reponses = session.recus.filter((r) => r.fait === fait.id && r.valeur_donnee !== enAttente).length}
 			<form
 				class="confirmer"
-				aria-label="Confirmer le choix"
+				aria-label={t('Confirmer le choix', 'Confirm the choice')}
 				onsubmit={(e) => {
 					e.preventDefault();
 					valider(fait.id, enAttente);
 				}}
 			>
-				<p><b>Retenir {enAttente} {fait.unite} comme valeur en vigueur ?</b></p>
+				<p><b>{t('Retenir', 'Keep')} {enAttente} {fait.unite} {t('comme valeur en vigueur ?', 'as the value in force?')}</b></p>
 				<p class="trace">
-					{pages} page{pages > 1 ? 's' : ''} à corriger{#if reponses}, {reponses} réponse{reponses > 1 ? 's' : ''} déjà donnée{reponses > 1
-							? 's'
-							: ''} à rectifier{/if}. Le choix reste dans le journal et peut être annulé.
+					{pages} page{pages > 1 ? 's' : ''} {t('à corriger', 'to correct')}{#if reponses}, {reponses} {t(`réponse${reponses > 1 ? 's' : ''} déjà donnée${reponses > 1 ? 's' : ''} à rectifier`, `answer${reponses > 1 ? 's' : ''} already given to put right`)}{/if}. {t('Le choix reste dans le journal et peut être annulé.', 'The choice stays in the log and can be undone.')}
 				</p>
-				<label>Motif (facultatif) <input bind:value={note} maxlength="200" placeholder="ex. note de service du 12 mars" /></label>
+				<label>{t('Motif (facultatif)', 'Reason (optional)')} <input bind:value={note} maxlength="200" placeholder={t('ex. note de service du 12 mars', 'e.g. memo of 12 March')} /></label>
 				<details class="decision">
-					<summary>Options de décision</summary>
-					<label><input type="checkbox" bind:checked={changement} /> Changement de règle</label>
+					<summary>{t('Options de décision', 'Decision options')}</summary>
+					<label><input type="checkbox" bind:checked={changement} /> {t('Changement de règle', 'Rule change')}</label>
 					{#if changement}
-						<label>À partir du <input type="date" bind:value={effetLe} /></label>
+						<label>{t('À partir du', 'From')} <input type="date" bind:value={effetLe} /></label>
 						<label>
-							Valeur précédente attestée
+							{t('Valeur précédente attestée', 'Previous value on record')}
 							<select bind:value={precedente}>
-								<option value="">Non établie</option>
+								<option value="">{t('Non établie', 'Not established')}</option>
 								{#each versions as v (v.valeur)}
 									<option value={v.valeur}>{v.valeur} {fait.unite}</option>
 								{/each}
@@ -129,8 +128,8 @@
 					{/if}
 				</details>
 				<div class="actions">
-					<button type="submit">Valider le choix</button>
-					<button type="button" class="discret" onclick={() => (choix = null)}>Annuler</button>
+					<button type="submit">{t('Valider le choix', 'Confirm the choice')}</button>
+					<button type="button" class="discret" onclick={() => (choix = null)}>{t('Annuler', 'Cancel')}</button>
 				</div>
 			</form>
 		{/if}
@@ -141,21 +140,26 @@
 				<article class={{ conflit, ecartee }}>
 					<p class="valeur">
 						<span><b>{version.valeur}</b> {fait.unite}</span>
-						{#if ecartee}<small>écartée</small>{:else if fait.verite !== null}<small>retenue</small>{/if}
+						{#if ecartee}<small>{t('écartée', 'dismissed')}</small>{:else if fait.verite !== null}<small>{t('retenue', 'kept')}</small>{/if}
 					</p>
 					<!-- Always there, so the two columns line up: what a wrong value has already cost is the reason to choose. -->
 					<p class={['trace', { risque: version.donnee && (conflit || ecartee) }]}>
-						{version.donnee ? `Déjà donnée ${version.donnee} fois par une IA${version.simulee ? (version.simulee === version.donnee ? ' (simulation)' : ` (dont ${version.simulee} en simulation)`) : ''}` : 'Jamais donnée par une IA'}
+						{version.donnee
+							? t(
+									`Déjà donnée ${version.donnee} fois par une IA${version.simulee ? (version.simulee === version.donnee ? ' (simulation)' : ` (dont ${version.simulee} en simulation)`) : ''}`,
+									`Already given ${version.donnee} times by an AI${version.simulee ? (version.simulee === version.donnee ? ' (simulated)' : ` (${version.simulee} of them simulated)`) : ''}`
+								)
+							: t('Jamais donnée par une IA', 'Never given by an AI')}
 					</p>
 					{#if versions.some((v) => v.date)}
 						<p class="trace">
-							{#if version.date}Dernière modification : <time datetime={version.date}>{jour(version.date)}</time>{:else}Page non datée{/if}
+							{#if version.date}{t('Dernière modification :', 'Last modified:')} <time datetime={version.date}>{jour(version.date)}</time>{:else}{t('Page non datée', 'Undated page')}{/if}
 						</p>
 					{/if}
 					<!-- Before the passages: the choice stays on screen without scrolling, the evidence sits right under it. -->
 					{#if conflit && enAttente === null}
 						<button onclick={() => (choix = { fait: fait.id, valeur: version.valeur })}>
-							Choisir {version.valeur} {fait.unite}
+							{t('Choisir', 'Choose')} {version.valeur} {fait.unite}
 						</button>
 					{/if}
 					{#each version.enonces as enonce (enonce.section)}
@@ -165,9 +169,9 @@
 						<figure>
 							<blockquote>{avant}<mark>{cite}</mark>{apres}</blockquote>
 							<figcaption>
-								<a href={s.url} target="_blank" rel="noreferrer">{nommer(s)}</a>
+								<a href={l(s.url)} target="_blank" rel="noreferrer">{nommer(s)}</a>
 								<!-- Whose page it is: the owner's page is the one to trust when two disagree. -->
-								<small>{session.equipe(s.id) ?? 'sans responsable connu'}</small>
+								<small>{session.equipe(s.id) ?? t('sans responsable connu', 'no known owner')}</small>
 							</figcaption>
 						</figure>
 					{/each}

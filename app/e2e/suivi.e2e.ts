@@ -6,7 +6,7 @@ test('a refusal names who must decide, a flagged answer waits for a human, a mis
 	page.on('console', (m) => m.type() === 'error' && errors.push(m.text()));
 	page.on('pageerror', (e) => errors.push(e.message));
 
-	await page.goto('/scan');
+	await page.goto('/fr/scan');
 	await page.waitForLoadState('networkidle');
 	const demander = async (question: string) => {
 		await page.getByLabel('Votre question').fill(question);
@@ -50,7 +50,7 @@ test('an outside AI is told who must decide, and the connection page shows what 
 	const api = await (await request.get('/api/v1/vues/tout/rechercher?q=Plafond%20repas')).json();
 	expect(api).toMatchObject({ reponse: { refus: 'conflit' }, responsables: ['Équipe Finance'] });
 
-	await page.goto('/connecter');
+	await page.goto('/fr/connecter');
 	await page.waitForLoadState('networkidle');
 	await page.getByRole('button', { name: 'Interroger comme un agent' }).click();
 	const recu = page.getByLabel("Ce que l'agent reçoit");

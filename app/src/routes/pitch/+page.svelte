@@ -1,4 +1,6 @@
 <script lang="ts">
+	import Langue from '#lib/Langue.svelte';
+	import { l } from '#lib/traduire.ts';
 	import Cerveau from '@brainscan/cerveau/Cerveau3D.svelte';
 	import { cerveau as trouver, corpus } from '@brainscan/moteur/donnees.ts';
 	import { conflits, enConflit } from '@brainscan/moteur/moteur.ts';
@@ -31,7 +33,7 @@
 	const pagesFausses = cible.enonces.filter((e) => e.valeur !== valeur).length;
 	const pluriel = (n: number, mot: string) => `${n} ${mot}${n > 1 ? 's' : ''}`;
 	const vue = donnees.vues.at(-1)!.id;
-	const demo = nom === 'nordia' ? '/scan?demo' : `/scan?corpus=${nom}&demo`;
+	const demo = l(nom === 'nordia' ? '/scan?demo' : `/scan?corpus=${nom}&demo`);
 
 	// Proof on a real company's documentation: GitLab's public handbook, read at a pinned commit.
 	const gitlab = corpus.gitlab;
@@ -109,7 +111,8 @@
 
 <div class="deck ui">
 	<header>
-		<a class="marque" href="/">Brain Scan</a>
+		<a class="marque" href={l('/')}>Brain Scan</a>
+		<Langue />
 		<p class="compteur" aria-live="polite">{i + 1} / {diapos.length}</p>
 	</header>
 
@@ -123,7 +126,7 @@
 					<h2>2024 : le chatbot d’Air Canada contredit le site d’Air Canada.</h2>
 					<p class="sous">Un client suit le chatbot. Le tribunal tient la compagnie pour responsable de ce que dit son IA.</p>
 					<p class="url"><a href="https://en.wikipedia.org/wiki/Moffatt_v._Air_Canada">Moffatt v. Air Canada, 2024 BCCRT 149</a></p>
-					<a class="bouton discret" href="/coller?cas=air-canada">Le scanner</a>
+					<a class="bouton discret" href={l('/coller?cas=air-canada')}>Le scanner</a>
 				{:else if cle === 'conflit'}
 					<h2>{cible.enonces.length} pages, {parValeur.length} réponses.</h2>
 					<p class="sous">{question}</p>
@@ -156,12 +159,12 @@
 						{#each reel.enonces as e (e.section)}
 							<li>
 								<strong>{e.valeur}&nbsp;{reel.unite}</strong>
-								<a href={sectionReelle(e.section).url}>{sectionReelle(e.section).page}</a>
+								<a href={l(sectionReelle(e.section).url)}>{sectionReelle(e.section).page}</a>
 							</li>
 						{/each}
 					</ul>
 					<p>Même repas d’équipe, deux plafonds par personne, dans leur manuel public.</p>
-					<a class="bouton discret" href="/scan?corpus=gitlab">Scanner GitLab</a>
+					<a class="bouton discret" href={l('/scan?corpus=gitlab')}>Scanner GitLab</a>
 				{:else if cle === 'api'}
 					<h2>Une source de vérité pour toutes vos IA.</h2>
 					<pre><code>GET /api/v1/vues/{vue}/rechercher?corpus={nom}&q=…
@@ -189,7 +192,7 @@ MCP /mcp/{vue}?corpus={nom}</code></pre>
 				{:else}
 					<h2>Combien de contradictions chez vous&nbsp;?</h2>
 					<a class="bouton cta" href={demo}>Lancer la démo</a>
-					<a class="bouton discret" href="/coller">Scanner vos documents</a>
+					<a class="bouton discret" href={l('/coller')}>Scanner vos documents</a>
 					<p class="url">{page.url.host}</p>
 					<svg class="qr" viewBox="0 0 {qr.size} {qr.size}" role="img" aria-label="QR code de {page.url.host}" shape-rendering="crispEdges">
 						<rect width={qr.size} height={qr.size} />

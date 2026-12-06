@@ -16,5 +16,5 @@ export const responsables = (fait: Fait, cerveau: Cerveau): string[] => [
 ];
 
 /** "Équipe A", "Équipe A et Équipe B", "Équipe A, Équipe B et Équipe C". */
-export const enumerer = (noms: string[]) =>
-	noms.length < 2 ? (noms[0] ?? '') : `${noms.slice(0, -1).join(', ')} et ${noms.at(-1)}`;
+export const enumerer = (noms: string[], et = 'et') =>
+	noms.length < 2 ? (noms[0] ?? '') : `${noms.slice(0, -1).join(', ')} ${et} ${noms.at(-1)}`;

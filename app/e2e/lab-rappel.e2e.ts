@@ -10,7 +10,7 @@ test('le lab Rappel génère, analyse, passe ses régressions et rejette une sor
 	page.on('console', (m) => m.type() === 'error' && errors.push(`${m.text()} (${m.location().url})`));
 	page.on('pageerror', (e) => errors.push(e.message));
 
-	const lab = await page.goto('/lab/rappel');
+	const lab = await page.goto('/fr/lab/rappel');
 	// The server already renders the default size: wait for the page to be live before acting on it.
 	await page.waitForLoadState('networkidle');
 	await expect(page).toHaveURL(/\/scan\/rappel\/avance\/scenarios/);
@@ -47,12 +47,12 @@ test('le lab Rappel génère, analyse, passe ses régressions et rejette une sor
 	await expect(page.getByTestId('progression')).toContainText('À rédiger');
 
 	// Full navigations: on mobile the advanced links live behind the menu drawer.
-	await page.goto('/scan/rappel/avance/confiance');
+	await page.goto('/fr/scan/rappel/avance/confiance');
 	await expect(page.getByRole('heading', { name: 'Confiance et audit' })).toBeVisible();
 	await page.getByRole('button', { name: 'Lancer les régressions' }).click();
 	await expect(page.getByTestId('regressions-bilan')).toHaveText(/^(\d+)\/\1 réussies$/);
 
-	await page.goto('/scan/rappel/avance/ia');
+	await page.goto('/fr/scan/rappel/avance/ia');
 	await expect(page.getByRole('heading', { name: 'Bac à sable IA' })).toBeVisible();
 	await page.getByRole('button', { name: 'Préréglage : « 280 »' }).click();
 	await page.getByRole('button', { name: 'Valider la sortie injectée' }).click();
@@ -63,7 +63,7 @@ test('le lab Rappel génère, analyse, passe ses régressions et rejette une sor
 });
 
 test('le flag contrôle les liens et les accès directs au labo', async ({ page, request }) => {
-	await page.goto('/scan/rappel');
+	await page.goto('/fr/scan/rappel');
 	await expect(page.getByRole('heading', { name: 'Vue d’ensemble' })).toBeVisible();
 	const menu = page.getByRole('button', { name: 'Menu' });
 	if (await menu.isVisible()) await menu.click();

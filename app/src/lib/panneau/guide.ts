@@ -16,7 +16,9 @@ export type Guide = {
 
 type Etat = { faits: Fait[]; recus: Recu[]; approuve: Approbations; choisi: Fait | null; echange: Echange | null };
 
-export function guider({ faits, recus, approuve, choisi, echange }: Etat): Guide {
+/** `anglais`: the sentences in English. */
+export function guider({ faits, recus, approuve, choisi, echange }: Etat, anglais = false): Guide {
+	const t = (fr: string, en: string) => (anglais ? en : fr);
 	const etat = (fait: Fait) => etatFait(fait, recus, approuve);
 	const demande = (fait: Fait) => echange?.fait?.id === fait.id;
 
@@ -24,10 +26,13 @@ export function guider({ faits, recus, approuve, choisi, echange }: Etat): Guide
 		const valeurs = new Set(choisi.enonces.map((e) => e.valeur)).size;
 		return {
 			temps: 1,
-			texte: `Les pages donnent ${valeurs} valeurs différentes. Choisissez celle qui est en vigueur : d'ici là, l'assistant refuse de répondre.`,
+			texte: t(
+				`Les pages donnent ${valeurs} valeurs différentes. Choisissez celle qui est en vigueur : d'ici là, l'assistant refuse de répondre.`,
+				`The pages give ${valeurs} different values. Choose the one in force: until then, the assistant refuses to answer.`
+			),
 			action: demande(choisi)
 				? null
-				: { libelle: "Demander à l'assistant", faire: 'demander', fait: choisi, principale: false }
+				: { libelle: t("Demander à l'assistant", 'Ask the assistant'), faire: 'demander', fait: choisi, principale: false }
 		};
 	}
 	if (choisi && etat(choisi) === 'desynchronise') {
@@ -37,15 +42,18 @@ export function guider({ faits, recus, approuve, choisi, echange }: Etat): Guide
 			personnes.filter((r) => !approuve.personnes.includes(r.id)).length;
 		return {
 			temps: 2,
-			texte: `Valeur choisie. Il reste ${reste} correction${reste > 1 ? 's' : ''} à approuver ou à envoyer ci-dessous : les pages qui disent encore l'ancienne valeur, les personnes qui l'ont reçue.`,
+			texte: t(
+				`Valeur choisie. Il reste ${reste} correction${reste > 1 ? 's' : ''} à approuver ou à envoyer ci-dessous : les pages qui disent encore l'ancienne valeur, les personnes qui l'ont reçue.`,
+				`Value chosen. ${reste} correction${reste > 1 ? 's' : ''} left to approve or send below: the pages that still state the old value, the people who received it.`
+			),
 			action: null
 		};
 	}
 	if (choisi && choisi.verite !== null && !(demande(choisi) && echange?.recu)) {
 		return {
 			temps: 2,
-			texte: "Réparé. Reposez la question : l'assistant répond maintenant, avec sa source.",
-			action: { libelle: 'Reposer la question', faire: 'demander', fait: choisi, principale: true }
+			texte: t("Réparé. Reposez la question : l'assistant répond maintenant, avec sa source.", 'Repaired. Ask the question again: the assistant now answers, with its source.'),
+			action: { libelle: t('Reposer la question', 'Ask again'), faire: 'demander', fait: choisi, principale: true }
 		};
 	}
 
@@ -54,8 +62,8 @@ export function guider({ faits, recus, approuve, choisi, echange }: Etat): Guide
 	if (aReparer) {
 		return {
 			temps: 2,
-			texte: 'Un fait dont la valeur est choisie attend encore ses corrections.',
-			action: { libelle: 'Ouvrir', faire: 'ouvrir', fait: aReparer, principale: true }
+			texte: t('Un fait dont la valeur est choisie attend encore ses corrections.', 'A fact whose value is chosen still awaits its corrections.'),
+			action: { libelle: t('Ouvrir', 'Open'), faire: 'ouvrir', fait: aReparer, principale: true }
 		};
 	}
 	const conflits = faits.filter(enConflit);
@@ -65,9 +73,12 @@ export function guider({ faits, recus, approuve, choisi, echange }: Etat): Guide
 			temps: 0,
 			texte:
 				conflits.length > 1
-					? `${conflits.length} faits se contredisent : pour chacun, des pages de l'entreprise donnent des valeurs différentes.`
-					: "Un fait se contredit : des pages de l'entreprise donnent des valeurs différentes.",
-			action: { libelle: entame ? 'Voir le suivant' : 'Voir le premier', faire: 'ouvrir', fait: conflits[0], principale: true }
+					? t(
+							`${conflits.length} faits se contredisent : pour chacun, des pages de l'entreprise donnent des valeurs différentes.`,
+							`${conflits.length} facts contradict themselves: for each one, company pages give different values.`
+						)
+					: t("Un fait se contredit : des pages de l'entreprise donnent des valeurs différentes.", 'One fact contradicts itself: company pages give different values.'),
+			action: { libelle: entame ? t('Voir le suivant', 'See the next one') : t('Voir le premier', 'See the first one'), faire: 'ouvrir', fait: conflits[0], principale: true }
 		};
 	}
 	// The ending: what this visit changed, counted from what was approved.
@@ -77,8 +88,11 @@ export function guider({ faits, recus, approuve, choisi, echange }: Etat): Guide
 		temps: TEMPS.length,
 		texte:
 			(bilan
-				? `Plus aucune contradiction : ${n(approuve.pages.length, 'correction de page approuvée', 'corrections de pages approuvées')}, ${n(approuve.personnes.length, 'personne prévenue', 'personnes prévenues')}. `
-				: 'Aucune contradiction. ') + "L'assistant répond sur chaque fait, avec sa source.",
+				? t(
+						`Plus aucune contradiction : ${n(approuve.pages.length, 'correction de page approuvée', 'corrections de pages approuvées')}, ${n(approuve.personnes.length, 'personne prévenue', 'personnes prévenues')}. `,
+						`No contradiction left: ${n(approuve.pages.length, 'page correction approved', 'page corrections approved')}, ${n(approuve.personnes.length, 'person notified', 'people notified')}. `
+					)
+				: t('Aucune contradiction. ', 'No contradiction. ')) + t("L'assistant répond sur chaque fait, avec sa source.", 'The assistant answers on every fact, with its source.'),
 		action: null
 	};
 }

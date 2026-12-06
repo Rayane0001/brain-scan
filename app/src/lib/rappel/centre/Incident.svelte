@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { l } from '#lib/traduire.ts';
 	import { page } from '$app/state';
 	import type { Incident } from '@brainscan/moteur/rappel/index.ts';
 	import type { Session } from '#lib/panneau/session.svelte.ts';
@@ -78,7 +79,7 @@
 		{#snippet ligne(c)}
 			{@const section = c.cible.type === 'page' ? session.donnees.sections.find((s) => c.cible.type === 'page' && s.id === c.cible.section) : null}
 			<div class="correction">
-				{#if section}<a href={section.url} target="_blank" rel="noreferrer">{section.page} · {section.titre}</a>{:else}<strong>{cibleCorrection(c)}</strong>{/if}
+				{#if section}<a href={l(section.url)} target="_blank" rel="noreferrer">{section.page} · {section.titre}</a>{:else}<strong>{cibleCorrection(c)}</strong>{/if}
 				<CorrectionRappel {session} correction={c} faitId={incident.fait} lectureSeule={!ouvert || !!aConfirmer} deplie />
 				{#if section}
 					<details>
@@ -96,7 +97,7 @@
 		{corpus} {vue} onpreuve={(ref) => { preuve = ref; preuveOuverte = true; }} />
 </section>
 <Tiroir bind:ouvert={preuveOuverte} titre="Preuve du rapport">
-	{#if source}<a href={source.url} target="_blank" rel="noreferrer">{source.page} · {source.titre}</a>
+	{#if source}<a href={l(source.url)} target="_blank" rel="noreferrer">{source.page} · {source.titre}</a>
 	{:else if recu}<p>{recu.preuve}</p>
 	{:else}<p>{preuve}</p><a href={lien('/scan/rappel/impact', page.url, { incident: incident.id })}>Voir l’impact</a>{/if}
 </Tiroir>

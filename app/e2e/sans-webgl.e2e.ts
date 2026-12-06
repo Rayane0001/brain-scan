@@ -4,7 +4,7 @@ import { expect, test } from '@playwright/test';
 test.use({ launchOptions: { args: ['--disable-webgl', '--disable-3d-apis'] } });
 
 test('without WebGL, the pitch deck and the landing drop the brain cleanly instead of showing its error', async ({ page }) => {
-	await page.goto('/pitch');
+	await page.goto('/fr/pitch');
 	await page.waitForLoadState('networkidle');
 	await expect(page.locator('.erreur')).toBeAttached();
 	await expect(page.locator('.erreur')).toBeHidden();
@@ -12,7 +12,7 @@ test('without WebGL, the pitch deck and the landing drop the brain cleanly inste
 	await page.keyboard.press('End');
 	await expect(page.getByRole('link', { name: 'Lancer la démo' })).toBeVisible();
 
-	await page.goto('/');
+	await page.goto('/fr');
 	await page.waitForLoadState('networkidle');
 	// The landing starts its brain only when the visitor nears it.
 	await page.locator('.apercu').scrollIntoViewIfNeeded();

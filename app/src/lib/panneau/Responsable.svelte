@@ -3,6 +3,7 @@
 	import type { Fait } from '@brainscan/moteur/types.ts';
 	import { jour } from '#lib/assistant/reparation.ts';
 	import { enumerer } from '#lib/responsables.ts';
+	import { t } from '#lib/traduire.ts';
 	import type { Session } from './session.svelte.ts';
 
 	// Who can settle this fact: the teams owning its pages. Shown only while a human is needed:
@@ -19,26 +20,25 @@
 	<div class="responsable" data-testid="responsable">
 		{#if signalement}
 			<p>
-				<strong>Réponse signalée</strong>
-				« {signalement.valeur} {fait.unite} » a été signalée comme fausse le {jour(signalement.date)}. L'assistant la donne
-				encore, avec cet avertissement, jusqu'à ce qu'un humain vérifie.
+				<strong>{t('Réponse signalée', 'Answer flagged')}</strong>
+				« {signalement.valeur} {fait.unite} » {t('a été signalée comme fausse le', 'was flagged as wrong on')} {jour(signalement.date)}. {t("L'assistant la donne encore, avec cet avertissement, jusqu'à ce qu'un humain vérifie.", 'The assistant still gives it, with this warning, until a human checks.')}
 			</p>
 		{/if}
 		<!-- One line: the choice itself stays right under it, on screen. -->
 		<p>
 			{#if equipes.length}
-				{conflit ? 'À choisir par' : 'À vérifier par'} : <b>{enumerer(equipes)}</b>{equipes.length > 1 ? ', ensemble' : ''}.
+				{conflit ? t('À choisir par :', 'To be chosen by:') : t('À vérifier par :', 'To be checked by:')} <b>{enumerer(equipes, t('et', 'and'))}</b>{equipes.length > 1 ? t(', ensemble', ', together') : ''}.
 				{#if transmis}
-					<span class="ok">Transmis</span> · <a href="#envois" onclick={() => document.querySelector('#envois details')?.setAttribute('open', '')}>voir le message</a>
+					<span class="ok">{t('Transmis', 'Passed on')}</span> · <a href="#envois" onclick={() => document.querySelector('#envois details')?.setAttribute('open', '')}>{t('voir le message', 'see the message')}</a>
 				{:else}
-					<button class="lien" onclick={() => session.transmettre(fait.id)}>Passer au responsable</button>
+					<button class="lien" onclick={() => session.transmettre(fait.id)}>{t('Passer au responsable', 'Pass to the owner')}</button>
 				{/if}
 			{:else}
-				Aucune équipe n'est reliée à ces pages dans le cerveau : il n'y a personne à prévenir.
+				{t("Aucune équipe n'est reliée à ces pages dans le cerveau : il n'y a personne à prévenir.", 'No team is linked to these pages in the brain: there is nobody to notify.')}
 			{/if}
 		</p>
 		{#if signalement && !conflit}
-			<button onclick={() => session.confirmer(fait.id)}>Confirmer {signalement.valeur} {fait.unite}</button>
+			<button onclick={() => session.confirmer(fait.id)}>{t('Confirmer', 'Confirm')} {signalement.valeur} {fait.unite}</button>
 		{/if}
 	</div>
 {/if}

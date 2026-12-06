@@ -1,4 +1,6 @@
 <script lang="ts">
+	import { l, t } from '#lib/traduire.ts';
+	import Langue from '#lib/Langue.svelte';
 	import Cerveau from '@brainscan/cerveau/Cerveau3D.svelte';
 	import { DES_DOCUMENTS, type ActionMenu, type CibleMenu } from '@brainscan/moteur/types.ts';
 	import { prefersReducedMotion } from 'svelte/motion';
@@ -44,20 +46,20 @@
 	function actions(cible: CibleMenu): ActionMenu[] {
 		if ('noeud' in cible) {
 			const noeud = session.noeuds.find((n) => n.id === cible.noeud);
-			return noeud && !DES_DOCUMENTS.includes(noeud.type) ? [{ libelle: 'Supprimer ce nœud', action: () => session.supprimer(noeud.id) }] : [];
+			return noeud && !DES_DOCUMENTS.includes(noeud.type) ? [{ libelle: t('Supprimer ce nœud', 'Delete this node'), action: () => session.supprimer(noeud.id) }] : [];
 		}
 		const lien = session.liens.find((l) => l.source === cible.source && l.cible === cible.cible);
 		if (!lien || lien.type === 'enonce') return [];
 		return [
-			...(lien.valide ? [] : [{ libelle: 'Valider ce lien', action: () => session.validerLien(lien.source, lien.cible) }]),
-			{ libelle: 'Supprimer ce lien', action: () => session.supprimerLien(lien.source, lien.cible) }
+			...(lien.valide ? [] : [{ libelle: t('Valider ce lien', 'Approve this link'), action: () => session.validerLien(lien.source, lien.cible) }]),
+			{ libelle: t('Supprimer ce lien', 'Delete this link'), action: () => session.supprimerLien(lien.source, lien.cible) }
 		];
 	}
 
 	const CERVEAUX = [
-		{ id: 'nordia', nom: 'Nordia (fictif)' },
-		{ id: 'vca', nom: 'Ce hackathon (réel)' },
-		{ id: 'gitlab', nom: 'GitLab (réel)' }
+		{ id: 'nordia', nom: t('Nordia (fictif)', 'Nordia (fictional)') },
+		{ id: 'vca', nom: t('Ce hackathon (réel)', 'This hackathon (real)') },
+		{ id: 'gitlab', nom: t('GitLab (réel)', 'GitLab (real)') }
 	];
 
 	let demo = $state(page.url.searchParams.has('demo'));
@@ -113,25 +115,27 @@
 <main class={{ encadre: demo || accroche }} style:--panneau={largeur === null ? null : `${largeur}px`}>
 	<header class="ui">
 		<!-- The brain holds one tab stop per node: the keyboard can jump straight to the list. -->
-		<a class="bouton saut" href="#panneau">Aller au panneau</a>
+		<a class="bouton saut" href="#panneau">{t('Aller au panneau', 'Skip to the panel')}</a>
 		<div class="titre">
 			<Logo />
 			<div>
-				<h1><a href="/">Brain Scan</a></h1>
-				<p>Où votre entreprise se contredit, et ce qu'il faut réparer.</p>
+				<h1><a href={l('/')}>Brain Scan</a></h1>
+				<p>{t("Où votre entreprise se contredit, et ce qu'il faut réparer.", 'Where your company contradicts itself, and what to repair.')}</p>
 			</div>
 		</div>
+		<!-- Its own item: on a phone it stays beside the title, and the tools keep a full line. -->
+		<div class="langue"><Langue /></div>
 		<nav aria-label="Brain Scan">
 			<!-- One control for the three brains: a full reload, each brain is its own session. -->
 			<select
-				aria-label="Cerveau affiché"
+				aria-label={t('Cerveau affiché', 'Brain shown')}
 				value={data.cerveau}
-				onchange={(e) => (location.href = e.currentTarget.value === 'nordia' ? '/scan' : `/scan?corpus=${e.currentTarget.value}`)}
+				onchange={(e) => (location.href = l(e.currentTarget.value === 'nordia' ? '/scan' : `/scan?corpus=${e.currentTarget.value}`))}
 			>
 				{#each CERVEAUX as c (c.id)}<option value={c.id}>{c.nom}</option>{/each}
 			</select>
-			<a class="bouton discret" href="/scan/rappel{page.url.search}">Rappel</a>
-			<button class="discret" aria-pressed={demo} onclick={() => (demo ? quitter() : (demo = true))}>Mode démo</button>
+			<a class="bouton discret" href={l(`/scan/rappel${page.url.search}`)}>Rappel</a>
+			<button class="discret" aria-pressed={demo} onclick={() => (demo ? quitter() : (demo = true))}>{t('Mode démo', 'Demo mode')}</button>
 		</nav>
 	</header>
 	<div class="cerveau">
@@ -157,7 +161,7 @@
 			class="poignee"
 			role="separator"
 			aria-orientation="vertical"
-			aria-label="Largeur du panneau (flèches gauche et droite, double-clic pour la largeur d'origine)"
+			aria-label={t("Largeur du panneau (flèches gauche et droite, double-clic pour la largeur d'origine)", 'Panel width (left and right arrows, double-click for the original width)')}
 			aria-valuenow={largeur ?? 480}
 			tabindex="0"
 			onpointerdown={(e) => e.currentTarget.setPointerCapture(e.pointerId)}
@@ -167,7 +171,7 @@
 		></div>
 	</div>
 	<!-- A visit opened on the tour neither reads nor writes the visitor's save; while the tour plays, nothing is written. -->
-	<Panneau {session} corpus={data.cerveau} laboAutorise={data.laboAutorise} accueil={accroche} persister={sauvegarde && !demo} connecter="/connecter?corpus={data.cerveau}" {demo} />
+	<Panneau {session} corpus={data.cerveau} laboAutorise={data.laboAutorise} accueil={accroche} persister={sauvegarde && !demo} connecter={l(`/connecter?corpus=${data.cerveau}`)} {demo} />
 </main>
 
 <style>
@@ -242,6 +246,10 @@
 		font-size: 0.95rem;
 		line-height: 1.2;
 		color: var(--discret);
+	}
+	.langue {
+		display: flex;
+		margin-left: auto;
 	}
 	nav {
 		display: flex;

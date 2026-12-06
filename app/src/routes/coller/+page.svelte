@@ -1,6 +1,8 @@
 <script lang="ts">
+	import { l } from '#lib/traduire.ts';
 	import type { DonneesCerveau } from '@brainscan/moteur/types.ts';
 	import { onMount } from 'svelte';
+	import Langue from '#lib/Langue.svelte';
 	import Logo from '#lib/Logo.svelte';
 	import { textePdf } from '#lib/pdf.ts';
 	import { page } from '$app/state';
@@ -104,11 +106,12 @@ Les notes de frais sont remboursées sous 45 jours. Le plafond d'un repas est de
 <main class={{ scanne: donnees }}>
 	<header class="ui">
 		<Logo />
-		<h1><a href="/">Brain Scan</a></h1>
+		<h1><a href={l('/')}>Brain Scan</a></h1>
 		{#if donnees}
 			<button class="discret" onclick={recommencer}>Recommencer</button>
 		{/if}
-		<a class="bouton discret" href="/scan?corpus=vca">La démo</a>
+		<Langue />
+		<a class="bouton discret" href={l('/scan?corpus=vca')}>La démo</a>
 	</header>
 	{#if donnees}
 		{#key donnees}<Resultat {donnees} modele={data.ia} />{/key}

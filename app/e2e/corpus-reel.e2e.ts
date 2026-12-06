@@ -8,7 +8,7 @@ test('the real GitLab handbook: from its contradiction to a sourced answer', asy
 	const errors: string[] = [];
 	page.on('console', (m) => m.type() === 'error' && errors.push(m.text()));
 	page.on('pageerror', (e) => errors.push(e.message));
-	await page.goto('/scan?corpus=gitlab');
+	await page.goto('/fr/scan?corpus=gitlab');
 	await page.waitForLoadState('networkidle');
 
 	const compteurs = page.getByTestId('compteurs');
@@ -54,7 +54,7 @@ test('the real GitLab handbook: from its contradiction to a sourced answer', asy
 	});
 	const incidents = await ids();
 	expect(incidents).toHaveLength(1);
-	await page.goto(`/scan?${new URLSearchParams({ corpus: 'gitlab', incident: incidents[0] })}`);
+	await page.goto(`/fr/scan?${new URLSearchParams({ corpus: 'gitlab', incident: incidents[0] })}`);
 	await expect(page.getByTestId('bilan-rappel')).toBeVisible();
 	expect(await ids()).toEqual(incidents);
 	expect(errors).toEqual([]);
@@ -65,7 +65,7 @@ test("the hackathon's own documents: the tour goes from the contradiction to the
 	const errors: string[] = [];
 	page.on('console', (m) => m.type() === 'error' && errors.push(m.text()));
 	page.on('pageerror', (e) => errors.push(e.message));
-	await page.goto('/scan?corpus=vca&demo');
+	await page.goto('/fr/scan?corpus=vca&demo');
 	await page.waitForLoadState('networkidle');
 	const demo = page.getByRole('region', { name: 'Mode démo' });
 	const compteurs = page.getByTestId('compteurs');
@@ -99,12 +99,12 @@ test("the hackathon's own documents: the tour goes from the contradiction to the
 });
 
 test('an unknown brain is a 404, not the demo brain', async ({ page }) => {
-	const reponse = await page.goto('/scan?corpus=toString');
+	const reponse = await page.goto('/fr/scan?corpus=toString');
 	expect(reponse?.status()).toBe(404);
 });
 
 test('pasting documents: the page opens, and without a model it says so instead of pretending', async ({ page, request }) => {
-	await page.goto('/coller');
+	await page.goto('/fr/coller');
 	await page.waitForLoadState('networkidle');
 	await expect(page.getByRole('heading', { name: 'Collez vos documents.' })).toBeVisible();
 	await expect(page.getByLabel('Vos documents')).toHaveValue(/# Guide du télétravail/);
@@ -148,7 +148,7 @@ function pdf(texte: string) {
 }
 
 test('a dropped PDF becomes a page with its text; a PDF without text is refused out loud', async ({ page }) => {
-	await page.goto('/coller');
+	await page.goto('/fr/coller');
 	// The file input only reads a PDF once hydrated: a file set on the server-rendered page is lost.
 	await page.waitForLoadState('networkidle');
 	const fichiers = page.getByLabel(/déposez vos fichiers/);
@@ -162,7 +162,7 @@ test('a dropped PDF becomes a page with its text; a PDF without text is refused 
 test('a dropped file dates its page: the fact shows when each file last changed', async ({ page }) => {
 	// A scan needs a model: the demo brain stands in for its answer. Its two telework pages are the two files dropped.
 	await page.route('**/api/scan', (route) => route.fulfill({ json: brut }));
-	await page.goto('/coller');
+	await page.goto('/fr/coller');
 	await page.waitForLoadState('networkidle');
 	await page.getByLabel(/déposez vos fichiers/).setInputFiles([
 		{ name: 'Accord télétravail.md', mimeType: 'text/markdown', buffer: Buffer.from('3 jours par semaine.') },
@@ -183,7 +183,7 @@ test('a dropped file dates its page: the fact shows when each file last changed'
 });
 
 test('an article named by its number is found without a model, its other facts one tap away', async ({ page }) => {
-	await page.goto('/scan?corpus=vca');
+	await page.goto('/fr/scan?corpus=vca');
 	await page.waitForLoadState('networkidle');
 	await page.getByLabel('Votre question').fill('c quoi le règlement 7.1 ?');
 	await page.getByRole('button', { name: 'Demander', exact: true }).click();
@@ -194,7 +194,7 @@ test('an article named by its number is found without a model, its other facts o
 });
 
 test('a scan survives a reload of its tab, and starting over forgets it', async ({ page }) => {
-	await page.goto('/coller');
+	await page.goto('/fr/coller');
 	// A scan needs a model; the demo brain stands in for one already scanned and kept by the tab.
 	await page.evaluate((brain) => sessionStorage.setItem('brainscan-colle', brain), JSON.stringify(brut));
 	await page.reload();
@@ -216,14 +216,14 @@ test("the hackathon's brain answers outside AIs too: the pitch's addresses work,
 	const texte: string = (await mcp.json()).result.content[0].text;
 	expect(texte).toContain('https://vca.euratechnologies.com/');
 	expect(texte).not.toMatch(/https?:\/\/[^\s]*https:/);
-	await page.goto('/connecter?corpus=vca');
+	await page.goto('/fr/connecter?corpus=vca');
 	// The page's styles now come with its HTML: it is drawn before its scripts have taken over the buttons.
 	await page.waitForLoadState('networkidle');
 	await expect(page.getByRole('button', { name: /Jury et battles/ })).toBeVisible();
 	await page.getByRole('button', { name: /Jury et battles/ }).click();
 	await page.getByRole('button', { name: 'Essayer ici' }).click();
 	await expect(page.getByLabel('Réponse')).toContainText('"vue": "jury"');
-	await expect(page.getByRole('link', { name: 'Retour au cerveau' })).toHaveAttribute('href', '/scan?corpus=vca');
+	await expect(page.getByRole('link', { name: 'Retour au cerveau' })).toHaveAttribute('href', '/fr/scan?corpus=vca');
 });
 
 test("every published brain, as the browser sends it, passes the agent's checks", async ({ request }) => {
@@ -235,7 +235,7 @@ test("every published brain, as the browser sends it, passes the agent's checks"
 });
 
 test('the pitch opens the paste page on the real Air Canada case', async ({ page }) => {
-	await page.goto('/coller?cas=air-canada');
+	await page.goto('/fr/coller?cas=air-canada');
 	await expect(page.getByLabel('Vos documents')).toHaveValue(/within 90 days[\s\S]*does not apply to requests/);
 });
 

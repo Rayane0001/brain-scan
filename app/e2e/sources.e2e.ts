@@ -15,11 +15,11 @@ test('every quote the brain relies on is highlighted on its source page', async 
 });
 
 test('a source link from the fact sheet points at the cited passage', async ({ page }) => {
-	await page.goto('/scan');
+	await page.goto('/fr/scan');
 	await page.waitForLoadState('networkidle');
 	await page.getByRole('region', { name: 'Faits du cerveau' }).getByRole('button', { name: /Nuit d'hôtel à Paris/ }).click();
 	const lien = page.getByRole('complementary').getByRole('link', { name: /Guide voyages/ }).first();
-	await expect(lien).toHaveAttribute('href', '/nordia/guide-voyages#hotels');
+	await expect(lien).toHaveAttribute('href', '/fr/nordia/guide-voyages#hotels');
 	// The link opens a new tab; following its address in this one checks the same thing without a popup.
 	await page.goto((await lien.getAttribute('href'))!);
 	await expect(page.locator('section#hotels mark')).toHaveText('130 € la nuit');

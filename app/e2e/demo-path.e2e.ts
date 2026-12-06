@@ -11,7 +11,7 @@ test('demo path runs with zero console or uncaught errors', async ({ page }) => 
 		if (r.method() === 'POST' && new URL(r.url()).pathname.endsWith('/api/v1/rappel/correction')) brouillons.push(r.postDataJSON().cible);
 	});
 
-	await page.goto('/scan');
+	await page.goto('/fr/scan');
 	await expect(page.locator('h1')).toBeVisible();
 
 	// Server-rendered HTML shows before hydration; wait for it, or errors thrown on startup are missed.
@@ -75,7 +75,7 @@ test('demo path runs with zero console or uncaught errors', async ({ page }) => 
 });
 
 test('a first visit is welcomed once, and the welcome leads into the tour', async ({ page }) => {
-	await page.goto('/scan');
+	await page.goto('/fr/scan');
 	await page.waitForLoadState('networkidle');
 
 	const accueil = page.getByRole('region', { name: 'Bienvenue' });
@@ -136,7 +136,7 @@ test('a session receipt becomes an affected recipient when a decision changes', 
 		}
 		await route.continue();
 	});
-	await page.goto('/scan');
+	await page.goto('/fr/scan');
 	await page.waitForLoadState('networkidle');
 	await page.getByRole('group', { name: /Cerveau/ }).getByRole('button', { name: /Jours de télétravail par semaine/ }).click();
 	await page.getByRole('button', { name: 'Choisir 3 jours' }).click();
@@ -167,7 +167,7 @@ test('a session receipt becomes an affected recipient when a decision changes', 
 });
 
 test('les reçus incertains cessent de bloquer après une décision de revue', async ({ page }) => {
-	await page.goto('/scan');
+	await page.goto('/fr/scan');
 	await page.waitForLoadState('networkidle');
 	await page.getByRole('group', { name: /Cerveau/ }).getByRole('button', { name: /Jours de télétravail par semaine/ }).click();
 	await page.getByRole('button', { name: 'Choisir 3 jours' }).click();
@@ -206,7 +206,7 @@ test('une correction éligible peut être rédigée à nouveau après revue', as
 	page.on('request', (r) => {
 		if (r.method() === 'POST' && new URL(r.url()).pathname.endsWith('/api/v1/rappel/correction')) brouillons.push(r.postDataJSON().cible);
 	});
-	await page.goto('/scan');
+	await page.goto('/fr/scan');
 	await page.waitForLoadState('networkidle');
 	await page.getByRole('group', { name: /Cerveau/ }).getByRole('button', { name: /Jours de télétravail par semaine/ }).click();
 	await page.getByRole('button', { name: 'Choisir 3 jours' }).click();
@@ -251,7 +251,7 @@ test('demo mode plays the whole journey from the keyboard', async ({ page }) => 
 		tentativesIA.push(route.request().url());
 		await route.abort();
 	});
-	await page.goto('/scan?demo');
+	await page.goto('/fr/scan?demo');
 	await page.waitForLoadState('networkidle');
 	const demo = page.getByRole('region', { name: 'Mode démo' });
 	await expect(demo).toContainText(/Voir\s*1 \/ 6/);
@@ -296,7 +296,7 @@ test('demo mode plays the whole journey from the keyboard', async ({ page }) => 
 });
 
 test('the tour never costs the visitor their work, and an unreadable save does not break the page', async ({ page }) => {
-	await page.goto('/scan');
+	await page.goto('/fr/scan');
 	await page.waitForLoadState('networkidle');
 	// What a crashed tab or another version may leave behind.
 	await page.evaluate(() => Object.keys(localStorage).forEach((cle) => cle.startsWith('brainscan:') && localStorage.setItem(cle, '{oops')));
@@ -323,7 +323,7 @@ test('the tour never costs the visitor their work, and an unreadable save does n
 });
 
 test('a question the brain cannot answer leads to the ones it can', async ({ page }) => {
-	await page.goto('/scan');
+	await page.goto('/fr/scan');
 	await page.waitForLoadState('networkidle');
 	await page.getByLabel("Votre question à l'assistant").fill('bonjour');
 	await page.keyboard.press('Enter');
@@ -335,7 +335,7 @@ test('a question the brain cannot answer leads to the ones it can', async ({ pag
 });
 
 test('a node can be renamed and a proposed link validated', async ({ page }) => {
-	await page.goto('/scan');
+	await page.goto('/fr/scan');
 	await page.waitForLoadState('networkidle');
 
 	await page.getByRole('button', { name: /Outil de notes de frais/ }).click();
@@ -356,7 +356,7 @@ test('a node can be renamed and a proposed link validated', async ({ page }) => 
 });
 
 test('the list of facts leads through the journey without the brain, from the keyboard', async ({ page }) => {
-	await page.goto('/scan');
+	await page.goto('/fr/scan');
 	await page.waitForLoadState('networkidle');
 
 	const faits = page.getByRole('region', { name: 'Faits du cerveau' });
@@ -391,7 +391,7 @@ test('the list of facts leads through the journey without the brain, from the ke
 });
 
 test('the guide alone leads a newcomer from the first contradiction to the answer', async ({ page }) => {
-	await page.goto('/scan');
+	await page.goto('/fr/scan');
 	await page.waitForLoadState('networkidle');
 
 	const guide = page.getByRole('region', { name: 'Prochaine étape' });
@@ -416,7 +416,7 @@ test('the guide alone leads a newcomer from the first contradiction to the answe
 });
 
 test('the Connect an AI screen gives a call that works', async ({ page }) => {
-	await page.goto('/connecter');
+	await page.goto('/fr/connecter');
 	await page.waitForLoadState('networkidle');
 	await expect(page.locator('pre').first()).toContainText('/api/v1/vues/tout/rechercher?corpus=nordia&q=');
 
@@ -436,7 +436,7 @@ test('the pitch deck runs from the keyboard and replays the journey on the brain
 	page.on('console', (m) => m.type() === 'error' && errors.push(m.text()));
 	page.on('pageerror', (e) => errors.push(e.message));
 
-	await page.goto('/pitch');
+	await page.goto('/fr/pitch');
 	await page.waitForLoadState('networkidle');
 	await expect(page.getByRole('heading', { level: 1 })).toHaveText('Votre entreprise se contredit.');
 	// The deck plays on the hackathon's own documents: the fact is where to submit the project.
@@ -456,7 +456,7 @@ test('the pitch deck runs from the keyboard and replays the journey on the brain
 	for (let k = 0; k < 4; k++) await page.keyboard.press('ArrowRight');
 	await expect(page.getByText('7 / 12')).toBeVisible();
 	await expect(page.getByRole('link', { name: 'Navan Purchasing Card' })).toHaveAttribute('href', /corp-credit-cards\.md#L39-L68$/);
-	await expect(page.getByRole('link', { name: 'Scanner GitLab' })).toHaveAttribute('href', '/scan?corpus=gitlab');
+	await expect(page.getByRole('link', { name: 'Scanner GitLab' })).toHaveAttribute('href', '/fr/scan?corpus=gitlab');
 
 	await page.keyboard.press('End');
 	await expect(page.getByText('12 / 12')).toBeVisible();
@@ -464,16 +464,16 @@ test('the pitch deck runs from the keyboard and replays the journey on the brain
 	// The room opens the product on their phones: the code carries the deck's own address.
 	await expect(page.getByRole('img', { name: /^QR code de localhost:\d+$/ })).toBeVisible();
 	await page.getByRole('link', { name: 'Lancer la démo' }).click();
-	await expect(page).toHaveURL('/scan?corpus=vca&demo');
+	await expect(page).toHaveURL('/fr/scan?corpus=vca&demo');
 	expect(errors).toEqual([]);
 });
 
 test('the pitch deck still plays on the fictive company, as a fallback', async ({ page }) => {
-	await page.goto('/pitch?corpus=nordia');
+	await page.goto('/fr/pitch?corpus=nordia');
 	await page.waitForLoadState('networkidle');
 	await expect(async () => {
 		await page.keyboard.press('End');
 		await expect(page.getByRole('button', { name: /Plafond repas en déplacement/ })).toContainText('accordé', { timeout: 2000 });
 	}).toPass();
-	await expect(page.getByRole('link', { name: 'Lancer la démo' })).toHaveAttribute('href', '/scan?demo');
+	await expect(page.getByRole('link', { name: 'Lancer la démo' })).toHaveAttribute('href', '/fr/scan?demo');
 });

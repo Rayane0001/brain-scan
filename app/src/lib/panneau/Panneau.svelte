@@ -15,6 +15,7 @@
 	import Noeud from './Noeud.svelte';
 	import Sauvegarde from './Sauvegarde.svelte';
 	import Suivi from './Suivi.svelte';
+	import { t } from '#lib/traduire.ts';
 	import { comportement } from './visible.ts';
 	import type { Session } from './session.svelte.ts';
 
@@ -25,9 +26,9 @@
 	const compteurs = $derived(
 		(
 			[
-				['accorde', session.compteurs.accordes, session.compteurs.accordes > 1 ? 'accordés' : 'accordé'],
-				['conflit', session.compteurs.enConflit, 'en conflit'],
-				['desynchronise', session.compteurs.desynchronises, 'à réparer']
+				['accorde', session.compteurs.accordes, t(session.compteurs.accordes > 1 ? 'accordés' : 'accordé', 'settled')],
+				['conflit', session.compteurs.enConflit, t('en conflit', 'in conflict')],
+				['desynchronise', session.compteurs.desynchronises, t('à réparer', 'to repair')]
 			] as const
 		).map(([etat, n, nom]) => ({ etat, n, nom }))
 	);
@@ -109,27 +110,27 @@
 
 	<footer>
 		<p class="trace">
-			{#if session.donnees.fictif}Données fictives.{/if}
+			{#if session.donnees.fictif}{t('Données fictives.', 'Fictional data.')}{/if}
 			{#if session.donnees.source}
 				{@const s = session.donnees.source}
-				Données réelles : <a href={s.url} target="_blank" rel="noreferrer">{s.nom}</a>, licence {s.licence}.
+				{t('Données réelles :', 'Real data:')} <a href={s.url} target="_blank" rel="noreferrer">{s.nom}</a>, {t('licence', 'licence')} {s.licence}.
 			{/if}
 			{#if session.modele}
-				IA branchée : {session.modele}. La valeur ne vient jamais d'elle.
+				{t(`IA branchée : ${session.modele}. La valeur ne vient jamais d'elle.`, `AI connected: ${session.modele}. The value never comes from it.`)}
 			{:else}
-				Aucune IA branchée : recherche par mots-clés.
+				{t('Aucune IA branchée : recherche par mots-clés.', 'No AI connected: keyword search.')}
 			{/if}
 		</p>
 		{#if usage.questions}
 			<p class="trace" data-testid="usage">
-				Cette visite : {usage.questions} question{usage.questions > 1 ? 's' : ''}, dont {usage.questions - usage.parModele}
-				sans appeler de modèle · {usage.jetons} token{usage.jetons > 1 ? 's' : ''} dépensé{usage.jetons > 1 ? 's' : ''}.
+				{t('Cette visite :', 'This visit:')} {usage.questions} question{usage.questions > 1 ? 's' : ''}, {t('dont', 'of which')} {usage.questions - usage.parModele}
+				{t('sans appeler de modèle', 'without calling a model')} · {usage.jetons} token{usage.jetons > 1 ? 's' : ''} {t(`dépensé${usage.jetons > 1 ? 's' : ''}`, 'spent')}.
 			</p>
 		{/if}
-		{#if connecter}<a href={connecter}>Connecter une IA à ce cerveau</a>{/if}
+		{#if connecter}<a href={connecter}>{t('Connecter une IA à ce cerveau', 'Connect an AI to this brain')}</a>{/if}
 		<Sauvegarde {session} {persister} />
 		<button class="discret" onclick={remettre} onblur={() => (arme = false)}>
-			{arme ? 'Confirmer : tout effacer' : 'Remettre à zéro'}
+			{arme ? t('Confirmer : tout effacer', 'Confirm: erase everything') : t('Remettre à zéro', 'Reset')}
 		</button>
 	</footer>
 	{/if}

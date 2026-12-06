@@ -1,33 +1,39 @@
 <script lang="ts">
 	import Forme from '@brainscan/cerveau/Forme.svelte';
+	import Langue from '#lib/Langue.svelte';
+	import { l, t } from '#lib/traduire.ts';
 	import Recit from '#lib/vitrine/Recit.svelte';
 
 	// What the AI may not do, and what happens in its place.
 	const regles = [
-		['Choisir la vérité', 'Un humain choisit la bonne valeur.'],
-		['Écrire à vos équipes', 'Un message au modèle fixe, envoyé après votre accord.'],
-		['Voir vos clés', 'La clé du modèle reste sur le serveur.'],
-		['Tourner pour rien', 'Appelée seulement quand la recherche ne trouve rien.']
+		[t('Choisir la vérité', 'Choose the truth'), t('Un humain choisit la bonne valeur.', 'A human picks the right value.')],
+		[t('Écrire à vos équipes', 'Write to your teams'), t('Un message au modèle fixe, envoyé après votre accord.', 'A message on a fixed template, sent once you approve.')],
+		[t('Voir vos clés', 'See your keys'), t('La clé du modèle reste sur le serveur.', 'The model key stays on the server.')],
+		[t('Tourner pour rien', 'Run for nothing'), t('Appelée seulement quand la recherche ne trouve rien.', 'Called only when the search finds nothing.')]
 	];
 </script>
 
 <svelte:head>
-	<title>Brain Scan · votre entreprise se contredit</title>
+	<title>{t('Brain Scan · votre entreprise se contredit', 'Brain Scan · your company contradicts itself')}</title>
 	<meta
 		name="description"
-		content="Brain Scan trouve où les documents de votre entreprise se contredisent, empêche votre IA de répéter l'erreur, puis répare les pages et prévient les personnes concernées."
+		content={t(
+			"Brain Scan trouve où les documents de votre entreprise se contredisent, empêche votre IA de répéter l'erreur, puis répare les pages et prévient les personnes concernées.",
+			"Brain Scan finds where your company's documents contradict each other, stops your AI from repeating the mistake, then fixes the pages and notifies the people concerned."
+		)}
 	/>
 	<!-- The film's poster is the largest thing on the first screen: asked for with the page, not after its styles. -->
-	<link rel="preload" as="image" href="/film/brain-scan.webp" fetchpriority="high" />
+	<link rel="preload" as="image" href={t('/film/brain-scan.webp', '/film/brain-scan-en.webp')} fetchpriority="high" />
 </svelte:head>
 
 <div class="vitrine ui">
 	<header class="nav">
 		<div class="borne">
-			<a class="marque" href="/" aria-label="Brain Scan, accueil">Brain Scan</a>
-			<nav aria-label="Principal">
-				<a class="lien-nav" href="/connecter">Connecter une IA</a>
-				<a class="bouton" href="/scan?demo">Voir la démo</a>
+			<a class="marque" href={l('/')} aria-label={t('Brain Scan, accueil', 'Brain Scan, home')}>Brain Scan</a>
+			<nav aria-label={t('Principal', 'Main')}>
+				<a class="lien-nav" href={l('/connecter')}>{t('Connecter une IA', 'Connect an AI')}</a>
+				<Langue />
+				<a class="bouton" href={l('/scan?demo')}>{t('Voir la démo', 'See the demo')}</a>
 			</nav>
 		</div>
 	</header>
@@ -36,7 +42,7 @@
 		<Recit />
 
 		<section class="regles borne" aria-labelledby="t-regles">
-			<h2 id="t-regles">Ce que l’IA n’a pas le droit de faire.</h2>
+			<h2 id="t-regles">{t('Ce que l’IA n’a pas le droit de faire.', 'What the AI is not allowed to do.')}</h2>
 			<ul>
 				{#each regles as [interdit, place] (interdit)}
 					<li>
@@ -50,17 +56,17 @@
 
 		<section class="fin" aria-labelledby="t-fin">
 			<div class="borne">
-				<h2 id="t-fin">Combien de contradictions chez vous ?</h2>
-				<p>La démo complète en six étapes, sans compte.</p>
-				<a class="bouton cta" href="/scan?demo">Voir la démo</a>
+				<h2 id="t-fin">{t('Combien de contradictions chez vous ?', 'How many contradictions in your company?')}</h2>
+				<p>{t('La démo complète en six étapes, sans compte.', 'The full demo in six steps, no account.')}</p>
+				<a class="bouton cta" href={l('/scan?demo')}>{t('Voir la démo', 'See the demo')}</a>
 			</div>
 		</section>
 	</main>
 
 	<footer class="borne">
 		<p class="marque">Brain Scan</p>
-		<p>Conçu à Lille pendant la Vibe Coding Arena II, les 5 et 6 décembre 2026, par Family Poulet.</p>
-		<p>Nordia est une entreprise fictive : ses pages servent à la démonstration.</p>
+		<p>{t('Conçu à Lille pendant la Vibe Coding Arena II, les 5 et 6 décembre 2026, par Family Poulet.', 'Built in Lille during Vibe Coding Arena II, on 5 and 6 December 2026, by Family Poulet.')}</p>
+		<p>{t('Nordia est une entreprise fictive : ses pages servent à la démonstration.', 'Nordia is a fictional company: its pages are there for the demonstration.')}</p>
 	</footer>
 </div>
 
@@ -145,6 +151,29 @@
 		display: flex;
 		align-items: center;
 		gap: var(--s-lg);
+	}
+	@media (max-width: 60rem) {
+		nav {
+			gap: var(--s-sm);
+			white-space: nowrap;
+		}
+		.marque {
+			font-size: 1.1rem;
+			white-space: nowrap;
+		}
+	}
+	/* The narrowest phones: the brand, the two languages and the one action still share a line. */
+	@media (max-width: 22.5rem) {
+		nav {
+			gap: var(--s-xs);
+		}
+		.marque {
+			font-size: 0.95rem;
+		}
+		.vitrine nav :global(.bouton) {
+			padding-inline: 0.6rem;
+			font-size: 0.8rem;
+		}
 	}
 	.lien-nav {
 		color: var(--encre);

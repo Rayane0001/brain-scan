@@ -1,5 +1,6 @@
 <script lang="ts">
 	import Forme from '@brainscan/cerveau/Forme.svelte';
+	import { l, t } from '#lib/traduire.ts';
 
 	// The problem as one drawing: a question goes down to the pages, the pages disagree, and two AIs do two different things with that.
 	type Props = {
@@ -17,30 +18,30 @@
 
 <section class="probleme borne" id="refus" aria-labelledby="t-refus">
 	<header>
-		<h2 id="t-refus">{pages.length} pages, {reponses} réponses.</h2>
-		<p>Une IA classique en répète une au hasard. Brain Scan l’arrête.</p>
+		<h2 id="t-refus">{pages.length} pages, {reponses} {t('réponses', 'answers')}.</h2>
+		<p>{t('Une IA classique en répète une au hasard. Brain Scan l’arrête.', 'A classic AI repeats one of them at random. Brain Scan stops it.')}</p>
 	</header>
 
 	<div class="schema">
 		<p class="question">{question}</p>
-		<ol class="rang" style:--n={pages.length} aria-label="Ce que disent vos pages">
+		<ol class="rang" style:--n={pages.length} aria-label={t('Ce que disent vos pages', 'What your pages say')}>
 			{#each pages as p (p.url)}
 				<li class="page">
 					<strong>{p.valeur}&nbsp;{unite}</strong>
-					<a href={p.url}>{p.page}</a>
+					<a href={l(p.url)}>{p.page}</a>
 				</li>
 			{/each}
 		</ol>
-		<ul class="rang" style:--n={2} aria-label="Ce que répond l’IA">
+		<ul class="rang" style:--n={2} aria-label={t('Ce que répond l’IA', 'What the AI answers')}>
 			<li class="issue">
-				<span class="qui">Une IA classique</span>
+				<span class="qui">{t('Une IA classique', 'A classic AI')}</span>
 				<strong><del>{donnee}&nbsp;{unite}</del></strong>
-				<span>Déjà répondu à {recus} salariés.</span>
+				<span>{t(`Déjà répondu à ${recus} salariés.`, `Already given to ${recus} employees.`)}</span>
 			</li>
 			<li class="issue avec">
-				<span class="qui">Avec Brain Scan</span>
-				<strong><Forme etat="conflit" /> Pas de réponse.</strong>
-				<span>À choisir par : {responsables}.</span>
+				<span class="qui">{t('Avec Brain Scan', 'With Brain Scan')}</span>
+				<strong><Forme etat="conflit" /> {t('Pas de réponse.', 'No answer.')}</strong>
+				<span>{t('À choisir par :', 'To be chosen by:')} {responsables}.</span>
 			</li>
 		</ul>
 	</div>

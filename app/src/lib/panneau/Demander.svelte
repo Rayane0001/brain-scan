@@ -1,6 +1,7 @@
 <script lang="ts">
 	import { nommer } from '#lib/assistant/reparation.ts';
 	import { enumerer } from '#lib/responsables.ts';
+	import { l, t } from '#lib/traduire.ts';
 	import Marque from './Marque.svelte';
 	import { visible } from './visible.ts';
 	import { vraieQuestion, type Session } from './session.svelte.ts';
@@ -27,16 +28,16 @@
 			poser(question);
 		}}
 	>
-		<label class="etiquette" for="question">Votre question à l'assistant</label>
+		<label class="etiquette" for="question">{t("Votre question à l'assistant", 'Your question to the assistant')}</label>
 		<div class="champ">
 			<input id="question" bind:value={question} autocomplete="off" enterkeyhint="send" maxlength="300" />
-			<button class={{ discret: !question.trim() }} disabled={session.attente}>Demander</button>
+			<button class={{ discret: !question.trim() }} disabled={session.attente}>{t('Demander', 'Ask')}</button>
 		</div>
 	</form>
 	{#if exemple && !session.echange && !session.attente && !session.selection}
 		<!-- Shown while nothing else is going on: a ready-made question, so trying the assistant takes one tap. -->
 		<p class="exemple">
-			Essayez :
+			{t('Essayez :', 'Try:')}
 			<button type="button" onclick={() => poser(exemple)}>{exemple}</button>
 		</p>
 	{/if}
@@ -44,7 +45,7 @@
 
 	<div aria-live="polite">
 		{#if session.attente}
-			<p class="reponse attente">Le modèle cherche…</p>
+			<p class="reponse attente">{t('Le modèle cherche…', 'The model is searching…')}</p>
 		{:else if session.echange}
 			{@const { fait, reponse, par, jetons, recu, panne, autres } = session.echange}
 			{@const equipes = fait ? session.responsables(fait) : []}
@@ -52,17 +53,17 @@
 			{#key session.echange}
 				<div class={['reponse', { refus, vide: !fait }]} data-testid="reponse" {@attach visible('nearest')}>
 					<p class="question">« {session.echange.question} »</p>
-					{#if panne}<p role="alert">IA en panne : {panne}</p>{/if}
+					{#if panne}<p role="alert">{t('IA en panne :', 'AI unavailable:')} {panne}</p>{/if}
 					{#if !fait || !reponse}
 						<p>
 							{panne
-								? 'Je ne peux pas répondre à cette question pour le moment.'
-								: 'Je ne sais pas : aucun fait du cerveau ne répond à cette question.'}
+								? t('Je ne peux pas répondre à cette question pour le moment.', 'I cannot answer this question right now.')
+								: t('Je ne sais pas : aucun fait du cerveau ne répond à cette question.', 'I do not know: no fact in the brain answers this question.')}
 						</p>
-						{#if !panne && vraieQuestion(session.echange.question)}<p class="trace">Question notée : elle manque à la documentation.</p>{/if}
+						{#if !panne && vraieQuestion(session.echange.question)}<p class="trace">{t('Question notée : elle manque à la documentation.', 'Question noted: the documentation lacks it.')}</p>{/if}
 						{#if !panne && session.faits.length}
 							<!-- A miss is not a dead end: what the brain does know, one tap away. -->
-							<p>Ce que le cerveau sait :</p>
+							<p>{t('Ce que le cerveau sait :', 'What the brain knows:')}</p>
 							<ul class="exemple">
 								{#each session.faits.slice(0, 3) as f (f.id)}
 									<li><button type="button" onclick={() => poser(`${f.sujet} ?`)}>{f.sujet} ?</button></li>
@@ -72,36 +73,36 @@
 					{:else if 'refus' in reponse}
 						<p class="trace">{fait.sujet}</p>
 						<p>
-							<strong><Marque etat="conflit" /> Je ne réponds pas :</strong>
-							{reponse.enonces.length} pages se contredisent.
+							<strong><Marque etat="conflit" /> {t('Je ne réponds pas :', 'I am not answering:')}</strong>
+							{reponse.enonces.length} {t('pages se contredisent.', 'pages contradict each other.')}
 						</p>
-						{#if equipes.length}<p>À choisir par : {enumerer(equipes)}.</p>{/if}
+						{#if equipes.length}<p>{t('À choisir par :', 'To be chosen by:')} {enumerer(equipes, t('et', 'and'))}.</p>{/if}
 					{:else}
 						<!-- Which fact was found: a vague question, or one naming an article, gets an answer that says what it is about. -->
 						<p class="trace">{fait.sujet}</p>
 						<p class="valeur"><strong>{reponse.valeur} {reponse.unite}</strong></p>
 						<p>
-							Source :
-							<a href={reponse.source.url} target="_blank" rel="noreferrer">{nommer(reponse.source)}</a>
+							{t('Source :', 'Source:')}
+							<a href={l(reponse.source.url)} target="_blank" rel="noreferrer">{nommer(reponse.source)}</a>
 						</p>
 						{#if session.signale(fait.id)}
-							<p class="signalee">Réponse signalée, à vérifier{equipes.length ? ` par : ${enumerer(equipes)}` : ''}.</p>
+							<p class="signalee">{t(`Réponse signalée, à vérifier${equipes.length ? ` par : ${enumerer(equipes)}` : ''}.`, `Answer flagged, to be checked${equipes.length ? ` by: ${enumerer(equipes, 'and')}` : ''}.`)}</p>
 						{/if}
 					{/if}
 					{#if fait}
 						<p class="trace">
 							{par === 'ia'
-								? `Fait trouvé par le modèle · ${jetons} tokens`
-								: 'Fait trouvé par la recherche, sans modèle · 0 token'}{recu
-								? ' · Réponse gardée : si cette valeur change, la personne sera prévenue.'
+								? t(`Fait trouvé par le modèle · ${jetons} tokens`, `Fact found by the model · ${jetons} tokens`)
+								: t('Fait trouvé par la recherche, sans modèle · 0 token', 'Fact found by search, without a model · 0 tokens')}{recu
+								? t(' · Réponse gardée : si cette valeur change, la personne sera prévenue.', ' · Answer kept: if this value changes, the person will be notified.')
 								: ''}
 						</p>
 						{#if reponse && 'valeur' in reponse && !session.signale(fait.id)}
-							<button class="lien" onclick={() => session.signaler()}>Signaler cette réponse</button>
+							<button class="lien" onclick={() => session.signaler()}>{t('Signaler cette réponse', 'Flag this answer')}</button>
 						{/if}
 						{#if autres.length}
 							<!-- The article named in the question states more than one fact: the others, one tap away. -->
-							<p>Cet article énonce aussi :</p>
+							<p>{t('Cet article énonce aussi :', 'This article also states:')}</p>
 							<ul class="exemple">
 								{#each autres as f (f.id)}
 									<li><button type="button" onclick={() => poser(`${f.sujet} ?`)}>{f.sujet} ?</button></li>

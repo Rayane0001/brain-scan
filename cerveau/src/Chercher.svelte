@@ -1,5 +1,6 @@
 <script lang="ts">
 	import type { Noeud } from '@brainscan/moteur/types.ts';
+	import { traducteur } from './langue.ts';
 
 	// With hundreds or thousands of nodes, typing a few letters is faster than flying around: jump straight to one.
 	let { noeuds, onselect }: { noeuds: Noeud[]; onselect: (id: string) => void } = $props();
@@ -8,6 +9,7 @@
 	const plat = (t: string) => t.toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '');
 	const trouves = $derived(texte.trim() ? noeuds.filter((n) => plat(n.libelle).includes(plat(texte.trim()))).slice(0, 8) : []);
 	const id = $props.id();
+	const tr = traducteur();
 
 	function choisir(n: Noeud) {
 		onselect(n.id);
@@ -16,11 +18,11 @@
 </script>
 
 <div class="chercher">
-	<label class="sr-only" for="chercher-{id}">Chercher un nœud</label>
+	<label class="sr-only" for="chercher-{id}">{tr('Chercher un nœud', 'Search for a node')}</label>
 	<input
 		id="chercher-{id}"
 		type="search"
-		placeholder="Chercher…"
+		placeholder={tr('Chercher…', 'Search…')}
 		autocomplete="off"
 		bind:value={texte}
 		onkeydown={(e) => e.key === 'Enter' && trouves[0] && choisir(trouves[0])}
@@ -32,7 +34,7 @@
 			{/each}
 		</ul>
 	{:else if texte.trim()}
-		<p role="status">Aucun nœud ne contient « {texte.trim()} ».</p>
+		<p role="status">{tr(`Aucun nœud ne contient « ${texte.trim()} ».`, `No node contains “${texte.trim()}”.`)}</p>
 	{/if}
 </div>
 

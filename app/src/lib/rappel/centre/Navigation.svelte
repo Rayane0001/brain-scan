@@ -1,12 +1,13 @@
 <script lang="ts">
 	import { page } from '$app/state';
+	import { chemin } from '#lib/traduire.ts';
 	import { lien } from './bandeau.svelte.ts';
 	import { AVANCE, estAvance, OPERATIONNEL, type Rubrique } from './rubriques.ts';
 
 	// Persistent on desktop; on a phone, a panel the top bar's Menu button opens.
 	let { id, avanceOuvert, ouvert }: { id: string; avanceOuvert: boolean; ouvert: boolean } = $props();
-	const avance = $derived(estAvance(page.url.pathname));
-	const courant = (r: Rubrique) => page.url.pathname.replace(/\/$/, '') === r.chemin;
+	const avance = $derived(estAvance(chemin()));
+	const courant = (r: Rubrique) => chemin().replace(/\/$/, '') === r.chemin;
 </script>
 
 <nav {id} class="navigation" class:ouvert aria-label="Centre de contrôle Rappel">

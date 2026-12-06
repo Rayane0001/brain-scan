@@ -4,12 +4,14 @@
 	import Consigne from './Consigne.svelte';
 	import Forme from './Forme.svelte';
 	import Legende from './Legende.svelte';
+	import { traducteur } from './langue.ts';
 	import Menu, { type Ouvert } from './Menu.svelte';
 	import type { Scene } from './scene.ts';
 
 	// 3D brain, same props as the flat one. three.js loads in the browser only; every node is also
 	// a real button laid over its neuron, so the mouse, the keyboard and the tests use the same thing.
 	let { noeuds, liens, etats, selection, chemin, onde, onselect, onlien, actions, halo: haloDepart = false, differe = false }: PropsCerveau & { halo?: boolean; differe?: boolean } = $props();
+	const tr = traducteur();
 
 	let toile: HTMLCanvasElement;
 	const boutons = $state<HTMLElement[]>([]);
@@ -40,15 +42,15 @@
 		const propres =
 			'noeud' in cible
 				? [
-						{ libelle: 'Ouvrir la fiche', action: () => onselect(cible.noeud) },
-						...(onlien ? [{ libelle: 'Relier à un autre nœud…', action: () => ((relier = true), (premier = cible.noeud)) }] : []),
+						{ libelle: tr('Ouvrir la fiche', 'Open the sheet'), action: () => onselect(cible.noeud) },
+						...(onlien ? [{ libelle: tr('Relier à un autre nœud…', 'Link to another node…'), action: () => ((relier = true), (premier = cible.noeud)) }] : []),
 						isole === cible.noeud
-							? { libelle: 'Tout afficher', action: () => (isole = null) }
-							: { libelle: 'Isoler avec ses voisins', action: () => (isole = cible.noeud) }
+							? { libelle: tr('Tout afficher', 'Show everything'), action: () => (isole = null) }
+							: { libelle: tr('Isoler avec ses voisins', 'Isolate with its neighbours'), action: () => (isole = cible.noeud) }
 					]
 				: [
-						{ libelle: `Aller à « ${libelle(cible.source)} »`, action: () => onselect(cible.source) },
-						{ libelle: `Aller à « ${libelle(cible.cible)} »`, action: () => onselect(cible.cible) }
+						{ libelle: tr(`Aller à « ${libelle(cible.source)} »`, `Go to “${libelle(cible.source)}”`), action: () => onselect(cible.source) },
+						{ libelle: tr(`Aller à « ${libelle(cible.cible)} »`, `Go to “${libelle(cible.cible)}”`), action: () => onselect(cible.cible) }
 					];
 		const titre = 'noeud' in cible ? libelle(cible.noeud) : `${libelle(cible.source)} ↔ ${libelle(cible.cible)}`;
 		menu = { x: Math.min(x, innerWidth - 230), y: Math.min(y, innerHeight - 220), titre, entrees: [...propres, ...(actions?.(cible) ?? [])] };
@@ -70,7 +72,7 @@
 	}
 
 	const id = $props.id();
-	const nomEtat: Record<EtatNoeud, string> = { neutre: '', accorde: 'accordé', conflit: 'en conflit', desynchronise: 'à réparer' };
+	const nomEtat: Record<EtatNoeud, string> = { neutre: '', accorde: tr('accordé', 'settled'), conflit: tr('en conflit', 'in conflict'), desynchronise: tr('à réparer', 'to repair') };
 	const libelle = (id: string) => noeuds.find((n) => n.id === id)?.libelle ?? id;
 
 	function choisir(id: string) {
@@ -165,7 +167,7 @@
 		oncontextmenu={surToile}
 	></canvas>
 
-	<div class="calque" role="group" aria-label="Cerveau de l'entreprise">
+	<div class="calque" role="group" aria-label={tr("Cerveau de l'entreprise", 'The company’s brain')}>
 		{#each noeuds as n, i (n.id)}
 			{@const etat = etats[n.id] ?? 'neutre'}
 			<!-- The rotation holds while a neuron is pointed at or focused, so its label never slides away. -->
@@ -204,20 +206,20 @@
 	<div class="outils">
 		<Chercher {noeuds} {onselect} />
 		{#if onlien}
-			<button aria-pressed={relier} onclick={basculerRelier} title="Créer une relation entre deux nœuds">Relier</button>
+			<button aria-pressed={relier} onclick={basculerRelier} title={tr('Créer une relation entre deux nœuds', 'Create a relation between two nodes')}>{tr('Relier', 'Link')}</button>
 		{/if}
-		<button aria-pressed={liste} onclick={() => (liste = !liste)} disabled={!!erreur} title="Tous les nœuds en liste, au clavier">Liste</button>
-		<button class="affichage" popovertarget="affichage-{id}" disabled={!scene} aria-label="Options d'affichage" title="Options d'affichage">
+		<button aria-pressed={liste} onclick={() => (liste = !liste)} disabled={!!erreur} title={tr('Tous les nœuds en liste, au clavier', 'Every node as a list, for the keyboard')}>{tr('Liste', 'List')}</button>
+		<button class="affichage" popovertarget="affichage-{id}" disabled={!scene} aria-label={tr("Options d'affichage", 'Display options')} title={tr("Options d'affichage", 'Display options')}>
 			<svg viewBox="0 0 16 16" aria-hidden="true"><circle cx="3" cy="8" r="1.2" /><circle cx="8" cy="8" r="1.2" /><circle cx="13" cy="8" r="1.2" /></svg>
 		</button>
 		<div id="affichage-{id}" popover class="options">
-			<label><input type="checkbox" bind:checked={halo} /> Halo néon</label>
-			<label><input type="checkbox" bind:checked={silhouette} /> Contour du cerveau</label>
-			<label><input type="checkbox" bind:checked={conflitsSeuls} /> Seulement ce qui demande un humain</label>
+			<label><input type="checkbox" bind:checked={halo} /> {tr('Halo néon', 'Neon glow')}</label>
+			<label><input type="checkbox" bind:checked={silhouette} /> {tr('Contour du cerveau', 'Brain outline')}</label>
+			<label><input type="checkbox" bind:checked={conflitsSeuls} /> {tr('Seulement ce qui demande un humain', 'Only what needs a human')}</label>
 		</div>
 	</div>
 	{#if liste}
-		<button class="fermer-liste" onclick={() => (liste = false)} aria-label="Fermer la liste">✕</button>
+		<button class="fermer-liste" onclick={() => (liste = false)} aria-label={tr('Fermer la liste', 'Close the list')}>✕</button>
 	{/if}
 
 	<Legende />

@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { t } from '#lib/traduire.ts';
 	import { persisterSession } from './persistance.svelte.ts';
 	import { ecrire, lire } from './sauvegarde.ts';
 	import type { Session } from './session.svelte.ts';
@@ -25,15 +26,15 @@
 			session.restaurer(lire(await fichier.text(), session.donnees));
 			message = `${fichier.name} importé.`;
 		} catch (erreur) {
-			message = `Import refusé : ${(erreur as Error).message}`;
+			message = `${t('Import refusé :', 'Import refused:')} ${(erreur as Error).message}`;
 		}
 		e.currentTarget.value = '';
 	}
 </script>
 
 <div class="sauvegarde">
-	<button class="discret" onclick={exporter}>Exporter</button>
-	<label class="bouton discret">Importer<input type="file" accept="application/json,.json" onchange={importer} /></label>
+	<button class="discret" onclick={exporter}>{t('Exporter', 'Export')}</button>
+	<label class="bouton discret">{t('Importer', 'Import')}<input type="file" accept="application/json,.json" onchange={importer} /></label>
 	{#if message || persistance.message}<p class="trace" role="status">{message || persistance.message}</p>{/if}
 </div>
 

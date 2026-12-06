@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { en, t } from '#lib/traduire.ts';
 	import { guider, TEMPS } from './guide.ts';
 	import type { Session } from './session.svelte.ts';
 
@@ -13,8 +14,9 @@
 			approuve: session.approuve,
 			choisi: session.faitChoisi,
 			echange: session.echange
-		})
+		}, en())
 	);
+	const TEMPS_EN = ['See', 'Decide', 'Repair'];
 
 	function agir() {
 		const action = guide.action;
@@ -25,12 +27,12 @@
 	}
 </script>
 
-<section aria-label="Prochaine étape">
+<section aria-label={t('Prochaine étape', 'Next step')}>
 	<ol>
 		{#each TEMPS as temps, i (temps)}
 			<li class={{ fait: i < guide.temps }} aria-current={i === guide.temps ? 'step' : undefined}>
 				<span>{i + 1}</span>
-				{temps}
+				{t(temps, TEMPS_EN[i])}
 			</li>
 		{/each}
 	</ol>
@@ -41,7 +43,7 @@
 		</button>
 	{:else if guide.temps === TEMPS.length && connecter}
 		<!-- The journey is over: a brain without contradiction is one an AI can be plugged into. -->
-		<a class="bouton" href={connecter}>Connecter votre IA</a>
+		<a class="bouton" href={connecter}>{t('Connecter votre IA', 'Connect your AI')}</a>
 	{/if}
 </section>
 

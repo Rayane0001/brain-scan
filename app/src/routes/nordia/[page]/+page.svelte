@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { l } from '#lib/traduire.ts';
 	import { decouperCitations } from '#lib/citations.ts';
 	import type { PageProps } from './$types';
 
@@ -7,7 +8,7 @@
 
 <svelte:head><title>{data.page} · Nordia</title></svelte:head>
 
-<p class="fil"><a href="/nordia">Handbook</a> / {data.page}</p>
+<p class="fil"><a href={l('/nordia')}>Handbook</a> / {data.page}</p>
 <h1>{data.page}</h1>
 {#each data.sections as s (s.id)}
 	<section id={s.ancre} aria-labelledby="t-{s.ancre}">

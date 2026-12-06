@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { t } from '#lib/traduire.ts';
 	import { DES_DOCUMENTS, type TypeNoeud } from '@brainscan/moteur/types.ts';
 	import Repli from './Repli.svelte';
 	import { TYPES } from './types-noeud.ts';
@@ -10,7 +11,7 @@
 	const choix = (Object.keys(TYPES) as TypeNoeud[]).filter((t) => !DES_DOCUMENTS.includes(t));
 </script>
 
-<Repli id="titre-ajouter" titre="Ajouter au cerveau">
+<Repli id="titre-ajouter" titre={t('Ajouter au cerveau', 'Add to the brain')}>
 	<form
 		onsubmit={(e) => {
 			e.preventDefault();
@@ -21,14 +22,14 @@
 	>
 		<label for="type-noeud">Type</label>
 		<select id="type-noeud" name="type">
-			{#each choix as t (t)}<option value={t}>{TYPES[t]}</option>{/each}
+			{#each choix as type (type)}<option value={type}>{TYPES[type]}</option>{/each}
 		</select>
-		<label for="nom-noeud">Nom</label>
+		<label for="nom-noeud">{t('Nom', 'Name')}</label>
 		<div class="champ">
-			<input id="nom-noeud" name="nom" required pattern=".*\S.*" maxlength="80" placeholder="ex. Responsable paie, Marché PME" />
-			<button>Ajouter</button>
+			<input id="nom-noeud" name="nom" required pattern=".*\S.*" maxlength="80" placeholder={t('ex. Responsable paie, Marché PME', 'e.g. Payroll manager, SME market')} />
+			<button>{t('Ajouter', 'Add')}</button>
 		</div>
-		<p class="trace">Les liens proposés restent à valider.</p>
+		<p class="trace">{t('Les liens proposés restent à valider.', 'The proposed links still have to be approved.')}</p>
 	</form>
 </Repli>
 

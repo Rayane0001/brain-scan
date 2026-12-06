@@ -1,16 +1,17 @@
 <script lang="ts">
 	import type { Correction, EtatCorrection } from '@brainscan/moteur/rappel/index.ts';
 	import { couper } from '#lib/assistant/reparation.ts';
+	import { t } from '#lib/traduire.ts';
 	import { ROUTINE } from '../panneau/rappel.svelte.ts';
 	import type { Session } from '../panneau/session.svelte';
 
 	// `deplie`: the message to a person is open; the panel keeps it folded, three near-identical letters are a wall.
 	let { correction, session, faitId, lectureSeule = false, deplie = false }: { correction: Correction; session: Session; faitId?: string; lectureSeule?: boolean; deplie?: boolean } = $props();
 	const etats: Record<EtatCorrection, string> = {
-		a_rediger: 'Rédaction en cours', proposee: 'À approuver', approuvee: 'Approuvée',
-		envoyee_simulee: 'Envoi simulé', rejetee: 'Rejetée', revue_manuelle: 'Revue manuelle', obsolete: 'Obsolète'
+		a_rediger: t('Rédaction en cours', 'Being drafted'), proposee: t('À approuver', 'To approve'), approuvee: t('Approuvée', 'Approved'),
+		envoyee_simulee: t('Envoi simulé', 'Sent (simulated)'), rejetee: t('Rejetée', 'Rejected'), revue_manuelle: t('Revue manuelle', 'Manual review'), obsolete: t('Obsolète', 'Obsolete')
 	};
-	const modes = { ia: 'rédigé par l’IA', secours: 'texte de secours', injecte: 'texte injecté' };
+	const modes = { ia: t('rédigé par l’IA', 'written by the AI'), secours: t('texte de secours', 'fallback text'), injecte: t('texte injecté', 'injected text') };
 	// A text that is not the model's is said only when that is news: a fallback after a failure, not the routine swap.
 	const raison = $derived(ROUTINE.includes(session.raisons[correction.id]) ? '' : session.raisons[correction.id]);
 	const origine = $derived(correction.proposition && (correction.proposition.mode !== 'secours' || raison) ? modes[correction.proposition.mode] : null);
@@ -41,11 +42,11 @@
 			{@const [avant, valeur, apres] = couper(correction.proposition.texte, fait.verite)}
 			<blockquote class="texte">{avant}{#if valeur}<mark>{valeur}</mark>{/if}{apres}</blockquote>
 			{#if session.corrections.some((c) => c.section.id === section && c.valide)}
-				<p class="trace">✓ Vérifié par le code</p>
+				<p class="trace">✓ {t('Vérifié par le code', 'Checked by the code')}</p>
 			{/if}
 		{:else}
 			<details open={deplie}>
-				<summary>Lire le message</summary>
+				<summary>{t('Lire le message', 'Read the message')}</summary>
 				<p><strong>{correction.proposition.objet}</strong></p>
 				<p class="texte">{correction.proposition.texte}</p>
 			</details>
@@ -55,26 +56,26 @@
 {#if estPage && correction.etat === 'approuvee' && correction.proposition}
 	{@const texte = correction.proposition.texte}
 	<div class="actions">
-		<button class="discret" onclick={() => copier(texte)}>{copie === 'faite' ? 'Texte copié' : 'Copier le texte corrigé'}</button>
+		<button class="discret" onclick={() => copier(texte)}>{copie === 'faite' ? t('Texte copié', 'Text copied') : t('Copier le texte corrigé', 'Copy the corrected text')}</button>
 	</div>
-	{#if copie === 'refusee'}<p role="alert">Le navigateur a refusé l'accès au presse-papiers : sélectionnez le texte à la main.</p>{/if}
+	{#if copie === 'refusee'}<p role="alert">{t("Le navigateur a refusé l'accès au presse-papiers : sélectionnez le texte à la main.", 'The browser refused access to the clipboard: select the text by hand.')}</p>{/if}
 {/if}
 {#if editable}
 	<div class="actions">
 		{#if correction.etat === 'proposee'}
 			{#if correction.cible.type === 'page'}
 				{@const section = correction.cible.section}
-				<button onclick={() => session.approuverPage(fait!.id, section)}>Approuver la correction</button>
+				<button onclick={() => session.approuverPage(fait!.id, section)}>{t('Approuver la correction', 'Approve the correction')}</button>
 				{#if session.modele}
-					<button class="discret" onclick={() => session.reformuler(fait!.id, section)}>Reformuler avec l'IA</button>
+					<button class="discret" onclick={() => session.reformuler(fait!.id, section)}>{t("Reformuler avec l'IA", 'Rephrase with the AI')}</button>
 				{/if}
 			{:else}
-				<button onclick={() => session.approuver(correction)}>Approuver</button>
+				<button onclick={() => session.approuver(correction)}>{t('Approuver', 'Approve')}</button>
 			{/if}
 		{/if}
 		{#if correction.etat === 'approuvee' && correction.cible.type === 'personne'}
 			{@const recu = correction.cible.recus[0]}
-			<button onclick={() => session.prevenir(recu)}>Envoyer (simulé)</button>
+			<button onclick={() => session.prevenir(recu)}>{t('Envoyer (simulé)', 'Send (simulated)')}</button>
 		{/if}
 		{#if correction.etat === 'revue_manuelle' && session.peutRediger(correction)}
 			<button disabled={session.redactions.has(correction.id)} onclick={() => {
@@ -82,21 +83,21 @@
 					void session.reformuler(fait.id, correction.cible.section);
 				} else session.reprendreRedaction(correction);
 			}}>
-				{session.redactions.has(correction.id) ? 'Rédaction en cours' : 'Rédiger à nouveau'}
+				{session.redactions.has(correction.id) ? t('Rédaction en cours', 'Being drafted') : t('Rédiger à nouveau', 'Draft again')}
 			</button>
 		{/if}
 		{#if correction.etat !== 'revue_manuelle'}
-			<button class="discret" onclick={() => session.revue(correction.id)}>Revue manuelle</button>
+			<button class="discret" onclick={() => session.revue(correction.id)}>{t('Revue manuelle', 'Manual review')}</button>
 		{/if}
-		<button class="discret" aria-expanded={rejette} onclick={() => rejette = !rejette}>Rejeter</button>
+		<button class="discret" aria-expanded={rejette} onclick={() => rejette = !rejette}>{t('Rejeter', 'Reject')}</button>
 	</div>
 	{#if rejette}
 		<form onsubmit={(e) => {
 			e.preventDefault();
 			session.rejeter(correction.id, motif);
 		}}>
-			<label>Motif du rejet <input bind:value={motif} required /></label>
-			<button>Confirmer le rejet</button>
+			<label>{t('Motif du rejet', 'Reason for rejecting')} <input bind:value={motif} required /></label>
+			<button>{t('Confirmer le rejet', 'Confirm the rejection')}</button>
 		</form>
 	{/if}
 {/if}

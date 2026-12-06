@@ -4,6 +4,8 @@
 	import { persisterSession } from '#lib/panneau/persistance.svelte.ts';
 	import { lireSession } from '#lib/panneau/contexte.ts';
 	import { page } from '$app/state';
+	import Langue from '#lib/Langue.svelte';
+	import { chemin } from '#lib/traduire.ts';
 	import { creerBandeau, GENRES, lien, type Bandeau } from '#lib/rappel/centre/bandeau.svelte.ts';
 	import Navigation from '#lib/rappel/centre/Navigation.svelte';
 	import { incidentDe } from '#lib/rappel/centre/choix.ts';
@@ -18,8 +20,8 @@
 	let ouvrir: HTMLButtonElement;
 	afterNavigate(() => (menu = false));
 
-	const avance = $derived(estAvance(page.url.pathname));
-	const ici = $derived(rubrique(page.url.pathname));
+	const avance = $derived(estAvance(chemin()));
+	const ici = $derived(rubrique(chemin()));
 	const incident = $derived(incidentDe(session, page.url, ici?.chemin !== '/scan/rappel/recus'));
 	const actuel: Bandeau = $derived(bandeau.actuel ?? {
 		genre: avance ? 'simulation' : 'session',
@@ -63,6 +65,7 @@
 					<div class="genre {actuel.genre}"><dt class="sr">Nature des données</dt><dd data-testid="contexte-genre">{GENRES[actuel.genre]}</dd></div>
 				{/if}
 			</dl>
+			<Langue />
 		</div>
 		<main id="contenu" tabindex="-1">
 			{#if persistance.message.startsWith('Sauvegarde ignorée')}<p role="status">{persistance.message}</p>{/if}

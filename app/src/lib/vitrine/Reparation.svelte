@@ -1,5 +1,6 @@
 <script lang="ts">
 	import Forme from '@brainscan/cerveau/Forme.svelte';
+	import { l, t } from '#lib/traduire.ts';
 
 	// The repair as three steps in a row, then the proof: the same question, now answered with its source.
 	type Props = {
@@ -17,38 +18,38 @@
 
 <section class="reparation borne" aria-labelledby="t-reparer">
 	<header>
-		<h2 id="t-reparer">Un humain choisit. Brain Scan répare.</h2>
-		<p>L’IA ne décide jamais à votre place.</p>
+		<h2 id="t-reparer">{t('Un humain choisit. Brain Scan répare.', 'A human chooses. Brain Scan repairs.')}</h2>
+		<p>{t('L’IA ne décide jamais à votre place.', 'The AI never decides for you.')}</p>
 	</header>
 
 	<ol class="etapes">
 		<li>
-			<h3><b>1</b> Un humain choisit</h3>
+			<h3><b>1</b> {t('Un humain choisit', 'A human chooses')}</h3>
 			<ul class="choix">
 				{#each valeurs as v (v)}
 					<li class={{ retenue: v === valeur }}>
 						<strong>{v}&nbsp;{unite}</strong>
-						<em>{#if v === valeur}<Forme etat="accorde" /> Retenue{:else}Écartée{/if}</em>
+						<em>{#if v === valeur}<Forme etat="accorde" /> {t('Retenue', 'Kept')}{:else}{t('Écartée', 'Dismissed')}{/if}</em>
 					</li>
 				{/each}
 			</ul>
 		</li>
 		<li>
-			<h3><b>2</b> {fausses.length} pages corrigées</h3>
+			<h3><b>2</b> {fausses.length} {t('pages corrigées', 'pages corrected')}</h3>
 			<ul class="lignes">
 				{#each fausses as s (s.url)}
 					<li>
-						<a href={s.url}>{s.page}</a>
+						<a href={l(s.url)}>{s.page}</a>
 						<span class="diff"><del>{s.valeur}</del><i aria-hidden="true"></i><ins>{valeur}&nbsp;{unite}</ins></span>
 					</li>
 				{/each}
 			</ul>
 		</li>
 		<li>
-			<h3><b>3</b> {personnes.length} personnes prévenues</h3>
+			<h3><b>3</b> {personnes.length} {t('personnes prévenues', 'people notified')}</h3>
 			<ul class="lignes">
 				{#each personnes as p (p)}
-					<li>{p} <span class="fait"><Forme etat="accorde" /> correctif envoyé</span></li>
+					<li>{p} <span class="fait"><Forme etat="accorde" /> {t('correctif envoyé', 'fix sent')}</span></li>
 				{/each}
 			</ul>
 		</li>
@@ -57,7 +58,7 @@
 	<p class="preuve">
 		<span>{question}</span>
 		<strong>{valeur}&nbsp;{unite}</strong>
-		<a href={source.url}>{source.page}, {source.titre}</a>
+		<a href={l(source.url)}>{source.page}, {source.titre}</a>
 	</p>
 </section>
 

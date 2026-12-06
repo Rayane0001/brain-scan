@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { t } from '#lib/traduire.ts';
 	import type { Proposition } from '@brainscan/moteur/agent.ts';
 	import { TYPES } from './types-noeud.ts';
 	import type { Session } from './session.svelte.ts';
@@ -10,16 +11,16 @@
 	// Only what this brain can act on: pasted pages have no tools nor teams to relate.
 	const present = (type: string) => session.noeuds.some((n) => n.type === type);
 	const exemples = $derived([
-		'Quels conflits trancher en premier, et pourquoi ?',
-		...(present('outil') && present('equipe') ? ['Relie les outils aux équipes qui les utilisent'] : []),
-		'Quels rôles manquent au cerveau ?'
+		t('Quels conflits trancher en premier, et pourquoi ?', 'Which conflicts should be settled first, and why?'),
+		...(present('outil') && present('equipe') ? [t('Relie les outils aux équipes qui les utilisent', 'Link the tools to the teams that use them')] : []),
+		t('Quels rôles manquent au cerveau ?', 'Which roles are missing from the brain?')
 	]);
 	const DROITS = [
-		['ajout', 'ajouter des nœuds'],
-		['lien', 'relier des nœuds'],
-		['suppression', 'retirer des nœuds ajoutés'],
-		['retrait', 'retirer des liens'],
-		['choix', 'choisir la valeur d’un conflit']
+		['ajout', t('ajouter des nœuds', 'add nodes')],
+		['lien', t('relier des nœuds', 'link nodes')],
+		['suppression', t('retirer des nœuds ajoutés', 'remove added nodes')],
+		['retrait', t('retirer des liens', 'remove links')],
+		['choix', t('choisir la valeur d’un conflit', 'choose the value of a conflict')]
 	] as const;
 	let consigne = $state('');
 	// Applied or set aside, per proposal object: a new answer brings new objects, so this needs no reset.
@@ -50,25 +51,25 @@
 			lancer(consigne);
 		}}
 	>
-		<label class="etiquette" id="titre-agent" for="consigne">Demander à l'IA d'agir sur le cerveau</label>
+		<label class="etiquette" id="titre-agent" for="consigne">{t("Demander à l'IA d'agir sur le cerveau", 'Ask the AI to act on the brain')}</label>
 		<div class="champ">
-			<input id="consigne" bind:value={consigne} autocomplete="off" maxlength="500" placeholder="ex. quels faits n’ont pas de responsable ?" />
-			<button disabled={session.attente}>Lancer</button>
+			<input id="consigne" bind:value={consigne} autocomplete="off" maxlength="500" placeholder={t('ex. quels faits n’ont pas de responsable ?', 'e.g. which facts have no owner?')} />
+			<button disabled={session.attente}>{t('Lancer', 'Run')}</button>
 		</div>
 	</form>
-	<p class="trace">Elle cherche, lit les pages et les voisins, puis propose. Ce que vous l'autorisez à faire, elle l'applique seule.</p>
+	<p class="trace">{t("Elle cherche, lit les pages et les voisins, puis propose. Ce que vous l'autorisez à faire, elle l'applique seule.", 'It searches, reads the pages and their neighbours, then proposes. What you allow it to do, it applies on its own.')}</p>
 	{#if session.incidentsActifs.length}
-		<p class="trace">L’agent peut aussi lire les incidents Rappel et leurs reçus pseudonymisés.</p>
+		<p class="trace">{t('L’agent peut aussi lire les incidents Rappel et leurs reçus pseudonymisés.', 'The agent can also read the Rappel incidents and their pseudonymised receipts.')}</p>
 	{/if}
 	<fieldset>
-		<legend>Sans vous demander, l'IA peut :</legend>
+		<legend>{t("Sans vous demander, l'IA peut :", 'Without asking you, the AI may:')}</legend>
 		{#each DROITS as [type, libelle] (type)}
 			<label><input type="checkbox" checked={session.autorise.includes(type)} onchange={(e) => session.autoriser(type, e.currentTarget.checked)} /> {libelle}</label>
 		{/each}
 	</fieldset>
 
 	{#if !session.conseil}
-		<ul class="exemples" aria-label="Demandes préparées">
+		<ul class="exemples" aria-label={t('Demandes préparées', 'Ready-made requests')}>
 			{#each exemples as exemple (exemple)}
 				<li><button type="button" class="discret" onclick={() => lancer(exemple)}>{exemple}</button></li>
 			{/each}
@@ -81,12 +82,12 @@
 			<div class={['conseil', { attente: session.attente && !texte && !panne }]} data-testid="conseil">
 				<p class="question">« {demande} »</p>
 				{#if panne}
-					<p role="alert">IA en panne : {panne}</p>
+					<p role="alert">{t('IA en panne :', 'AI unavailable:')} {panne}</p>
 				{:else if session.attente && !texte}
-					<p>L'agent lit le cerveau…</p>
+					<p>{t("L'agent lit le cerveau…", 'The agent is reading the brain…')}</p>
 				{:else}
 					{#if texte}<p class="texte">{texte}</p>{/if}
-					{#if !propositions.length}<p class="trace">Aucune modification proposée.</p>{/if}
+					{#if !propositions.length}<p class="trace">{t('Aucune modification proposée.', 'No change proposed.')}</p>{/if}
 					<ol>
 						{#each propositions as p, i (i)}
 							{@const etat = traitees.get(p) ?? (appliquees.includes(p) ? 'auto' : undefined)}
@@ -96,18 +97,18 @@
 									<p><b>{decrire(p)}</b></p>
 									<q>{p.raison}</q>
 									{#if etat === 'appliquee' || etat === 'auto'}
-										<p class="trace">{etat === 'auto' ? "Appliquée par l'IA, autorisée" : 'Appliquée'} · annulable dans l'historique.</p>
+										<p class="trace">{etat === 'auto' ? t("Appliquée par l'IA, autorisée", 'Applied by the AI, allowed') : t('Appliquée', 'Applied')} · {t("annulable dans l'historique.", 'can be undone in the history.')}</p>
 									{:else if perimee}
-										<p class="trace">Plus applicable : {perimee}</p>
+										<p class="trace">{t('Plus applicable :', 'No longer applicable:')} {perimee}</p>
 									{:else}
 										<div class="actions">
 											<button
 												onclick={() => {
 													session.appliquer(p);
 													marquer(p, 'appliquee');
-												}}>Appliquer</button
+												}}>{t('Appliquer', 'Apply')}</button
 											>
-											<button class="discret" onclick={() => marquer(p, 'ecartee')}>Écarter</button>
+											<button class="discret" onclick={() => marquer(p, 'ecartee')}>{t('Écarter', 'Dismiss')}</button>
 										</div>
 									{/if}
 								</li>

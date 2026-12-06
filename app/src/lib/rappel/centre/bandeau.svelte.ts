@@ -1,3 +1,4 @@
+import { l } from '#lib/traduire.ts';
 import { getContext, setContext } from 'svelte';
 
 // The shell's context bar is fed by whichever view is on screen: session data or a synthetic simulation.
@@ -39,5 +40,5 @@ export function lien(chemin: string, url: { searchParams: { get(nom: string): st
 		else params.set(k, v);
 	}
 	const q = params.toString();
-	return q ? `${chemin}?${q}` : chemin;
+	return l(q ? `${chemin}?${q}` : chemin);
 }

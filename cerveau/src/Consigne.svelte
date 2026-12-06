@@ -1,21 +1,24 @@
 <script lang="ts">
+	import { traducteur } from './langue.ts';
+
 	// The one line that says what is going on over the brain: the scan count, the isolated node, or what link mode expects next.
 	// In list mode it becomes the list's header, so it never sits on top of the rows.
 	type Props = { relier: boolean; premier: string | null; isole: string | null; trouves: number | null; liste: boolean; onannuler: () => void };
 	let { relier, premier, isole, trouves, liste, onannuler }: Props = $props();
+	const tr = traducteur();
 </script>
 
 <p class={['consigne', { mode: relier, liste }]} aria-live="polite">
 	{#if relier}
-		<b>Relier</b>
-		<span class={['pas', { fait: premier !== null }]}><i>1</i>{premier ?? 'Cliquez un premier nœud'}</span>
-		<span class={['pas', { attente: premier === null }]}><i>2</i>Cliquez le second</span>
-		<button onclick={onannuler}>Annuler</button>
+		<b>{tr('Relier', 'Link')}</b>
+		<span class={['pas', { fait: premier !== null }]}><i>1</i>{premier ?? tr('Cliquez un premier nœud', 'Click a first node')}</span>
+		<span class={['pas', { attente: premier === null }]}><i>2</i>{tr('Cliquez le second', 'Click the second one')}</span>
+		<button onclick={onannuler}>{tr('Annuler', 'Cancel')}</button>
 	{:else if isole}
-		Voisins de « {isole} »
-		<small>Échap pour tout afficher</small>
+		{tr(`Voisins de « ${isole} »`, `Neighbours of “${isole}”`)}
+		<small>{tr('Échap pour tout afficher', 'Esc to show everything')}</small>
 	{:else if trouves !== null}
-		Scan · <strong>{trouves}</strong> {trouves > 1 ? 'faits' : 'fait'} en conflit
+		Scan · <strong>{trouves}</strong> {tr(`${trouves > 1 ? 'faits' : 'fait'} en conflit`, `${trouves > 1 ? 'facts' : 'fact'} in conflict`)}
 	{/if}
 </p>
 

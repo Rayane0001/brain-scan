@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { t } from '#lib/traduire.ts';
 	import { jour } from '#lib/assistant/reparation.ts';
 	import type { Session } from './session.svelte.ts';
 
@@ -16,16 +17,16 @@
 </script>
 
 <section id="suivi" aria-labelledby="titre-suivi">
-	<h2 class="etiquette" id="titre-suivi">Remonté par l'assistant</h2>
+	<h2 class="etiquette" id="titre-suivi">{t("Remonté par l'assistant", 'Raised by the assistant')}</h2>
 
 	{#if signalees.length}
-		<h3>Réponses signalées · {signalees.length}</h3>
+		<h3>{t('Réponses signalées', 'Flagged answers')} · {signalees.length}</h3>
 		<ul>
 			{#each signalees as s (s.fait)}
 				<li>
 					<button class="ligne" onclick={() => session.selectionner(s.fait)}>
 						<span>{s.sujet}</span>
-						<small>{s.valeur} {s.unite} · le {jour(s.date)}</small>
+						<small>{s.valeur} {s.unite} · {t('le', 'on')} {jour(s.date)}</small>
 					</button>
 				</li>
 			{/each}
@@ -33,14 +34,14 @@
 	{/if}
 
 	{#if questions.length}
-		<h3>Questions sans réponse · {questions.length}</h3>
-		<p class="trace">Aucune page n'y répond : c'est ce qui manque à la documentation.</p>
+		<h3>{t('Questions sans réponse', 'Unanswered questions')} · {questions.length}</h3>
+		<p class="trace">{t("Aucune page n'y répond : c'est ce qui manque à la documentation.", 'No page answers them: this is what the documentation lacks.')}</p>
 		<ul>
 			{#each questions as q (q.question)}
 				<li class="question">
-					<span>« {q.question} »{q.fois > 1 ? ` · posée ${q.fois} fois` : ''}</span>
-					<button class="discret fermer" aria-label="Retirer la question « {q.question} »" onclick={() => session.oublierQuestion(q.question)}>
-						Retirer
+					<span>« {q.question} »{q.fois > 1 ? t(` · posée ${q.fois} fois`, ` · asked ${q.fois} times`) : ''}</span>
+					<button class="discret fermer" aria-label={t(`Retirer la question « ${q.question} »`, `Remove the question “${q.question}”`)} onclick={() => session.oublierQuestion(q.question)}>
+						{t('Retirer', 'Remove')}
 					</button>
 				</li>
 			{/each}

@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { t } from '#lib/traduire.ts';
 	import Repli from './Repli.svelte';
 	import type { Entree, Session } from './session.svelte.ts';
 
@@ -9,35 +10,35 @@
 	const heure = (date: string) => new Date(date).toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' });
 	const nom = (id: string) => session.noeuds.find((n) => n.id === id)?.libelle ?? id;
 	const sujet = (d: Entree) => ('fait' in d ? d.fait : 'noeud' in d ? d.noeud.id : 'lien' in d ? d.lien.source : 'avant' in d ? d.cible : null);
-	const LIENS = { liaison: 'Relié', deliaison: 'Délié', validation: 'Lien validé', devalidation: 'Lien à revoir' };
+	const LIENS = { liaison: t('Relié', 'Linked'), deliaison: t('Délié', 'Unlinked'), validation: t('Lien validé', 'Link approved'), devalidation: t('Lien à revoir', 'Link to review') };
 	const pluriel = (n: number, mot: string) => `${n} ${mot}${n > 1 ? 's' : ''}`;
 </script>
 
-<Repli id="titre-journal" titre="Historique · {session.journal.length}">
+<Repli id="titre-journal" titre="{t('Historique', 'History')} · {session.journal.length}">
 	<ol>
 		{#each session.journal.toReversed() as d, i (d.id)}
 			<li class={`j-${d.type}`}>
 				<button class="discret ligne" onclick={() => session.selectionner(sujet(d))}>
 					{#if 'annulees' in d}
-						<span class="sujet">Retour avant {d.vers}</span>
+						<span class="sujet">{t('Retour avant', 'Back to before')} {d.vers}</span>
 						<span><small>{pluriel(d.annulees.length, 'changement')} défait{d.annulees.length > 1 ? 's' : ''}</small></span>
 					{:else if 'lien' in d}
 						<span class="sujet">{nom(d.lien.source)} ↔ {nom(d.lien.cible)}</span>
 						<span><b>{LIENS[d.type]}</b></span>
 					{:else if 'avant' in d}
 						<span class="sujet">{d.apres}</span>
-						<span><b>Renommé</b> <s>{d.avant}</s></span>
+						<span><b>{t('Renommé', 'Renamed')}</b> <s>{d.avant}</s></span>
 					{:else if 'pages' in d}
 						{@const quoi = [d.pages.length && pluriel(d.pages.length, 'page'), d.personnes.length && pluriel(d.personnes.length, 'personne')].filter(Boolean)}
 						<span class="sujet">{d.sujet}</span>
 						<span>
-							<b>{d.type === 'approbation' ? 'Réparation approuvée' : 'Réparation retirée'}</b>
+							<b>{d.type === 'approbation' ? t('Réparation approuvée', 'Repair approved') : t('Réparation retirée', 'Repair withdrawn')}</b>
 							<small>{quoi.join(', ')}</small>
 						</span>
 					{:else if 'noeud' in d}
 						<span class="sujet">{d.noeud.libelle}</span>
 						<span>
-							<b>{d.type === 'ajout' ? 'Ajouté' : 'Supprimé'}</b>
+							<b>{d.type === 'ajout' ? t('Ajouté', 'Added') : t('Supprimé', 'Deleted')}</b>
 							{#if d.liens.length}<small>{pluriel(d.liens.length, 'lien')}</small>{/if}
 						</span>
 					{:else}
@@ -47,11 +48,11 @@
 								<b>{d.valeur} {d.unite}</b>
 								{#if d.ecartees.length}<s>{d.ecartees.map((v) => `${v} ${d.unite}`).join(', ')}</s>{/if}
 							{:else if d.type === 'confirmation'}
-								<b>Confirmé</b> {d.valeur} {d.unite} <small>choix de l’IA</small>
+								<b>{t('Confirmé', 'Confirmed')}</b> {d.valeur} {d.unite} <small>{t('choix de l’IA', 'the AI’s choice')}</small>
 							{:else if d.type === 'infirmation'}
-								<b>À confirmer</b> {d.valeur} {d.unite} <small>choix de l’IA</small>
+								<b>{t('À confirmer', 'To confirm')}</b> {d.valeur} {d.unite} <small>{t('choix de l’IA', 'the AI’s choice')}</small>
 							{:else}
-								<b>Rouvert</b> <s>{d.valeur} {d.unite}</s>
+								<b>{t('Rouvert', 'Reopened')}</b> <s>{d.valeur} {d.unite}</s>
 							{/if}
 						</span>
 					{/if}
@@ -60,10 +61,10 @@
 				</button>
 				<div class="actions">
 					{#if session.annulable(d)}
-						<button class="discret" onclick={() => session.annuler(d.id)} aria-label="Annuler {d.id}">Annuler</button>
+						<button class="discret" onclick={() => session.annuler(d.id)} aria-label="{t('Annuler', 'Undo')} {d.id}">{t('Annuler', 'Undo')}</button>
 					{/if}
 					{#if i > 0}
-						<button class="discret" onclick={() => session.revenir(d.id)} aria-label="Revenir avant {d.id}">Revenir avant</button>
+						<button class="discret" onclick={() => session.revenir(d.id)} aria-label="{t('Revenir avant', 'Go back to before')} {d.id}">{t('Revenir avant', 'Go back to before')}</button>
 					{/if}
 				</div>
 			</li>

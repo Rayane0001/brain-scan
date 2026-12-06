@@ -1,5 +1,6 @@
 <script lang="ts">
 	import Forme from '@brainscan/cerveau/Forme.svelte';
+	import { l, t } from '#lib/traduire.ts';
 
 	// What plugging an AI into Brain Scan changes, shown as the conversation a colleague would have with it.
 	// The code version of this lives on /connecter, for those who will wire it.
@@ -10,26 +11,26 @@
 
 <section class="branchement borne" aria-labelledby="t-api">
 	<div class="texte">
-		<h2 id="t-api">Se branche sur les IA que vous avez déjà.</h2>
-		<p>Avant de répondre, votre assistant demande à Brain Scan.</p>
-		<a class="bouton discret" href="/connecter">Connecter une IA</a>
+		<h2 id="t-api">{t('Se branche sur les IA que vous avez déjà.', 'Plugs into the AIs you already have.')}</h2>
+		<p>{t('Avant de répondre, votre assistant demande à Brain Scan.', 'Before answering, your assistant asks Brain Scan.')}</p>
+		<a class="bouton discret" href={l('/connecter')}>{t('Connecter une IA', 'Connect an AI')}</a>
 	</div>
 
 	<div class="visuel">
-		<div class="bascule" role="group" aria-label="L’état de vos pages">
-			<button class="discret" aria-pressed={!conflit} onclick={() => (conflit = false)}>Vos pages sont d’accord</button>
-			<button class="discret" aria-pressed={conflit} onclick={() => (conflit = true)}>Elles se contredisent</button>
+		<div class="bascule" role="group" aria-label={t('L’état de vos pages', 'The state of your pages')}>
+			<button class="discret" aria-pressed={!conflit} onclick={() => (conflit = false)}>{t('Vos pages sont d’accord', 'Your pages agree')}</button>
+			<button class="discret" aria-pressed={conflit} onclick={() => (conflit = true)}>{t('Elles se contredisent', 'They contradict each other')}</button>
 		</div>
 		<div class="echange">
 			<p class="bulle moi">{question}</p>
-			<p class="relais"><span>Votre assistant demande à <b>Brain Scan</b></span></p>
+			<p class="relais"><span>{t('Votre assistant demande à', 'Your assistant asks')} <b>Brain Scan</b></span></p>
 			<div class={['bulle', 'ia', { conflit }]} aria-live="polite">
 				{#if conflit}
-					<p class="dit"><Forme etat="conflit" /> Je ne réponds pas : ces pages se contredisent.</p>
-					<p class="source">{pages} pages en désaccord, un humain doit choisir.</p>
+					<p class="dit"><Forme etat="conflit" /> {t('Je ne réponds pas : ces pages se contredisent.', 'I am not answering: these pages contradict each other.')}</p>
+					<p class="source">{pages} {t('pages en désaccord, un humain doit choisir.', 'pages disagree, a human must choose.')}</p>
 				{:else}
 					<p class="dit valeur">{reponse}</p>
-					<p class="source"><Forme etat="accorde" /> Source : <a href={source.url}>{source.page}</a></p>
+					<p class="source"><Forme etat="accorde" /> {t('Source :', 'Source:')} <a href={l(source.url)}>{source.page}</a></p>
 				{/if}
 			</div>
 		</div>

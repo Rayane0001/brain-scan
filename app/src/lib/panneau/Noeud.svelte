@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { t } from '#lib/traduire.ts';
 	import { DES_DOCUMENTS, type TypeLien } from '@brainscan/moteur/types.ts';
 	import { TYPES } from './types-noeud.ts';
 	import type { Session } from './session.svelte.ts';
@@ -30,13 +31,13 @@
 		{#if !session.faitChoisi}
 			<div class="tete">
 				<h2>{noeud.libelle}</h2>
-				<button class="discret fermer" aria-keyshortcuts="Escape" title="Fermer (Échap)" onclick={() => session.selectionner(null)}>Fermer</button>
+				<button class="discret fermer" aria-keyshortcuts="Escape" title={t('Fermer (Échap)', 'Close (Esc)')} onclick={() => session.selectionner(null)}>{t('Fermer', 'Close')}</button>
 			</div>
 		{/if}
 		<details open={!session.faitChoisi}>
 			<summary>
-				<span class="etiquette" id="titre-noeud">Gérer ce nœud</span>
-				<span class="trace">{TYPES[noeud.type]} · {noeud.domaine} · {liens.length} lien{liens.length > 1 ? 's' : ''}</span>
+				<span class="etiquette" id="titre-noeud">{t('Gérer ce nœud', 'Manage this node')}</span>
+				<span class="trace">{TYPES[noeud.type]} · {noeud.domaine} · {liens.length} {t('lien', 'link')}{liens.length > 1 ? 's' : ''}</span>
 			</summary>
 
 			{#key noeud.id}
@@ -46,11 +47,11 @@
 						session.renommer(noeud.id, String(new FormData(e.currentTarget).get('libelle')));
 					}}
 				>
-					<label for="libelle">Libellé</label>
+					<label for="libelle">{t('Libellé', 'Label')}</label>
 					<div class="champ">
 						<!-- `pattern` refuses a label made of spaces only, which `required` alone lets through. -->
 						<input id="libelle" name="libelle" value={noeud.libelle} required pattern=".*\S.*" maxlength="50" />
-						<button>Renommer</button>
+						<button>{t('Renommer', 'Rename')}</button>
 					</div>
 				</form>
 			{/key}
@@ -61,15 +62,15 @@
 						<li>
 							<div>
 								<button class="voisin" onclick={() => session.selectionner(autre(lien))}>{libelle(autre(lien))}</button>
-								<span class="trace">{RELATIONS[lien.type]}{lien.valide ? '' : ' · lien proposé, à valider'}</span>
+								<span class="trace">{RELATIONS[lien.type]}{lien.valide ? '' : t(' · lien proposé, à valider', ' · proposed link, to approve')}</span>
 								{#if lien.raison && !lien.valide}<span class="trace">{lien.raison}</span>{/if}
 							</div>
 							{#if lien.type !== 'enonce'}
 								<div class="actions">
 									{#if !lien.valide}
-										<button onclick={() => session.validerLien(lien.source, lien.cible)}>Valider</button>
+										<button onclick={() => session.validerLien(lien.source, lien.cible)}>{t('Valider', 'Approve')}</button>
 									{/if}
-									<button class="discret" onclick={() => session.supprimerLien(lien.source, lien.cible)}>Supprimer</button>
+									<button class="discret" onclick={() => session.supprimerLien(lien.source, lien.cible)}>{t('Supprimer', 'Delete')}</button>
 								</div>
 							{/if}
 						</li>
@@ -84,23 +85,23 @@
 						session.lier(noeud.id, String(new FormData(e.currentTarget).get('cible')));
 					}}
 				>
-					<label for="cible">Lier à un autre nœud</label>
+					<label for="cible">{t('Lier à un autre nœud', 'Link to another node')}</label>
 					<div class="champ">
 						<select id="cible" name="cible">
 							{#each libres as n (n.id)}
 								<option value={n.id}>{n.libelle}</option>
 							{/each}
 						</select>
-						<button>Lier</button>
+						<button>{t('Lier', 'Link')}</button>
 					</div>
 				</form>
 			{/if}
 
 			<p class="fin">
 				{#if DES_DOCUMENTS.includes(noeud.type)}
-					<span class="trace">Vient des documents : il change quand on les réimporte.</span>
+					<span class="trace">{t('Vient des documents : il change quand on les réimporte.', 'Comes from the documents: it changes when they are imported again.')}</span>
 				{:else}
-					<button class="discret" onclick={() => session.supprimer(noeud.id)}>Supprimer ce nœud</button>
+					<button class="discret" onclick={() => session.supprimer(noeud.id)}>{t('Supprimer ce nœud', 'Delete this node')}</button>
 				{/if}
 			</p>
 		</details>

@@ -5,6 +5,7 @@
 	import { jour } from '#lib/assistant/reparation.ts';
 	import { lien } from '#lib/rappel/centre/bandeau.svelte.ts';
 	import { pluriel } from '#lib/rappel/centre/libelles.ts';
+	import { l, t } from '#lib/traduire.ts';
 	import { CLASSEMENTS, LIBELLES } from '#lib/rappel/exploration/source.ts';
 	import type { Session } from './session.svelte.ts';
 	import { visible } from './visible.ts';
@@ -58,35 +59,35 @@
 </script>
 
 <div class="reparer" aria-labelledby="titre-reparer" {@attach visible('start')}>
-	<h3 class="etiquette" id="titre-reparer">Réparer · {faites} / {corrections.length}</h3>
+	<h3 class="etiquette" id="titre-reparer">{t('Réparer', 'Repair')} · {faites} / {corrections.length}</h3>
 	<p class="incident"><strong>{fait?.sujet ?? incident.fait}</strong></p>
 	<p class="valeurs">
-		{#if originales.length}<del>{originales.join(' / ')} {fait?.unite}</del><span aria-label="remplacé par"> → </span>{/if}
+		{#if originales.length}<del>{originales.join(' / ')} {fait?.unite}</del><span aria-label={t('remplacé par', 'replaced by')}> → </span>{/if}
 		<strong>{incident.resolution.valeur} {fait?.unite}</strong>
 	</p>
-	{#if session.panne}<p role="alert">IA en panne : {session.panne}</p>{/if}
-	<p data-testid="bilan-rappel">{pluriel(documents, 'page')} à corriger · {pluriel(personnes.length, 'personne')} à prévenir</p>
-	{#if incertain}<p class="trace">{pluriel(incertain, 'reçu')} à vérifier dans Impact.</p>{/if}
+	{#if session.panne}<p role="alert">{t('IA en panne :', 'AI unavailable:')} {session.panne}</p>{/if}
+	<p data-testid="bilan-rappel">{pluriel(documents, 'page')} {t('à corriger', 'to correct')} · {t(`${pluriel(personnes.length, 'personne')} à prévenir`, `${pluriel(personnes.length, 'person', 'people')} to notify`)}</p>
+	{#if incertain}<p class="trace">{t(`${pluriel(incertain, 'reçu')} à vérifier dans Impact.`, `${pluriel(incertain, 'receipt')} to check in Impact.`)}</p>{/if}
 	<div class="actions">
 		{#if incident.statut === 'ouvert' && !session.aConfirmer(incident.fait) && aApprouver}
-			<button onclick={() => session.toutApprouver(incident.fait)}>Tout approuver</button>
+			<button onclick={() => session.toutApprouver(incident.fait)}>{t('Tout approuver', 'Approve all')}</button>
 		{:else if incident.statut === 'ouvert' && aEnvoyer}
-			<button onclick={() => session.envoyerTout(incident.fait)}>Envoyer les approuvées (simulé)</button>
+			<button onclick={() => session.envoyerTout(incident.fait)}>{t('Envoyer les approuvées (simulé)', 'Send the approved ones (simulated)')}</button>
 		{:else if incident.statut === 'ouvert' && enAttente}
-			<button onclick={() => { if (detailsCorrections) detailsCorrections.open = true; detailsCorrections?.querySelector('summary')?.focus(); }}>Examiner les corrections</button>
+			<button onclick={() => { if (detailsCorrections) detailsCorrections.open = true; detailsCorrections?.querySelector('summary')?.focus(); }}>{t('Examiner les corrections', 'Review the corrections')}</button>
 		{:else if peutClore}
-			<button onclick={() => session.clore(incident.id)}>Clore le rappel</button>
+			<button onclick={() => session.clore(incident.id)}>{t('Clore le rappel', 'Close the recall')}</button>
 		{:else if incident.statut === 'clos'}
-			<strong class="clos" role="status">Rappel clos</strong>
+			<strong class="clos" role="status">{t('Rappel clos', 'Recall closed')}</strong>
 		{:else}
-			<button onclick={verifier}>Vérifier l’assistant</button>
+			<button onclick={verifier}>{t('Vérifier l’assistant', 'Check the assistant')}</button>
 		{/if}
-		<a class="bouton discret" href={lien('/scan/rappel/incidents', page.url, { incident: incident.id })}>Ouvrir l’incident dans Rappel</a>
+		<a class="bouton discret" href={lien('/scan/rappel/incidents', page.url, { incident: incident.id })}>{t('Ouvrir l’incident dans Rappel', 'Open the incident in Rappel')}</a>
 	</div>
 	<details bind:this={detailsCorrections} open>
 		<summary>Corrections</summary>
 		{#if pages.length}
-			<h4 class="pages">{pages.every((c) => c.etat === 'approuvee') ? 'Pages corrigées' : 'Pages à corriger'}</h4>
+			<h4 class="pages">{pages.every((c) => c.etat === 'approuvee') ? t('Pages corrigées', 'Pages corrected') : t('Pages à corriger', 'Pages to correct')}</h4>
 			<ul class="cibles">
 				{#each pages as correction (correction.id)}
 					{#if correction.cible.type === 'page'}
@@ -95,7 +96,7 @@
 						{@const section = session.donnees.sections.find((s) => s.id === cible.section)}
 						<li>
 							{#if section}
-								<a href={section.url} target="_blank" rel="noreferrer">{section.page} · {section.titre}</a>
+								<a href={l(section.url)} target="_blank" rel="noreferrer">{section.page} · {section.titre}</a>
 								{#if page}<p class="trace"><del>{page.citation}</del></p>{/if}
 							{:else}
 								<strong>{page?.page ?? cible.section}</strong>
@@ -108,17 +109,17 @@
 		{/if}
 
 		{#if personnes.length}
-			<h4 class="personnes">{personnes.every((c) => c.etat === 'envoyee_simulee') ? 'Personnes prévenues' : 'Personnes à prévenir'}</h4>
+			<h4 class="personnes">{personnes.every((c) => c.etat === 'envoyee_simulee') ? t('Personnes prévenues', 'People notified') : t('Personnes à prévenir', 'People to notify')}</h4>
 			<ul class="cibles">
 				{#each personnes as correction (correction.id)}
 					{#if correction.cible.type === 'personne'}
 						{@const cible = correction.cible}
 						{@const premier = recusParId.get(cible.recus[0])}
 						<li data-testid="correction-destinataire">
-							<strong>{cible.destinataire}</strong> · {pluriel(cible.recus.length, 'reçu')}
-							{#if premier}<p class="trace">A reçu <del>{premier.valeur_donnee} {fait?.unite}</del> · {quand(premier.date)} · {premier.via}</p>{/if}
+							<strong>{cible.destinataire}</strong> · {pluriel(cible.recus.length, t('reçu', 'receipt'))}
+							{#if premier}<p class="trace">{t('A reçu', 'Received')} <del>{premier.valeur_donnee} {fait?.unite}</del> · {quand(premier.date)} · {premier.via}</p>{/if}
 							{#if recusEnRevue.has(cible.destinataire)}
-								<ul aria-label="Reçus en revue">
+								<ul aria-label={t('Reçus en revue', 'Receipts under review')}>
 									{#each recusEnRevue.get(cible.destinataire) ?? [] as { recu, classement, preuve } (recu.id)}
 										<li><strong>{LIBELLES[classement].court}</strong> · {recu.id} · {preuve}</li>
 									{/each}
@@ -131,27 +132,27 @@
 			</ul>
 		{/if}
 
-		{#if !corrections.length}<p>Aucune correction à préparer.</p>{/if}
+		{#if !corrections.length}<p>{t('Aucune correction à préparer.', 'No correction to prepare.')}</p>{/if}
 	</details>
 	<details>
 		<summary>Impact</summary>
-		<dl class="classes" aria-label="Classement des reçus">
+		<dl class="classes" aria-label={t('Classement des reçus', 'Receipts by class')}>
 			{#each CLASSEMENTS as classement (classement)}
 				<div><dt>{LIBELLES[classement].court}</dt><dd>{incident.impact.compteurs[classement]}</dd></div>
 			{/each}
 			{#if incident.impact.compteurs.doublons}
-				<div><dt>Doublons</dt><dd>{incident.impact.compteurs.doublons}</dd></div>
+				<div><dt>{t('Doublons', 'Duplicates')}</dt><dd>{incident.impact.compteurs.doublons}</dd></div>
 			{/if}
 		</dl>
 		{#if incident.impact.recus.length}
-			<ul class="cibles" aria-label="Historique des reçus">
+			<ul class="cibles" aria-label={t('Historique des reçus', 'Receipt history')}>
 				{#each incident.impact.recus as { recu, classement, preuve } (recu.id)}
 					<li><strong>{LIBELLES[classement].court}</strong> · {recu.destinataire} · {quand(recu.date)} · {recu.via}<div>{preuve}</div></li>
 				{/each}
 			</ul>
 		{/if}
 		{#if recusApresDecision.length}
-			<h4>Reçus de la session après la décision</h4>
+			<h4>{t('Reçus de la session après la décision', 'Receipts of the session after the decision')}</h4>
 			<ul class="cibles">
 				{#each recusApresDecision as recu (recu.id)}
 					<li>{recu.valeur_donnee} {fait?.unite} · {recu.id} · {recu.commit}</li>
@@ -160,8 +161,8 @@
 		{/if}
 	</details>
 	<details>
-		<summary>Analyse intelligente</summary>
-		<p class="trace">Modèle déterministe</p>
+		<summary>{t('Analyse intelligente', 'Smart analysis')}</summary>
+		<p class="trace">{t('Modèle déterministe', 'Deterministic model')}</p>
 		<p>{rapport.resume}</p>
 		<p>{rapport.explication}</p>
 		{#each rapport.hypotheses as hypothese}
@@ -169,15 +170,15 @@
 		{/each}
 	</details>
 	<details bind:this={detailsVerification} class={{ controle: session.resultatsVerification.length }}>
-		<summary>Vérification et rapport{session.resultatsVerification.length ? ` · ${session.resultatsVerification.filter((r) => r.ok).length} / ${session.resultatsVerification.length} réussies` : ''}</summary>
-		<p>Les corrections de documents restent à reporter dans les sources. Les notifications sont simulées.</p>
+		<summary>{t('Vérification et rapport', 'Check and report')}{session.resultatsVerification.length ? ` · ${session.resultatsVerification.filter((r) => r.ok).length} / ${session.resultatsVerification.length} ${t('réussies', 'passed')}` : ''}</summary>
+		<p>{t('Les corrections de documents restent à reporter dans les sources. Les notifications sont simulées.', 'Document corrections still have to be carried over to the sources. Notifications are simulated.')}</p>
 		{#if session.resultatsVerification.length}
-			<ul class="verification" aria-label="Résultats de vérification" aria-live="polite">
+			<ul class="verification" aria-label={t('Résultats de vérification', 'Check results')} aria-live="polite">
 				{#each session.resultatsVerification as resultat (resultat.nom)}
 					<li data-ok={resultat.ok}>
-						<strong>{resultat.ok ? 'Réussi' : 'Écart'} · {session.faits.find((f) => f.id === resultat.nom)?.sujet ?? resultat.nom}</strong>
-						<div>Attendu : {resultat.attendu}</div>
-						<div>Obtenu : {resultat.obtenu}</div>
+						<strong>{resultat.ok ? t('Réussi', 'Passed') : t('Écart', 'Mismatch')} · {session.faits.find((f) => f.id === resultat.nom)?.sujet ?? resultat.nom}</strong>
+						<div>{t('Attendu :', 'Expected:')} {resultat.attendu}</div>
+						<div>{t('Obtenu :', 'Got:')} {resultat.obtenu}</div>
 						{#if !resultat.ok}<div>{resultat.explication}</div>{/if}
 					</li>
 				{/each}
@@ -185,7 +186,7 @@
 		{/if}
 
 		{#if incident.statut === 'ouvert' && !peutClore}
-			<button class="discret" disabled={enAttente} onclick={() => session.clore(incident.id)}>Clore le rappel</button>
+			<button class="discret" disabled={enAttente} onclick={() => session.clore(incident.id)}>{t('Clore le rappel', 'Close the recall')}</button>
 		{/if}
 	</details>
 </div>

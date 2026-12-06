@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { l, t } from '#lib/traduire.ts';
 	import { couper, nommer } from '#lib/assistant/reparation.ts';
 	import { enumerer } from '#lib/responsables.ts';
 	import Repli from './Repli.svelte';
@@ -44,34 +45,34 @@
 	}
 </script>
 
-<Repli id="titre-envois" ancre="envois" titre="Boîte d'envoi · simulée">
+<Repli id="titre-envois" ancre="envois" titre={t("Boîte d'envoi · simulée", 'Outbox · simulated')}>
 	<div class="tete">
-		<p class="trace">Rien n'est envoyé : voici ce qui partirait.</p>
-		<button class="discret fermer" onclick={copier} onblur={() => (copie = false)}>{copie ? 'Copié' : 'Copier le bilan'}</button>
+		<p class="trace">{t("Rien n'est envoyé : voici ce qui partirait.", 'Nothing is sent: this is what would go out.')}</p>
+		<button class="discret fermer" onclick={copier} onblur={() => (copie = false)}>{copie ? t('Copié', 'Copied') : t('Copier le bilan', 'Copy the summary')}</button>
 	</div>
-	{#if refuse}<p role="alert">Le navigateur a refusé l'accès au presse-papiers.</p>{/if}
+	{#if refuse}<p role="alert">{t("Le navigateur a refusé l'accès au presse-papiers.", 'The browser refused access to the clipboard.')}</p>{/if}
 
 	{#if session.transmissions.length}
-		<h3>Aux équipes qui doivent choisir · {session.transmissions.length}</h3>
+		<h3>{t('Aux équipes qui doivent choisir', 'To the teams that must choose')} · {session.transmissions.length}</h3>
 		<ul>
-			{#each session.transmissions as t (t.fait.id)}
+			{#each session.transmissions as tr (tr.fait.id)}
 				<li>
-					<strong>Pour : {enumerer(t.equipes)}</strong>
-					<p>{t.texte}</p>
+					<strong>{t('Pour :', 'For:')} {enumerer(tr.equipes, t('et', 'and'))}</strong>
+					<p>{tr.texte}</p>
 				</li>
 			{/each}
 		</ul>
 	{/if}
 
 	{#if session.reports.length}
-		<h3>Aux responsables des pages · {session.reports.length}</h3>
+		<h3>{t('Aux responsables des pages', 'To the page owners')} · {session.reports.length}</h3>
 		<ul>
 			{#each session.reports as c (c.cle)}
 				{@const [avant, valeur, apres] = couper(c.texte, c.fait.verite ?? '')}
 				<li>
-					<a href={c.section.url} target="_blank" rel="noreferrer">{nommer(c.section)}</a>{a(c.section.id)}
+					<a href={l(c.section.url)} target="_blank" rel="noreferrer">{nommer(c.section)}</a>{a(c.section.id)}
 					<p>
-						{#if c.valide}À remplacer par : {avant}{#if valeur}<mark>{valeur}</mark>{/if}{apres}{:else}{MAIN}{/if}
+						{#if c.valide}{t('À remplacer par :', 'To be replaced by:')} {avant}{#if valeur}<mark>{valeur}</mark>{/if}{apres}{:else}{MAIN}{/if}
 					</p>
 				</li>
 			{/each}
@@ -79,11 +80,11 @@
 	{/if}
 
 	{#if session.envois.length}
-		<h3>Aux personnes qui avaient reçu une autre valeur · {session.envois.length}</h3>
+		<h3>{t('Aux personnes qui avaient reçu une autre valeur', 'To the people who had received another value')} · {session.envois.length}</h3>
 		<ul>
 			{#each session.envois as envoi (envoi.recu.id)}
 				<li>
-					<strong>À {envoi.recu.destinataire}</strong>
+					<strong>{t('À', 'To')} {envoi.recu.destinataire}</strong>
 					<p>{envoi.texte}</p>
 				</li>
 			{/each}

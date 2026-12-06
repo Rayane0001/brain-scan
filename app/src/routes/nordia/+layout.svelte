@@ -1,4 +1,6 @@
 <script lang="ts">
+	import Langue from '#lib/Langue.svelte';
+	import { l, t } from '#lib/traduire.ts';
 	import type { LayoutProps } from './$types';
 
 	// Nordia's own intranet, on purpose nothing like Brain Scan: this is the customer's documentation, as written.
@@ -7,9 +9,10 @@
 
 <div class="intranet">
 	<header>
-		<a class="logo" href="/nordia">Nordia <span>Handbook</span></a>
-		<p>Entreprise fictive : ces pages servent à la démonstration de Brain Scan.</p>
-		<a class="retour" href="/scan">← Retour au cerveau</a>
+		<a class="logo" href={l('/nordia')}>Nordia <span>Handbook</span></a>
+		<p>{t('Entreprise fictive : ces pages servent à la démonstration de Brain Scan.', 'Fictional company: these pages are there for the Brain Scan demonstration.')}</p>
+		<Langue />
+		<a class="retour" href={l('/scan')}>← {t('Retour au cerveau', 'Back to the brain')}</a>
 	</header>
 	<main>
 		{@render children()}

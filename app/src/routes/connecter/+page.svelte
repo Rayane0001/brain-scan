@@ -1,12 +1,14 @@
 <script lang="ts">
 	import { cerveau } from '@brainscan/moteur/donnees.ts';
 	import { page } from '$app/state';
+	import Langue from '#lib/Langue.svelte';
+	import { l, t } from '#lib/traduire.ts';
 
 	// The brain the visitor came from (?corpus=, the fictive demo when absent): its views, and addresses that name it.
 	const nom = page.url.searchParams.get('corpus') ?? 'nordia';
 	const donnees = cerveau(nom);
 	if (!donnees) throw new Error(`Connecter : cerveau inconnu « ${nom} »`);
-	const retour = nom === 'nordia' ? '/scan' : `/scan?corpus=${nom}`;
+	const retour = l(nom === 'nordia' ? '/scan' : `/scan?corpus=${nom}`);
 
 	// Plug any assistant or agent on a part of the brain: pick a view, copy one call, try it here.
 	const domaine = (id: string) => donnees.noeuds.find((n) => n.id === id)?.domaine ?? '';
@@ -102,51 +104,54 @@
 	}
 </script>
 
-<svelte:head><title>Connecter une IA · Brain Scan</title></svelte:head>
+<svelte:head><title>{t('Connecter une IA', 'Connect an AI')} · Brain Scan</title></svelte:head>
 
 <main class="ui">
-	<a class="bouton discret retour" href={retour}>Retour au cerveau</a>
-	<h1>Connecter une IA</h1>
+	<div class="haut">
+		<a class="bouton discret retour" href={retour}>{t('Retour au cerveau', 'Back to the brain')}</a>
+		<Langue />
+	</div>
+	<h1>{t('Connecter une IA', 'Connect an AI')}</h1>
 	<p class="chapo">
-		Toute IA branchée ici reçoit la valeur avec sa source. Si les pages se contredisent, elle reçoit un refus.
+		{t('Toute IA branchée ici reçoit la valeur avec sa source. Si les pages se contredisent, elle reçoit un refus.', 'Any AI plugged in here receives the value with its source. If the pages contradict each other, it receives a refusal.')}
 	</p>
 
-	<h2>1. Choisir ce que l'IA peut lire</h2>
+	<h2>1. {t("Choisir ce que l'IA peut lire", 'Choose what the AI can read')}</h2>
 	<ul class="vues">
 		{#each vues as v (v.id)}
 			<li>
 				<button aria-pressed={v.id === vue.id} onclick={() => choisir(v.id)}>
 					<strong>{v.nom}</strong>
-					<span>{v.faits.length} fait{v.faits.length > 1 ? 's' : ''} · {v.domaines.join(', ')}</span>
+					<span>{v.faits.length} {t('fait', 'fact')}{v.faits.length > 1 ? 's' : ''} · {v.domaines.join(', ')}</span>
 				</button>
 			</li>
 		{/each}
 	</ul>
 
-	<h2>2. Copier l'appel</h2>
+	<h2>2. {t("Copier l'appel", 'Copy the call')}</h2>
 	<!-- svelte-ignore a11y_no_noninteractive_tabindex (a block that scrolls sideways must be reachable from the keyboard) -->
-	<pre tabindex="0" aria-label="Appel à copier">{extrait}</pre>
+	<pre tabindex="0" aria-label={t('Appel à copier', 'Call to copy')}>{extrait}</pre>
 	<div class="actions">
-		<button onclick={() => copier(extrait)}>{copie === extrait ? 'Copié' : 'Copier'}</button>
-		<button class="discret" onclick={essayer}>Essayer ici</button>
+		<button onclick={() => copier(extrait)}>{copie === extrait ? t('Copié', 'Copied') : t('Copier', 'Copy')}</button>
+		<button class="discret" onclick={essayer}>{t('Essayer ici', 'Try it here')}</button>
 	</div>
 	{#if erreur}<p role="alert">{erreur}</p>{/if}
 	{#if resultat}
 		<!-- svelte-ignore a11y_no_noninteractive_tabindex (a block that scrolls sideways must be reachable from the keyboard) -->
-		<pre tabindex="0" aria-label="Réponse">{resultat}</pre>
+		<pre tabindex="0" aria-label={t('Réponse', 'Answer')}>{resultat}</pre>
 	{/if}
 
-	<h2>3. Ou brancher un agent par MCP</h2>
-	<p>Un agent qui parle le protocole MCP découvre seul ce qu'il peut demander. Il lui suffit de cette adresse :</p>
+	<h2>3. {t('Ou brancher un agent par MCP', 'Or plug in an agent over MCP')}</h2>
+	<p>{t("Un agent qui parle le protocole MCP découvre seul ce qu'il peut demander. Il lui suffit de cette adresse :", 'An agent that speaks the MCP protocol finds out by itself what it can ask. This address is all it needs:')}</p>
 	<!-- svelte-ignore a11y_no_noninteractive_tabindex (a block that scrolls sideways must be reachable from the keyboard) -->
-	<pre tabindex="0" aria-label="Adresse MCP">{mcp}</pre>
+	<pre tabindex="0" aria-label={t('Adresse MCP', 'MCP address')}>{mcp}</pre>
 	<div class="actions">
-		<button class="discret" onclick={() => copier(mcp)}>{copie === mcp ? 'Copiée' : "Copier l'adresse"}</button>
-		<button class="discret" onclick={lister}>Lister ses outils</button>
-		<button class="discret" onclick={interroger}>Interroger comme un agent</button>
+		<button class="discret" onclick={() => copier(mcp)}>{copie === mcp ? t('Copiée', 'Copied') : t("Copier l'adresse", 'Copy the address')}</button>
+		<button class="discret" onclick={lister}>{t('Lister ses outils', 'List its tools')}</button>
+		<button class="discret" onclick={interroger}>{t('Interroger comme un agent', 'Query like an agent')}</button>
 	</div>
 	{#if outils}
-		<dl aria-label="Outils MCP">
+		<dl aria-label={t('Outils MCP', 'MCP tools')}>
 			{#each outils as outil (outil.name)}
 				<dt><code>{outil.name}</code></dt>
 				<dd>{outil.description}</dd>
@@ -155,39 +160,45 @@
 	{/if}
 	{#if recu}
 		<!-- svelte-ignore a11y_no_noninteractive_tabindex (a block that scrolls sideways must be reachable from the keyboard) -->
-		<pre class="recu" tabindex="0" aria-label="Ce que l'agent reçoit">{recu}</pre>
+		<pre class="recu" tabindex="0" aria-label={t("Ce que l'agent reçoit", 'What the agent receives')}>{recu}</pre>
 	{/if}
 
-	<h3>Dans Claude Code, une commande</h3>
+	<h3>{t('Dans Claude Code, une commande', 'In Claude Code, one command')}</h3>
 	<!-- svelte-ignore a11y_no_noninteractive_tabindex (a block that scrolls sideways must be reachable from the keyboard) -->
-	<pre tabindex="0" aria-label="Commande Claude Code">{commande}</pre>
+	<pre tabindex="0" aria-label={t('Commande Claude Code', 'Claude Code command')}>{commande}</pre>
 	<div class="actions">
-		<button class="discret" onclick={() => copier(commande)}>{copie === commande ? 'Copiée' : 'Copier la commande'}</button>
+		<button class="discret" onclick={() => copier(commande)}>{copie === commande ? t('Copiée', 'Copied') : t('Copier la commande', 'Copy the command')}</button>
 	</div>
-	<h3>Dans un fichier <code>.mcp.json</code></h3>
+	<h3>{t('Dans un fichier', 'In a file named')} <code>.mcp.json</code></h3>
 	<!-- svelte-ignore a11y_no_noninteractive_tabindex (a block that scrolls sideways must be reachable from the keyboard) -->
-	<pre tabindex="0" aria-label="Configuration MCP">{config}</pre>
+	<pre tabindex="0" aria-label={t('Configuration MCP', 'MCP configuration')}>{config}</pre>
 	<div class="actions">
-		<button class="discret" onclick={() => copier(config)}>{copie === config ? 'Copiée' : 'Copier la configuration'}</button>
+		<button class="discret" onclick={() => copier(config)}>{copie === config ? t('Copiée', 'Copied') : t('Copier la configuration', 'Copy the configuration')}</button>
 	</div>
-	<p class="trace">Transport « Streamable HTTP », révision 2026-07-28 du protocole et clients 2025.</p>
+	<p class="trace">{t('Transport « Streamable HTTP », révision 2026-07-28 du protocole et clients 2025.', 'Transport: “Streamable HTTP”, revision 2026-07-28 of the protocol and 2025 clients.')}</p>
 
-	<h2>Les trois adresses de cette partie du cerveau</h2>
+	<h2>{t('Les trois adresses de cette partie du cerveau', 'The three addresses of this part of the brain')}</h2>
 	<dl>
 		<dt><code>GET {racine}/rechercher?q=…</code></dt>
-		<dd>Une question en clair. Rend le fait trouvé, sa valeur et sa source, ou le refus avec l'équipe qui doit choisir.</dd>
+		<dd>{t("Une question en clair. Rend le fait trouvé, sa valeur et sa source, ou le refus avec l'équipe qui doit choisir.", 'A question in plain words. Returns the fact found, its value and its source, or the refusal with the team that must choose.')}</dd>
 		<dt><code>GET {racine}/faits/&lt;identifiant&gt;</code></dt>
-		<dd>Un fait précis, par son identifiant.</dd>
+		<dd>{t('Un fait précis, par son identifiant.', 'One given fact, by its identifier.')}</dd>
 		<dt><code>MCP {page.url.origin}/mcp/{vue.id}</code></dt>
-		<dd>Pour un agent compatible MCP : il reçoit les outils <code>rechercher</code> et <code>lire_fait</code>, avec les mêmes refus.</dd>
+		<dd>{t('Pour un agent compatible MCP : il reçoit les outils', 'For an MCP-compatible agent: it receives the tools')} <code>rechercher</code> {t('et', 'and')} <code>lire_fait</code>, {t('avec les mêmes refus.', 'with the same refusals.')}</dd>
 	</dl>
 	<p class="trace">
-		Lecture seule. Les vues de démonstration sont publiques ; une vue privée demande le jeton d'accès
-		(<code>Authorization: Bearer …</code>). Un appel extérieur ne laisse pas encore de reçu : seul l'assistant intégré en garde un.
+		{t("Lecture seule. Les vues de démonstration sont publiques ; une vue privée demande le jeton d'accès", 'Read only. The demonstration views are public; a private view requires the access token')}
+		(<code>Authorization: Bearer …</code>). {t("Un appel extérieur ne laisse pas encore de reçu : seul l'assistant intégré en garde un.", 'An outside call leaves no receipt yet: only the built-in assistant keeps one.')}
 	</p>
 </main>
 
 <style>
+	.haut {
+		display: flex;
+		align-items: center;
+		justify-content: space-between;
+		gap: 1rem;
+	}
 	main {
 		max-width: 46rem;
 		margin: 0 auto;

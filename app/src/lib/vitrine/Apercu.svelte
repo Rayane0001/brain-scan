@@ -4,6 +4,7 @@
 	import { prefersReducedMotion } from 'svelte/motion';
 	import type { parcours } from '#lib/panneau/parcours.svelte.ts';
 	import type { Session } from '#lib/panneau/session.svelte.ts';
+	import { l, t } from '#lib/traduire.ts';
 
 	// The product at a glance: the real brain plays the six demo steps by itself, with the product's three counters.
 	let { session, journee }: { session: Session; journee: ReturnType<typeof parcours> } = $props();
@@ -13,9 +14,9 @@
 	const i = $derived(journee.i);
 	// The journey's direction, left to right: what disagrees, what a human decided, what is settled.
 	const compteurs = $derived([
-		{ etat: 'conflit', n: session.compteurs.enConflit, nom: 'en conflit' },
-		{ etat: 'desynchronise', n: session.compteurs.desynchronises, nom: 'à réparer' },
-		{ etat: 'accorde', n: session.compteurs.accordes, nom: session.compteurs.accordes > 1 ? 'accordés' : 'accordé' }
+		{ etat: 'conflit', n: session.compteurs.enConflit, nom: t('en conflit', 'in conflict') },
+		{ etat: 'desynchronise', n: session.compteurs.desynchronises, nom: t('à réparer', 'to repair') },
+		{ etat: 'accorde', n: session.compteurs.accordes, nom: t(session.compteurs.accordes > 1 ? 'accordés' : 'accordé', 'settled') }
 	] as const);
 
 	// It plays while it is on screen, and stops for good once the visitor takes a step in hand.
@@ -42,8 +43,8 @@
 
 <section class="apercu borne" aria-labelledby="t-apercu" {@attach suivre}>
 	<div class="tete">
-		<h2 id="t-apercu">Le produit, en direct.</h2>
-		<a class="bouton discret" href="/scan?demo">Ouvrir la démo complète</a>
+		<h2 id="t-apercu">{t('Le produit, en direct.', 'The product, live.')}</h2>
+		<a class="bouton discret" href={l('/scan?demo')}>{t('Ouvrir la démo complète', 'Open the full demo')}</a>
 	</div>
 	<div class="cadre">
 		<div class="ecran">
@@ -72,10 +73,10 @@
 			<p class="legende" aria-live={enMain ? 'polite' : 'off'}>{etapes[i].texte.replaceAll(' :', '\u00a0:')}</p>
 		</div>
 
-		<ol class="fil" aria-label="Les six étapes">
+		<ol class="fil" aria-label={t('Les six étapes', 'The six steps')}>
 			{#each etapes as etape, k (etape.temps)}
 				<li>
-					<button class={{ fait: k <= i }} aria-current={k === i ? 'step' : undefined} onclick={() => prendre(k)}>{etape.temps}</button>
+					<button class={{ fait: k <= i }} aria-current={k === i ? 'step' : undefined} onclick={() => prendre(k)}>{etape.nom}</button>
 				</li>
 			{/each}
 		</ol>

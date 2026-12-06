@@ -1,5 +1,6 @@
 <script lang="ts">
 	import Forme from '@brainscan/cerveau/Forme.svelte';
+	import { t } from '#lib/traduire.ts';
 	import type { parcours } from './parcours.svelte.ts';
 
 	// What a step of the tour produces, drawn next to its caption: the figures, the choice, the corrected pages,
@@ -11,7 +12,7 @@
 	const avecUnite = (v: string) => `${v}\u00a0${bilan.unite}`.trim();
 	// Lists keep to three rows: the band never changes height between two steps.
 	const MAX = 3;
-	const reste = (n: number) => (n > MAX ? `et ${n - MAX} de plus` : '');
+	const reste = (n: number) => (n > MAX ? t(`et ${n - MAX} de plus`, `and ${n - MAX} more`) : '');
 </script>
 
 <!-- Remounted at each step: its parts come in one after the other. -->
@@ -19,7 +20,7 @@
 	<div class={['sortie', { long: bilan.valeurs.some((v) => v.length > 8) }]} aria-hidden="true">
 		{#if journee.i === 0}
 			<p class="chiffres">
-				<span><b>{bilan.pages}</b>pages lues</span>
+				<span><b>{bilan.pages}</b>{t('pages lues', 'pages read')}</span>
 				<span class="conflit"><b>{bilan.conflits}</b>{bilan.conflits > 1 ? 'contradictions' : 'contradiction'}</span>
 			</p>
 		{:else if journee.i === 1}
@@ -27,11 +28,11 @@
 			<p class="valeurs conflit">
 				{#each bilan.valeurs as v, k (v)}{#if k}<i>≠</i>{/if}<b>{avecUnite(v)}</b>{/each}
 			</p>
-			<p class="verdict conflit"><Forme etat="conflit" /> Pas de réponse</p>
+			<p class="verdict conflit"><Forme etat="conflit" /> {t('Pas de réponse', 'No answer')}</p>
 		{:else if journee.i === 2}
 			<p class="tuiles">
 				{#each bilan.valeurs as v (v)}
-					<span class={v === valeur ? 'retenue' : 'ecartee'}><b>{avecUnite(v)}</b>{v === valeur ? 'Retenue' : 'Écartée'}</span>
+					<span class={v === valeur ? 'retenue' : 'ecartee'}><b>{avecUnite(v)}</b>{v === valeur ? t('Retenue', 'Kept') : t('Écartée', 'Dismissed')}</span>
 				{/each}
 			</p>
 		{:else if journee.i === 3}
@@ -45,17 +46,17 @@
 			{#if bilan.prevenus.length}
 				<ul>
 					{#each bilan.prevenus.slice(0, MAX) as nom (nom)}
-						<li><span>{nom}</span><span class="envoye"><Forme etat="accorde" /> correctif envoyé</span></li>
+						<li><span>{nom}</span><span class="envoye"><Forme etat="accorde" /> {t('correctif envoyé', 'fix sent')}</span></li>
 					{/each}
 				</ul>
 				<p class="reste">{reste(bilan.prevenus.length)}</p>
 			{:else}
-				<p class="verdict"><Forme etat="accorde" /> Personne à prévenir</p>
+				<p class="verdict"><Forme etat="accorde" /> {t('Personne à prévenir', 'Nobody to notify')}</p>
 			{/if}
 		{:else}
 			<p class="bulle">{question}</p>
 			<p class="valeurs accord"><b>{avecUnite(valeur)}</b></p>
-			<p class="verdict"><Forme etat="accorde" /> Source : {bilan.source}</p>
+			<p class="verdict"><Forme etat="accorde" /> {t('Source :', 'Source:')} {bilan.source}</p>
 		{/if}
 	</div>
 {/key}

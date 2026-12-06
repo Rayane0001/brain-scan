@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { l } from '#lib/traduire.ts';
 	import { page } from '$app/state';
 	import type { RecuTrace } from '@brainscan/moteur/rappel/index.ts';
 	import { lireSession } from '#lib/panneau/contexte.ts';
@@ -47,7 +48,7 @@
 		<p>{origine[recu.origine]}</p>
 		<p>{recu.question}</p>
 		<p>{recu.destinataire} · {recu.date || 'Date inconnue'} · {recu.via}</p>
-		{#if section}<a href={section.url}>{section.page} · {section.titre}</a>{/if}
+		{#if section}<a href={l(section.url)}>{section.page} · {section.titre}</a>{/if}
 		{#if recu.commit}<p>Commit <code>{recu.commit}</code></p>{/if}
 	{/if}
 </Tiroir>

@@ -4,7 +4,7 @@ test('le centre répare et clôt le même incident que Brain Scan', async ({ pag
 	const erreurs: string[] = [];
 	page.on('pageerror', (e) => erreurs.push(e.message));
 	page.on('console', (m) => { if (m.type() === 'error') erreurs.push(m.text()); });
-	await page.goto('/scan?corpus=nordia');
+	await page.goto('/fr/scan?corpus=nordia');
 	await page.getByRole('group', { name: /Cerveau/ }).getByRole('button', { name: /Plafond repas en déplacement/ }).click();
 	await page.getByRole('button', { name: 'Choisir 28 €' }).click();
 	await page.getByRole('button', { name: 'Valider le choix' }).click();

@@ -3,6 +3,7 @@
 	import { prefersReducedMotion } from 'svelte/motion';
 	import { fly } from 'svelte/transition';
 	import { enConflit } from '@brainscan/moteur/moteur.ts';
+	import { t } from '#lib/traduire.ts';
 	import type { Session } from './session.svelte.ts';
 
 	// What a first-time visitor reads before anything else: the problem in one sentence, then two ways in.
@@ -19,25 +20,25 @@
 <div
 	class="encart ui"
 	role="region"
-	aria-label="Bienvenue"
+	aria-label={t('Bienvenue', 'Welcome')}
 	in:fly={{ y: 16, duration: prefersReducedMotion.current ? 0 : 420, easing: expoOut }}
 	{@attach () => onparti}
 >
-	<h2>Quand les documents se contredisent, l'IA répète la mauvaise version.</h2>
+	<h2>{t("Quand les documents se contredisent, l'IA répète la mauvaise version.", 'When documents contradict each other, the AI repeats the wrong version.')}</h2>
 	<p>
-		Brain Scan montre où, bloque l'assistant sur ces points et fait choisir la bonne valeur par un humain.
+		{t("Brain Scan montre où, bloque l'assistant sur ces points et fait choisir la bonne valeur par un humain.", 'Brain Scan shows where, blocks the assistant on those points and has a human choose the right value.')}
 		{#if reponses}
-			<span>Ici, une IA a déjà répondu {reponses} fois sur un fait que les pages contredisent.</span>
+			<span>{t(`Ici, une IA a déjà répondu ${reponses} fois sur un fait que les pages contredisent.`, `Here, an AI has already answered ${reponses} times on a fact the pages contradict.`)}</span>
 		{/if}
 	</p>
 	<!-- The problem is measured, not assumed: the figure is quoted from the paper's abstract. -->
 	<p class="trace preuve">
-		Même Wikipédia en anglais : au moins 3,3 % de ses faits en contredisent un autre
-		(<a href="https://arxiv.org/abs/2509.23233" target="_blank" rel="noreferrer">étude CLAIRE, EMNLP 2025</a>).
+		{t('Même Wikipédia en anglais : au moins 3,3 % de ses faits en contredisent un autre', 'Even English Wikipedia: at least 3.3% of its facts contradict another one')}
+		(<a href="https://arxiv.org/abs/2509.23233" target="_blank" rel="noreferrer">{t('étude CLAIRE, EMNLP 2025', 'CLAIRE study, EMNLP 2025')}</a>).
 	</p>
 	<div class="actions">
-		<button onclick={onvisite}>Lancer la démo</button>
-		<button class="discret" onclick={onfermer}>Explorer moi-même</button>
+		<button onclick={onvisite}>{t('Lancer la démo', 'Start the demo')}</button>
+		<button class="discret" onclick={onfermer}>{t('Explorer moi-même', 'Explore on my own')}</button>
 	</div>
 </div>
 

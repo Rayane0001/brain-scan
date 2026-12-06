@@ -1,19 +1,20 @@
 <script lang="ts">
 	import { browser } from '$app/env';
+	import { t } from '#lib/traduire.ts';
 
 	// The film under the hero, in the browser's own player: play and pause, timeline, volume, full screen, keyboard.
-	// Nothing of it loads before the visitor asks: the poster weighs 22 kB, the film 8 MB.
+	// Nothing of it loads before the visitor asks: the poster weighs 22 kB, the film 8 MB. Each language has its own cut.
 	let video = $state<HTMLVideoElement>();
 	let lance = $state(false);
 </script>
 
-<section class="film borne" aria-label="Le film">
+<section class="film borne" aria-label={t('Le film', 'The film')}>
 	<div class="cadre">
 		<!-- svelte-ignore a11y_media_has_caption (every sentence of the film is written on screen) -->
 		<video
 			bind:this={video}
-			src="/film/brain-scan.mp4"
-			poster="/film/brain-scan.webp"
+			src={t('/film/brain-scan.mp4', '/film/brain-scan-en.mp4')}
+			poster={t('/film/brain-scan.webp', '/film/brain-scan-en.webp')}
 			preload="none"
 			playsinline
 			controls
@@ -23,7 +24,7 @@
 		></video>
 		<!-- The large button a visitor expects on a film that has not started; the player's bar does the rest. -->
 		{#if browser && !lance}
-			<button class="lire" aria-label="Lire le film (58 secondes, en anglais)" onclick={() => void video?.play()}><i aria-hidden="true"></i></button>
+			<button class="lire" aria-label={t('Lire le film (58 secondes)', 'Play the film (58 seconds)')} onclick={() => void video?.play()}><i aria-hidden="true"></i></button>
 		{/if}
 	</div>
 </section>
