@@ -76,7 +76,15 @@ test('pasting documents: the page opens, and without a model it says so instead 
 	await expect(page.getByRole('heading', { name: 'Collez vos documents.' })).toBeVisible();
 	await expect(page.getByLabel('Vos documents')).toHaveValue(/# Guide du télétravail/);
 	await expect(page.getByRole('alert')).toContainText("L'IA n'est pas branchée");
+	// Files become pages, named after the file unless they carry their own title.
+	await page.getByLabel(/déposez vos fichiers/).setInputFiles([
+		{ name: 'frais.md', mimeType: 'text/markdown', buffer: Buffer.from('Plafond repas : 25 €.') },
+		{ name: 'faq.txt', mimeType: 'text/plain', buffer: Buffer.from('# FAQ\nPlafond repas : 30 €.') }
+	]);
+	await expect(page.getByLabel('Vos documents')).toHaveValue('# frais\nPlafond repas : 25 €.\n\n# FAQ\nPlafond repas : 30 €.');
+	await expect(page.getByText(/\/ 20\s000 caractères/)).toBeVisible();
 	const reponse = await request.post('/api/scan', { data: { texte: '# A\nPlafond : 25 €.' } });
 	expect(reponse.status()).toBe(503);
 	expect((await request.post('/api/scan', { data: { texte: '' } })).status()).toBe(400);
+	expect((await request.post('/api/scan', { data: { texte: 'x'.repeat(20_001) } })).status()).toBe(400);
 });
