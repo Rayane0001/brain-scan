@@ -13,6 +13,19 @@
 		session.corrections.filter((c) => c.approuvee).length +
 			personnes.filter((r) => session.approuve.personnes.includes(r.id)).length
 	);
+
+	// An approved page goes back to the company's own wiki: its corrected text, one click away.
+	let copiee = $state<string | null>(null);
+	let refus = $state(false);
+	async function copier(cle: string, texte: string) {
+		refus = false;
+		try {
+			await navigator.clipboard.writeText(texte);
+			copiee = cle;
+		} catch {
+			refus = true;
+		}
+	}
 </script>
 
 {#if fait && fait.verite !== null && total}
@@ -30,6 +43,7 @@
 			{/if}
 		</div>
 		{#if session.panne}<p role="alert">IA en panne : {session.panne}</p>{/if}
+		{#if refus}<p role="alert">Le navigateur a refusé l'accès au presse-papiers : sélectionnez le texte à la main.</p>{/if}
 
 		{#if session.corrections.length}
 			<h3>{session.corrections.every((c) => c.approuvee) ? 'Pages corrigées' : 'Pages qui disent encore autre chose'}</h3>
@@ -49,7 +63,12 @@
 							{/if}
 						</p>
 						{#if c.approuvee}
-							<p class="ok">Correction approuvée</p>
+							<div class="actions">
+								<p class="ok">Correction approuvée</p>
+								<button class="discret" onclick={() => copier(c.cle, c.texte)}>
+									{copiee === c.cle ? 'Texte copié' : 'Copier le texte corrigé'}
+								</button>
+							</div>
 						{:else}
 							<div class="actions">
 								<button class="discret" onclick={() => session.approuverPage(fait.id, c.enonce.section)}>
@@ -139,7 +158,8 @@
 	.actions {
 		display: flex;
 		flex-wrap: wrap;
-		gap: 0.4rem;
+		align-items: center;
+		gap: 0.4rem 1rem;
 	}
 	.personne {
 		grid-template-columns: 1fr auto;

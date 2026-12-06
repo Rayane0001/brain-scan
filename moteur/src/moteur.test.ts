@@ -1,8 +1,8 @@
 import { describe, expect, it } from 'vitest';
-import { donnees } from './donnees';
-import { clePage, conflits, etat, etatsNoeuds, repondre, trancher, verifier } from './moteur';
+import { corpus, donnees } from './donnees';
+import { clePage, conflits, enConflit, etat, etatsNoeuds, repondre, trancher, verifier } from './moteur';
 import { rechercher, suggerer } from './recherche';
-import type { Approbations } from './types';
+import type { Approbations, Fait } from './types';
 
 const fait = (id: string) => donnees.faits.find((f) => f.id === id)!;
 const rien: Approbations = { pages: [], personnes: [] };
@@ -53,6 +53,13 @@ describe('see, decide, repair', () => {
 		});
 	});
 
+	it('a refusal quotes the pages, not the rewordings written ahead for the repair', () => {
+		const duel = corpus.vca.faits.find((f) => f.id === 'F-vca-duel')!;
+		expect(duel.enonces.some((e) => e.reformulations)).toBe(true);
+		const reponse = repondre(duel, corpus.vca.sections);
+		expect('refus' in reponse && reponse.enonces.every((e) => !('reformulations' in e) && e.citation)).toBe(true);
+	});
+
 	it('lists the pages and the people to repair once a human decides', () => {
 		const { fait: decide, pages, personnes } = trancher(fait('F-plafond-repas'), '28', 'resp-finance', donnees.recus);
 		expect(pages.map((e) => e.section)).toEqual(['S-frais-faq', 'S-frais-guide']);
@@ -84,6 +91,25 @@ describe('see, decide, repair', () => {
 	});
 });
 
+describe('the same value written two ways', () => {
+	// Values a scan of pasted pages really returned (« 4 » mois vs « quatre », « seconde classe » vs « 2nde classe »).
+	const deux = (a: string, b: string): Fait => ({
+		id: 'F-x', sujet: 'x', unite: '', verite: null, tranche_par: null,
+		enonces: [{ section: 'S-a', valeur: a, citation: a }, { section: 'S-b', valeur: b, citation: b }]
+	});
+	it('is not a contradiction', () => {
+		for (const [a, b] of [['4', 'quatre'], ['seconde classe', '2nde classe'], ['3 000', '3000'], ['0,45', '0.45'], ['Page d’équipe', 'page d’équipe']])
+			expect(enConflit(deux(a, b)), `${a} / ${b}`).toBe(false);
+	});
+	it('still tells real differences apart', () => {
+		for (const [a, b] of [['Deux', '3'], ['30', 'un mois'], ['150', '15']]) expect(enConflit(deux(a, b)), `${a} / ${b}`).toBe(true);
+	});
+	it('leaves nothing to repair on a page that says the decided value in other words', () => {
+		const f = { ...deux('quatre', '6'), enonces: [...deux('quatre', '6').enonces, { section: 'S-c', valeur: '4', citation: '4' }] };
+		expect(trancher(f, '4', 'rh', []).pages.map((e) => e.section)).toEqual(['S-b']);
+	});
+});
+
 describe('rechercher', () => {
 	it('returns the fact and the path through the nodes', () => {
 		expect(rechercher('Quel est le plafond pour un repas ?', donnees)).toEqual({
@@ -100,6 +126,16 @@ describe('rechercher', () => {
 	});
 	it('does not answer a question about an unknown subject that shares only a unit', () => {
 		expect(rechercher('Combien de jours de formation par an ?', donnees).faits).toEqual([]);
+	});
+	it('does not answer on one shared word: a question of several words needs two of them in the fact', () => {
+		const vca = corpus.vca;
+		// "premier" alone used to find the first tie-break rule, "fin" the event's closing time.
+		expect(rechercher("C'est quoi le premier prix ?", vca).faits[0]).toBe('F-vca-prix-1');
+		expect(rechercher('Comment on rend notre travail à la fin ?', vca).faits).toEqual([]);
+		expect(rechercher("C'est quoi le premier prix ?", donnees).faits).toEqual([]);
+	});
+	it('tells ordinals apart: a short word with a digit counts', () => {
+		expect(rechercher('Montant du 3e prix ?', corpus.vca).faits[0]).toBe('F-vca-prix-3');
 	});
 	it('stays inside the view it is given', () => {
 		const frais = donnees.vues.find((v) => v.id === 'frais')!;
