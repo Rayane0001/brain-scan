@@ -1,6 +1,6 @@
 import { z } from 'zod';
 import { carte, chercher, inspecter, refus, tendances, TYPES_AJOUTABLES, voisins, type Etat, type Proposition } from '@brainscan/moteur/agent.ts';
-import type { Lecteur } from '@brainscan/moteur/extraction.ts';
+import type { Lecteur, Unifieur } from '@brainscan/moteur/extraction.ts';
 import type { Fait } from '@brainscan/moteur/types.ts';
 
 // The only place that talks to a model. The model routes and rewords; it never supplies a value:
@@ -158,6 +158,21 @@ ${sections.map((s) => `<section id="${s.id}" page="${s.page}" titre="${s.titre}"
 			16_000
 		);
 		return releves;
+	};
+
+/** After batches read apart: which keys name the same rule. A short answer, so the wait stays the longest batch. */
+export const unifieurIA =
+	(client: Client): Unifieur =>
+	async (cles) => {
+		const { groupes } = await demander(
+			client,
+			z.object({ groupes: z.array(z.array(z.enum(cles.map((c) => c.cle)))) }),
+			`On a lu des pages par lots séparés : chaque lot a nommé ses règles sans voir les autres. Une même règle a pu recevoir deux noms.
+Rends les groupes de noms qui désignent exactement la même règle, sur le même périmètre (même pays, même entité, même type de contrat) : leurs valeurs seront comparées pour trouver les contradictions. Deux règles voisines mais distinctes (un plafond de repas et un plafond d'hôtel ; une règle pour la France et une pour le Mexique) restent séparées. Ne rends que les groupes d'au moins deux noms ; aucun groupe si rien ne se recoupe.`,
+			cles.map((c) => `${c.cle} : ${c.sujet}${c.unite ? ` (${c.unite})` : ''}`).join('\n'),
+			2000
+		);
+		return groupes;
 	};
 
 const raison = z.string().describe('Pourquoi, en une phrase, en citant ce que tu as lu');
