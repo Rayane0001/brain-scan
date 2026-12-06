@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { carte, chercher, inspecter, refus, tendances, voisins } from './agent';
+import { carte, chercher, inspecter, refus, tendances, valeurEnoncee, voisins } from './agent';
 import { corpus, donnees } from './donnees';
 
 describe('what the agent reads', () => {
@@ -61,6 +61,11 @@ describe('what the agent may propose', () => {
 		expect(refus(donnees, { type: 'lien', source: 'E-rh', cible: 'E-rh', raison })).toMatch(/lui-même/);
 		expect(refus(donnees, { type: 'suppression', noeud: 'F-plafond-repas', raison })).toMatch(/documents/);
 		expect(refus(donnees, { type: 'choix', fait: 'F-plafond-repas', valeur: '25', raison })).toMatch(/Aucune page/);
+		// A model writes the unit with the value: it still names the value a page states, and only that one.
+		expect(valeurEnoncee(corpus.gitlab, 'F-gl-repas-equipe', '100 USD')).toBe('100');
+		expect(valeurEnoncee(corpus.gitlab, 'F-gl-repas-equipe', '100')).toBe('100');
+		expect(valeurEnoncee(donnees, 'F-plafond-repas', '28 €')).toBe('28');
+		expect(valeurEnoncee(donnees, 'F-plafond-repas', '25 €')).toBe('25 €');
 		expect(refus(donnees, { type: 'choix', fait: 'F-plafond-repas', valeur: '28', raison: ' ' })).toMatch(/raison/);
 		expect(refus(donnees, { type: 'retrait', source: 'F-plafond-repas', cible: 'S-frais-politique', raison })).toMatch(/documents/);
 		expect(refus(donnees, { type: 'retrait', source: 'E-rh', cible: 'E-finance', raison })).toMatch(/pas reliés/);
