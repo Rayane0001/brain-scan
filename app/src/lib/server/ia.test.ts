@@ -122,6 +122,11 @@ describe('agir', () => {
 		expect(offerts.map((o) => o.length > 0)).toEqual([true, true, true, true, false]);
 	});
 
+	it('shows its answer as plain text, without emphasis marks or node ids', async () => {
+		const { texte } = await agir(agent([['rechercher', { texte: 'dépôt' }]], 'Où déposer le projet (F-vca-depot) : les équipes doivent savoir *maintenant*, **avant** la clôture (F-a, F-b).'), 'x', donnees);
+		expect(texte).toBe('Où déposer le projet : les équipes doivent savoir maintenant, avant la clôture.');
+	});
+
 	it('fails loudly when the model ends with nothing', async () => {
 		await expect(agir(agent([], ''), 'x', donnees)).rejects.toThrow(/rien proposé/);
 	});

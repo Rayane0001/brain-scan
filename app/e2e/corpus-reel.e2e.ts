@@ -1,5 +1,7 @@
 import { expect, test } from '@playwright/test';
 import brut from '../../moteur/data/brain.json' with { type: 'json' };
+import gitlab from '../../moteur/data/gitlab.json' with { type: 'json' };
+import vca from '../../moteur/data/vca.json' with { type: 'json' };
 
 // A to Z on a real, messy corpus: the GitLab handbook. See the contradiction, ask, choose, repair, ask again.
 test('the real GitLab handbook: from its contradiction to a sourced answer', async ({ page }) => {
@@ -161,6 +163,14 @@ test("the hackathon's brain answers outside AIs too: the pitch's addresses work,
 	await page.getByRole('button', { name: 'Essayer ici' }).click();
 	await expect(page.getByLabel('Réponse')).toContainText('"vue": "jury"');
 	await expect(page.getByRole('link', { name: 'Retour au cerveau' })).toHaveAttribute('href', '/scan?corpus=vca');
+});
+
+test("every published brain, as the browser sends it, passes the agent's checks", async ({ request }) => {
+	for (const [corpus, { noeuds, liens, faits }] of Object.entries({ nordia: brut, gitlab, vca })) {
+		const reponse = await request.post('/api/assistant/agent', { data: { consigne: 'Quels conflits trancher en premier ?', etat: { noeuds, liens, faits }, corpus } });
+		// No model in the tests: a state that passes the checks reaches the model's door, which says it is not plugged in.
+		expect(reponse.status(), `${corpus} : ${await reponse.text()}`).toBe(503);
+	}
 });
 
 test('the pitch opens the paste page on the real Air Canada case', async ({ page }) => {
