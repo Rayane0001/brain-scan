@@ -23,9 +23,7 @@ export async function redigerPersonne(
 	let raison = 'Aucun fournisseur IA configuré.';
 	try {
 		if (typeof window === 'undefined') throw new Error(raison);
-		const url = new URL('/api/v1/rappel/correction', window.location.origin);
-		url.searchParams.set('corpus', corpus);
-		const reponse = await fetch(url, {
+		const reponse = await fetch(`/api/v1/rappel/correction?corpus=${encodeURIComponent(corpus)}`, {
 			method: 'POST',
 			headers: { 'Content-Type': 'application/json' },
 			body: JSON.stringify({ fait, valeur, cible, nature, effetLe })
