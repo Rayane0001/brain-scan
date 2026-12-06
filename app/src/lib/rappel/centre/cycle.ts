@@ -3,7 +3,7 @@ import { progression, type Incident, type RegistreRappel } from '@brainscan/mote
 // Where an incident stands in its lifecycle, read from the engine's own counts. Nothing here changes a state.
 
 export const ETAPES = [
-	'Incident identifié', 'Décision enregistrée', 'Impact analysé', 'Corrections préparées', 'Revue humaine',
+	'Incident identifié', 'Décision enregistrée', 'Impact analysé', 'Corrections préparées', 'Cas douteux examinés',
 	'Approbation', 'Envoi simulé', 'Vérification', 'Clôture'
 ] as const;
 

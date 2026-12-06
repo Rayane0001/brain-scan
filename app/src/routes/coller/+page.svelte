@@ -145,7 +145,7 @@ Les notes de frais sont remboursées sous 45 jours. Le plafond d'un repas est de
 					<p role="alert">L'IA n'est pas branchée sur ce serveur : la lecture de nouveaux documents est indisponible.</p>
 				{:else}
 					<button class="scanner" disabled={attente || trop}>
-						{attente ? `L'IA lit vos documents… (${Math.ceil(texte.length / 7000) * 6} s environ)` : 'Trouver les contradictions'}
+						{attente ? `L'IA lit vos documents… (${Math.ceil(texte.length / 7000) * 12} s environ)` : 'Trouver les contradictions'}
 					</button>
 				{/if}
 				{#if erreur}<p role="alert">{erreur}</p>{/if}

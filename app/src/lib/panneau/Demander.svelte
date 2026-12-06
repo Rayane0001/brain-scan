@@ -90,7 +90,7 @@
 							{par === 'ia'
 								? `Fait trouvé par le modèle · ${jetons} tokens`
 								: 'Fait trouvé par la recherche, sans modèle · 0 token'}{recu
-								? ` · Reçu ${recu} gardé : si cette valeur change, la personne sera prévenue.`
+								? ' · Réponse gardée : si cette valeur change, la personne sera prévenue.'
 								: ''}
 						</p>
 						{#if reponse && 'valeur' in reponse && !session.signale(fait.id)}

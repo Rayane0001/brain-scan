@@ -88,7 +88,11 @@ export function rechercher(question: string, donnees: Pick<DonneesCerveau, 'noeu
 	// A word most facts share names a source (« règlement »), not a fact: it cannot be what the question asks about.
 	const demandes = [...new Set(mots(question))].filter((m) => docs.filter((d) => d.includes(m)).length <= docs.length / 2);
 	const couverts = (doc: string[]) => demandes.filter((m) => [m, ...(groupes.get(m) ?? [])].some((x) => doc.includes(x))).length;
-	const assez = (i: number) => demandes.length > 0 && couverts(docs[i]) >= Math.min(2, demandes.length);
+	// A name in the fact's subject (« Paris ») must be in the question: « une nuit d'hôtel à Lyon » shares
+	// « nuit » and « hôtel » with the Paris cap, yet asks about another city.
+	const dits = new Set(mots(question));
+	const nomme = (i: number) => mots(faits[i].sujet.split(' ').slice(1).filter((m) => /^\p{Lu}/u.test(m)).join(' ')).every((m) => dits.has(m));
+	const assez = (i: number) => demandes.length > 0 && couverts(docs[i]) >= Math.min(2, demandes.length) && nomme(i);
 	const scores = bm25(ponderer(question), docs).map((score, i) => ({ fait: faits[i], score, i }));
 	const classes = scores.filter((s) => s.score > 0 && assez(s.i)).sort((a, b) => b.score - a.score);
 	if (!classes.length) return { faits: [], sections: [], chemin: [] };

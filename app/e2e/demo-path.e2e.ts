@@ -145,7 +145,7 @@ test('a session receipt becomes an affected recipient when a decision changes', 
 	await page.getByLabel('Votre question').fill('Combien de jours de télétravail par semaine ?');
 	await page.getByRole('button', { name: 'Demander', exact: true }).click();
 	await expect(page.getByTestId('reponse')).toContainText('3 jours');
-	await expect(page.getByTestId('reponse')).toContainText(/Reçu .+ gardé/);
+	await expect(page.getByTestId('reponse')).toContainText('Réponse gardée');
 
 	await page.getByRole('button', { name: 'Revenir sur ce choix' }).click();
 	await page.getByRole('button', { name: 'Choisir 2 jours' }).click();
