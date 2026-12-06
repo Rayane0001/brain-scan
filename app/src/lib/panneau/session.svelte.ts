@@ -173,20 +173,20 @@ export function creerSession(donnees: DonneesCerveau, ia?: IA, corpus = 'nordia'
 	function rouvrir(faitId: string, par = 'visiteur', note = '') {
 		const fait = leFait(faitId);
 		if (fait.verite === null) throw new Error(`Fait ${faitId} : aucune valeur choisie à rouvrir`);
-		faire(decision('reouverture', fait, fait.verite, par, note));
+		void faire(decision('reouverture', fait, fait.verite, par, note));
 	}
 	/** Remove a hand-made node and its links. Pages and facts follow the documents: they cannot be removed here. */
 	function supprimer(id: string, par = 'visiteur', note = '') {
 		const noeud = noeuds.find((n) => n.id === id);
 		if (!noeud) throw new Error(`Nœud inconnu : ${id}`);
 		if (DES_DOCUMENTS.includes(noeud.type)) throw new Error('Une page ou un fait vient des documents : il change en les réimportant');
-		faire({ ...entete(par, note), type: 'suppression', noeud, liens: liens.filter((l) => l.source === id || l.cible === id) });
+		void faire({ ...entete(par, note), type: 'suppression', noeud, liens: liens.filter((l) => l.source === id || l.cible === id) });
 	}
 	/** A link drawn by hand between two nodes. Already linked, or the same node twice: nothing happens. */
 	function lier(source: string, cible: string, raison?: string, par = 'visiteur', note = '') {
 		const deja = liens.some((l) => (l.source === source && l.cible === cible) || (l.source === cible && l.cible === source));
 		if (source === cible || deja) return;
-		faire({ ...entete(par, note), type: 'liaison', lien: { source, cible, type: 'depend', valide: true, raison } });
+		void faire({ ...entete(par, note), type: 'liaison', lien: { source, cible, type: 'depend', valide: true, raison } });
 	}
 	/**
 	 * Add a node by hand. Its links to what exists are proposed from shared words, each with its reason,
@@ -203,7 +203,7 @@ export function creerSession(donnees: DonneesCerveau, ia?: IA, corpus = 'nordia'
 		const pres = (v = 0) => v + (Math.random() - 0.5) * 30;
 		const noeud: Noeud = { id, type, libelle: nom, domaine: proche?.domaine ?? 'autre', x: pres(proche?.x), y: pres(proche?.y), z: pres(proche?.z) };
 		const nouveaux: Lien[] = idees.map((i) => ({ source: id, cible: i.noeud, type: 'depend', valide: !!choisis, raison: i.raison }));
-		faire({ ...entete(par, note), type: 'ajout', noeud, liens: nouveaux });
+		void faire({ ...entete(par, note), type: 'ajout', noeud, liens: nouveaux });
 		return id;
 	}
 	const refuser = (p: Proposition) => refus({ noeuds, liens, faits, sections: donnees.sections }, p);
@@ -217,7 +217,7 @@ export function creerSession(donnees: DonneesCerveau, ia?: IA, corpus = 'nordia'
 		else if (p.type === 'suppression') supprimer(p.noeud, par, note);
 		else if (p.type === 'retrait') {
 			const lien = lienEntre({ liens }, p.source, p.cible)!;
-			faire({ ...entete(par, note), type: 'deliaison', lien });
+			void faire({ ...entete(par, note), type: 'deliaison', lien });
 		} else void choisir(p.fait, p.valeur, par, note);
 	}
 
@@ -341,7 +341,7 @@ export function creerSession(donnees: DonneesCerveau, ia?: IA, corpus = 'nordia'
 			if ('refus' in reponse) throw new Error(`Fait ${faitId} : en conflit, il faut d'abord choisir une valeur`);
 			if (fait.verite === null) return choisir(faitId, reponse.valeur, par, 'réponse signalée, puis vérifiée');
 			const parIA = rappel.actions.aConfirmer(faitId);
-			if (parIA) faire({ ...entete(par, ''), type: 'confirmation', fait: faitId, sujet: fait.sujet, valeur: fait.verite, unite: fait.unite, decision: parIA });
+			if (parIA) void faire({ ...entete(par, ''), type: 'confirmation', fait: faitId, sujet: fait.sujet, valeur: fait.verite, unite: fait.unite, decision: parIA });
 			classer(faitId);
 		},
 		/** A question with no answer has been dealt with (a page was written, or it was not a real question). */
@@ -415,16 +415,16 @@ export function creerSession(donnees: DonneesCerveau, ia?: IA, corpus = 'nordia'
 			const noeud = noeuds.find((n) => n.id === id);
 			if (!noeud) throw new Error(`Nœud inconnu : ${id}`);
 			if (!libelle.trim()) throw new Error('Un nœud doit garder un libellé');
-			if (libelle.trim() !== noeud.libelle) faire({ ...entete('visiteur', ''), type: 'renommage', cible: id, avant: noeud.libelle, apres: libelle.trim() });
+			if (libelle.trim() !== noeud.libelle) void faire({ ...entete('visiteur', ''), type: 'renommage', cible: id, avant: noeud.libelle, apres: libelle.trim() });
 		},
 		lier,
 		validerLien(source: string, cible: string) {
-			faire({ ...entete('visiteur', ''), type: 'validation', lien: leLien(source, cible) });
+			void faire({ ...entete('visiteur', ''), type: 'validation', lien: leLien(source, cible) });
 		},
 		ajouter,
 		supprimer,
 		supprimerLien(source: string, cible: string) {
-			faire({ ...entete('visiteur', ''), type: 'deliaison', lien: leLien(source, cible) });
+			void faire({ ...entete('visiteur', ''), type: 'deliaison', lien: leLien(source, cible) });
 		},
 
 		/** Let the agent apply one kind of change by itself, or take that back. */
