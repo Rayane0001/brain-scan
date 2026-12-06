@@ -78,9 +78,17 @@ test('a first visit is welcomed once, and the welcome leads into the tour', asyn
 
 	const accueil = page.getByRole('region', { name: 'Bienvenue' });
 	await expect(accueil).toContainText('13 fois');
+	// Nothing paints over its first line (on a phone, the brain's legend once did).
+	const dessus = async (bloc: typeof accueil) =>
+		bloc.evaluate((el) => {
+			const r = el.querySelector('h2, p')!.getBoundingClientRect();
+			return el.contains(document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2));
+		});
+	expect(await dessus(accueil)).toBe(true);
 	await accueil.getByRole('button', { name: 'Lancer la démo' }).click();
 	await expect(accueil).toBeHidden();
 	await expect(page.getByRole('region', { name: 'Mode démo' })).toContainText('1 / 6');
+	expect(await dessus(page.getByRole('region', { name: 'Mode démo' }))).toBe(true);
 
 	await page.keyboard.press('Escape');
 	await expect(page.getByRole('region', { name: 'Mode démo' })).toBeHidden();

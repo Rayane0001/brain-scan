@@ -19,6 +19,30 @@ Les notes de frais sont remboursées sous 45 jours. Le plafond d'un repas est de
 	let erreur = $state<string | null>(null);
 	let donnees = $state.raw<DonneesCerveau | null>(null);
 
+	const MAX = 20_000;
+	let trop = $derived(texte.length > MAX);
+
+	/** Dropped or chosen files become pages: one « # name » heading each, unless the file already starts with its own. */
+	async function lire(fichiers: FileList | null | undefined) {
+		if (!fichiers?.length) return;
+		const pages = await Promise.all(
+			[...fichiers].map(async (f) => {
+				const contenu = (await f.text()).trim();
+				return contenu.startsWith('# ') ? contenu : `# ${f.name.replace(/\.[^.]+$/, '')}\n${contenu}`;
+			})
+		);
+		texte = pages.join('\n\n');
+	}
+
+	/** A pasted page has no address: its source link opens the page as it was pasted, in plain text (never run as HTML). */
+	const avecSources = (d: DonneesCerveau): DonneesCerveau => ({
+		...d,
+		sections: d.sections.map((s) => ({
+			...s,
+			url: URL.createObjectURL(new Blob([`${s.page} · ${s.titre}\n\n${s.texte}`], { type: 'text/plain;charset=utf-8' }))
+		}))
+	});
+
 	async function scanner(e: SubmitEvent) {
 		e.preventDefault();
 		attente = true;
@@ -26,7 +50,7 @@ Les notes de frais sont remboursées sous 45 jours. Le plafond d'un repas est de
 		try {
 			const reponse = await fetch('/api/scan', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ texte }) });
 			const corps: DonneesCerveau & { message?: string } = await reponse.json();
-			if (reponse.ok) donnees = corps;
+			if (reponse.ok) donnees = avecSources(corps);
 			else erreur = corps.message ?? `Le serveur a refusé (erreur ${reponse.status}).`;
 		} catch {
 			erreur = 'Le serveur est injoignable ou sa réponse est illisible.';
@@ -53,12 +77,27 @@ Les notes de frais sont remboursées sous 45 jours. Le plafond d'un repas est de
 		<form class="ui" onsubmit={scanner}>
 			<h2>Collez vos documents.</h2>
 			<p>Deux pages ou plus, un titre <code># Nom</code> par page. L'IA relève les règles, le code vérifie chaque citation mot pour mot, et les pages qui se contredisent s'allument.</p>
-			<textarea bind:value={texte} maxlength="6000" rows="14" aria-label="Vos documents" required></textarea>
+			<textarea
+				bind:value={texte}
+				rows="14"
+				aria-label="Vos documents"
+				aria-describedby="taille"
+				required
+				ondragover={(e) => e.preventDefault()}
+				ondrop={(e) => {
+					e.preventDefault();
+					lire(e.dataTransfer?.files);
+				}}
+			></textarea>
+			<p class="note" id="taille">
+				<span class={{ trop }}>{texte.length.toLocaleString('fr-FR')} / {MAX.toLocaleString('fr-FR')} caractères</span> ·
+				<label class="fichiers">ou déposez vos fichiers .md / .txt<input type="file" multiple accept=".md,.markdown,.txt,text/plain,text/markdown" onchange={(e) => lire(e.currentTarget.files)} /></label>
+			</p>
 			<p class="note">Rien n'est gardé : le texte part à l'IA le temps de la lecture, les adresses e-mail en sont retirées avant.</p>
 			{#if !data.ia}
 				<p role="alert">L'IA n'est pas branchée sur ce serveur : la lecture de nouveaux documents est indisponible.</p>
 			{:else}
-				<button disabled={attente}>{attente ? "L'IA lit vos documents…" : 'Scanner'}</button>
+				<button disabled={attente || trop}>{attente ? `L'IA lit vos documents… (${Math.ceil(texte.length / 7000) * 6} s environ)` : 'Scanner'}</button>
 			{/if}
 			{#if erreur}<p role="alert">{erreur}</p>{/if}
 		</form>
@@ -121,6 +160,24 @@ Les notes de frais sont remboursées sous 45 jours. Le plafond d'un repas est de
 	.note {
 		font-size: 0.85rem;
 		color: var(--discret);
+	}
+	.trop {
+		color: var(--conflit);
+	}
+	.fichiers {
+		color: var(--accord);
+		text-decoration: underline;
+		cursor: pointer;
+	}
+	.fichiers:focus-within {
+		outline: 2px solid var(--accord);
+		outline-offset: 2px;
+	}
+	.fichiers input {
+		position: absolute;
+		width: 1px;
+		height: 1px;
+		opacity: 0;
 	}
 	[role='alert'] {
 		color: var(--conflit);

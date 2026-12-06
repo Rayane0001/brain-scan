@@ -99,6 +99,23 @@ describe('agir', () => {
 		]);
 	});
 
+	it('gets the map of a small brain, reads for two rounds, then may only propose, then must conclude', async () => {
+		const offerts: string[][] = [];
+		const lecteur: Client = async (corps) => {
+			offerts.push(((corps.tools ?? []) as { function: { name: string } }[]).map((t) => t.function.name));
+			expect(corps.messages[1].content).toContain('<carte>');
+			const appel = { id: `a${offerts.length}`, function: { name: 'inspecter', arguments: JSON.stringify({ id: 'F-plafond-repas' }) } };
+			return { usage: { total_tokens: 0 }, choices: [{ message: { role: 'assistant', content: null, tool_calls: [appel] } }] };
+		};
+		await expect(agir(lecteur, 'lis tout', donnees)).rejects.toThrow(/pas conclu/);
+		expect(offerts.map((o) => o.includes('inspecter'))).toEqual([true, true, false, false, false]);
+		expect(offerts.map((o) => o.length > 0)).toEqual([true, true, true, true, false]);
+	});
+
+	it('fails loudly when the model ends with nothing', async () => {
+		await expect(agir(agent([], ''), 'x', donnees)).rejects.toThrow(/rien proposé/);
+	});
+
 	it('turns a refusal into a failure the screen can show', async () => {
 		await expect(agir(faux({ refusal: 'non' }), 'x', donnees)).rejects.toThrow(/refusé/);
 	});

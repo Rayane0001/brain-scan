@@ -218,12 +218,16 @@
 			font-size: 0.72rem;
 		}
 		/* The welcome and the tour's caption sit under the brain instead of over it, and the brain gets the room back. */
+		/* The caption takes the height it needs: in a fixed row, the brain kept its own minimum height and its legend covered the caption. */
 		main.encadre {
-			grid-template-rows: auto 54dvh minmax(0, 1fr);
+			grid-template-rows: auto auto minmax(0, 1fr);
 		}
 		.encadre .cerveau {
 			display: grid;
-			grid-template-rows: minmax(0, 1fr) auto;
+			grid-template-rows: 34dvh auto;
+		}
+		.encadre .cerveau > :global(.cerveau) {
+			min-height: 0;
 		}
 	}
 </style>

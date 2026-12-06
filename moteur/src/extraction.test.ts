@@ -44,6 +44,35 @@ describe('extraire', () => {
 		]);
 	});
 
+	it('reads batches at once when it can unify keys afterwards: two names of one rule become one contradiction', async () => {
+		let enCours = 0;
+		let auPlus = 0;
+		const recus: string[][] = [];
+		const { faits } = await extraire(
+			[cartes, frais, mexique],
+			async (lot, cles) => {
+				recus.push(cles.map((c) => c.cle));
+				auPlus = Math.max(auPlus, ++enCours);
+				await new Promise((r) => setTimeout(r, 5));
+				enCours--;
+				if (lot[0].id === 'S-cartes') return [releve({ cle: 'team_meal_limit', section: 'S-cartes', valeur: '100', citation: 'should not exceed $100 per person' })];
+				if (lot[0].id === 'S-frais') return [releve({ section: 'S-frais', valeur: '80', citation: '$80 limit per person per meal' })];
+				return [releve({ cle: 'maternity_weeks_mexico', section: 'S-mexique', valeur: '12', citation: '12 weeks in Mexico', unite: 'semaines', domaine: 'rh' })];
+			},
+			60,
+			async (cles) => {
+				expect(cles.map((c) => c.cle).sort()).toEqual(['maternity_weeks_mexico', 'team_meal_cap', 'team_meal_limit']);
+				return [['team_meal_cap', 'team_meal_limit']];
+			}
+		);
+		expect(auPlus).toBe(3);
+		expect(recus).toEqual([[], [], []]);
+		expect(faits.map((f) => [f.id, f.enonces.map((e) => e.valeur)])).toEqual([
+			['F-team-meal-cap', ['100', '80']],
+			['F-maternity-weeks-mexico', ['12']]
+		]);
+	});
+
 	it('drops a quote that is not in the text, a value missing from its quote, and a section outside the batch', async () => {
 		const { faits, refuses } = await extraire([cartes, mexique], async () => [
 			releve({ section: 'S-cartes', valeur: '100', citation: 'never exceed $100' }),

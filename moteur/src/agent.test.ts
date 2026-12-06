@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { chercher, inspecter, refus, tendances, voisins } from './agent';
+import { carte, chercher, inspecter, refus, tendances, voisins } from './agent';
 import { donnees } from './donnees';
 
 describe('what the agent reads', () => {
@@ -21,6 +21,19 @@ describe('what the agent reads', () => {
 		const t = tendances(donnees);
 		expect(Object.values(t.conflits_par_domaine).flat()).toHaveLength(5);
 		expect(t.plus_relies[0].liens).toBeGreaterThanOrEqual(t.plus_relies.at(-1)!.liens);
+	});
+});
+
+describe('the map the agent gets up front', () => {
+	it('lists every node, fact and link of a small brain, with its conflicts', () => {
+		const texte = carte(donnees)!;
+		expect(texte).toContain('E-finance · equipe');
+		expect(texte).toMatch(/F-plafond-repas · .* · EN CONFLIT/);
+		expect(texte.split('\n').filter((l) => /^\S+ → \S+ · /.test(l))).toHaveLength(donnees.liens.length);
+	});
+
+	it('is left out of a brain too big for it', () => {
+		expect(carte(donnees, 10)).toBeNull();
 	});
 });
 
