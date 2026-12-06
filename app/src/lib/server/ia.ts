@@ -176,7 +176,7 @@ export const lecteurIA =
 					})
 				)
 			}),
-			`Tu lis la documentation d'une organisation pour en relever les règles qu'elle fixe : par un chiffre (plafond, délai, durée, montant, heure limite, pourcentage) ou par une modalité (où, qui, comment : le canal d'un dépôt, la personne qui décide, la manière de départager).
+			`Tu lis la documentation d'une organisation pour en relever les règles qu'elle fixe : par un chiffre (plafond, délai, durée, montant, heure limite, pourcentage), par une modalité (où, qui, comment : le canal d'un dépôt, la personne qui décide, la manière de départager) ou par une permission (ce qu'une page autorise ou exclut : demander après coup, cumuler, rembourser). Pour une permission, la clé nomme ce qui est permis ou exclu, pas le délai ni le montant qui l'accompagnent, et la valeur est l'expression qui l'autorise ou l'exclut (« have already travelled », « does not apply », « non cumulable ») : une page qui l'autorise et une autre qui l'exclut gardent la même clé. Une même phrase peut porter plusieurs règles (un délai, et la permission qu'il encadre) : relève-les toutes.
 Pour chaque règle trouvée dans une section, rends :
 - section : l'identifiant de la section, tel qu'il est donné ;
 - citation : un extrait recopié à l'identique, caractère pour caractère, qui contient la valeur ; court (une phrase au plus) ;

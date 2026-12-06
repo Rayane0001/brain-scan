@@ -226,7 +226,8 @@
 			display: grid;
 			grid-template-rows: 34dvh auto;
 		}
-		.encadre .cerveau > :global(.cerveau) {
+		/* The brain fits its row: at its own minimum height it overflowed, and the panel hid its legend. */
+		.cerveau > :global(.cerveau) {
 			min-height: 0;
 		}
 	}

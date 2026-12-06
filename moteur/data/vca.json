@@ -865,6 +865,162 @@
 			"cible": "E-vca-orga",
 			"type": "appartient",
 			"valide": true
+		},
+		{
+			"source": "S-reglement-5-2-bis-cloture-des-developpements-et-depot",
+			"cible": "E-vca-orga",
+			"type": "appartient",
+			"valide": true
+		},
+		{
+			"source": "S-faq-a-quelle-heure-commence-et-se-termine-l-evenement",
+			"cible": "E-vca-orga",
+			"type": "appartient",
+			"valide": true
+		},
+		{
+			"source": "S-faq-comment-les-projets-sont-ils-juges",
+			"cible": "E-vca-orga",
+			"type": "appartient",
+			"valide": true
+		},
+		{
+			"source": "S-prizes-manche-2-le-jury-final",
+			"cible": "E-vca-orga",
+			"type": "appartient",
+			"valide": true
+		},
+		{
+			"source": "S-brief-page-6-dimanche-6-decembre-finaliser-battler-convaincre-le-jury",
+			"cible": "E-vca-orga",
+			"type": "appartient",
+			"valide": true
+		},
+		{
+			"source": "S-reglement-6-1-premiere-manche",
+			"cible": "E-vca-orga",
+			"type": "appartient",
+			"valide": true
+		},
+		{
+			"source": "S-brief-page-24-manche-1-les-battles-3-jures-par-arene-un-duel-deux-equipes-un-jury",
+			"cible": "E-vca-orga",
+			"type": "appartient",
+			"valide": true
+		},
+		{
+			"source": "S-prizes-manche-1-les-battles",
+			"cible": "E-vca-orga",
+			"type": "appartient",
+			"valide": true
+		},
+		{
+			"source": "S-reglement-6-1-repechage",
+			"cible": "E-vca-orga",
+			"type": "appartient",
+			"valide": true
+		},
+		{
+			"source": "S-brief-page-26-de-4-themes-a-10-finalistes-qui-va-en-finale",
+			"cible": "E-vca-orga",
+			"type": "appartient",
+			"valide": true
+		},
+		{
+			"source": "S-reglement-6-2-bis-calcul-des-notes-et-departage",
+			"cible": "E-vca-orga",
+			"type": "appartient",
+			"valide": true
+		},
+		{
+			"source": "S-faq-sur-quels-criteres",
+			"cible": "E-vca-orga",
+			"type": "appartient",
+			"valide": true
+		},
+		{
+			"source": "S-prizes-la-grille-sur-25-points",
+			"cible": "E-vca-orga",
+			"type": "appartient",
+			"valide": true
+		},
+		{
+			"source": "S-reglement-6-2-criteres-d-evaluation",
+			"cible": "E-vca-orga",
+			"type": "appartient",
+			"valide": true
+		},
+		{
+			"source": "S-brief-page-27-manche-2-la-finale-15h30-auditorium-10-equipes",
+			"cible": "E-vca-orga",
+			"type": "appartient",
+			"valide": true
+		},
+		{
+			"source": "S-brief-page-4-samedi-15h00-auditorium-formation-au-pitch-avec-kate",
+			"cible": "E-vca-orga",
+			"type": "appartient",
+			"valide": true
+		},
+		{
+			"source": "S-reglement-2-5-equipes",
+			"cible": "E-vca-orga",
+			"type": "appartient",
+			"valide": true
+		},
+		{
+			"source": "S-faq-puis-je-m-inscrire-sans-equipe",
+			"cible": "E-vca-orga",
+			"type": "appartient",
+			"valide": true
+		},
+		{
+			"source": "S-reglement-7-1-dotations",
+			"cible": "E-vca-orga",
+			"type": "appartient",
+			"valide": true
+		},
+		{
+			"source": "S-faq-qu-y-a-t-il-a-gagner",
+			"cible": "E-vca-orga",
+			"type": "appartient",
+			"valide": true
+		},
+		{
+			"source": "S-prizes-dotations",
+			"cible": "E-vca-orga",
+			"type": "appartient",
+			"valide": true
+		},
+		{
+			"source": "S-reglement-4-4-calendrier",
+			"cible": "E-vca-orga",
+			"type": "appartient",
+			"valide": true
+		},
+		{
+			"source": "S-faq-qu-est-ce-que-la-vibe-coding-arena-ii",
+			"cible": "E-vca-orga",
+			"type": "appartient",
+			"valide": true
+		},
+		{
+			"source": "S-faq-comment-se-passent-les-deux-jours",
+			"cible": "E-vca-orga",
+			"type": "appartient",
+			"valide": true
+		},
+		{
+			"source": "S-reglement-3-6-pipeline-de-validation-de-la-participation",
+			"cible": "E-vca-orga",
+			"type": "appartient",
+			"valide": true
+		},
+		{
+			"source": "S-faq-combien-de-places-et-comment-garder-la-mienne",
+			"cible": "E-vca-orga",
+			"type": "appartient",
+			"valide": true
 		}
 	],
 	"sections": [

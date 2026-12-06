@@ -63,6 +63,8 @@ test("the hackathon's own documents: the tour goes from the contradiction to the
 	await page.keyboard.press('ArrowRight');
 	await expect(demo).toContainText('3 / 6');
 	await expect(page.getByTestId('reponse')).toContainText('Je ne réponds pas');
+	// The refusal names who decides: the organisers publish all four documents.
+	await expect(page.getByTestId('reponse')).toContainText('À choisir par : Organisation');
 	await page.keyboard.press('ArrowRight');
 	await expect(demo).toContainText("page d'équipe");
 	await page.keyboard.press('ArrowRight');
@@ -96,6 +98,9 @@ test('pasting documents: the page opens, and without a model it says so instead 
 	]);
 	await expect(page.getByLabel('Vos documents')).toHaveValue('# frais\nPlafond repas : 25 €.\n\n# FAQ\nPlafond repas : 30 €.');
 	await expect(page.getByText(/\/ 20\s000 caractères/)).toBeVisible();
+	// The real case fills the box with the two texts the tribunal compared.
+	await page.getByRole('button', { name: "le chatbot d'Air Canada contre sa propre page" }).click();
+	await expect(page.getByLabel('Vos documents')).toHaveValue(/within 90 days[\s\S]*does not apply to requests/);
 	const reponse = await request.post('/api/scan', { data: { texte: '# A\nPlafond : 25 €.' } });
 	expect(reponse.status()).toBe(503);
 	expect((await request.post('/api/scan', { data: { texte: '' } })).status()).toBe(400);

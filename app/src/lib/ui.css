@@ -140,6 +140,8 @@
 }
 .ui :where(blockquote) {
 	margin: 0;
+	/* A quoted page keeps its lines: a list stays a list. */
+	white-space: pre-line;
 	padding-inline-start: 0.7rem;
 	font-size: 0.9rem;
 	border-inline-start: 2px solid var(--surface-2);

@@ -2,6 +2,7 @@
 	import { onMount } from 'svelte';
 	import { TEMPS } from './guide.ts';
 	import { parcours } from './parcours.svelte.ts';
+	import { comportement } from './visible.ts';
 	import type { Session } from './session.svelte.ts';
 
 	// Demo mode: the whole journey from the arrow keys, a caption per step. Made for a pitch without sound.
@@ -33,6 +34,13 @@
 		}
 		if (e.key === 'Escape') onquitter();
 	}
+
+	// The approval step shows its proof, the corrected page, where the panel would go back to its top.
+	$effect(() => {
+		if (i !== etapes.length - 2) return;
+		const id = setTimeout(() => document.querySelector('.reparer')?.scrollIntoView({ block: 'start', behavior: comportement() }), 300);
+		return () => clearTimeout(id);
+	});
 
 	onMount(() => {
 		const avant = session.instantane;
