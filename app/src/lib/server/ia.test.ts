@@ -6,9 +6,10 @@ import { agir, creerClient, PanneIA, rediger, router, type Client } from './ia.t
 import { autoriser } from './limite.ts';
 
 const faits = [
-	{ id: 'F-a', sujet: 'Plafond repas' },
-	{ id: 'F-b', sujet: 'Jours de télétravail' }
+	{ id: 'F-a', sujet: 'Plafond repas', enonces: [{ section: 'S-1', valeur: '28', citation: '28 €' }] },
+	{ id: 'F-b', sujet: 'Jours de télétravail', enonces: [] }
 ];
+const sections = [{ id: 'S-1', page: 'Règlement', titre: '3.6 Frais' }];
 
 // A stand-in for the model: no network, the test decides what it "answers".
 const faux =
@@ -20,27 +21,37 @@ const faux =
 
 describe('router', () => {
 	it('returns the fact the model points to, and what the call cost', async () => {
-		expect(await router(faux({ parsed_output: { fait: 'F-b' } }), 'combien de jours chez moi ?', faits)).toEqual({ fait: 'F-b', jetons: 42 });
+		expect(await router(faux({ parsed_output: { fait: 'F-b' } }), 'combien de jours chez moi ?', faits, sections)).toEqual({ fait: 'F-b', jetons: 42 });
+	});
+
+	it('tells the model where each fact is stated, so a question can name an article', async () => {
+		let lu = '';
+		const espion: Client = async (corps) => {
+			lu = JSON.stringify(corps);
+			return { usage: { total_tokens: 1 }, choices: [{ message: { role: 'assistant', content: '{"fait":"F-a"}' } }] };
+		};
+		await router(espion, 'c quoi le règlement 3.6 ?', faits, sections);
+		expect(lu).toContain('F-a : Plafond repas [Règlement · 3.6 Frais]');
 	});
 
 	it('returns null when the model finds no matching fact', async () => {
-		expect(await router(faux({ parsed_output: { fait: 'aucun' } }), 'quelle heure est-il ?', faits)).toEqual({ fait: null, jetons: 42 });
+		expect(await router(faux({ parsed_output: { fait: 'aucun' } }), 'quelle heure est-il ?', faits, sections)).toEqual({ fait: null, jetons: 42 });
 	});
 
 	it('refuses an identifier that is not in the brain', async () => {
-		await expect(router(faux({ parsed_output: { fait: 'F-inventé' } }), 'x', faits)).rejects.toThrow(PanneIA);
+		await expect(router(faux({ parsed_output: { fait: 'F-inventé' } }), 'x', faits, sections)).rejects.toThrow(PanneIA);
 	});
 
 	it('turns a refusal or an unreadable answer into a failure the screen can show', async () => {
-		await expect(router(faux({ refusal: 'non' }), 'x', faits)).rejects.toThrow(/refusé/);
-		await expect(router(faux({ parsed_output: null }), 'x', faits)).rejects.toThrow(/illisible/);
+		await expect(router(faux({ refusal: 'non' }), 'x', faits, sections)).rejects.toThrow(/refusé/);
+		await expect(router(faux({ parsed_output: null }), 'x', faits, sections)).rejects.toThrow(/illisible/);
 	});
 
 	it('turns a network failure into a failure the screen can show', async () => {
 		const coupe = creerClient('cle', async () => {
 			throw new TypeError('réseau coupé');
 		});
-		await expect(router(coupe, 'x', faits)).rejects.toThrow(/injoignable/);
+		await expect(router(coupe, 'x', faits, sections)).rejects.toThrow(/injoignable/);
 	});
 });
 

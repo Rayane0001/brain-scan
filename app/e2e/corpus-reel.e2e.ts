@@ -20,6 +20,8 @@ test('the real GitLab handbook: from its contradiction to a sourced answer', asy
 	await question.fill("Quel est le plafond d'un repas d'équipe ?");
 	await page.getByRole('button', { name: 'Demander', exact: true }).click();
 	await expect(page.getByTestId('reponse')).toContainText('Je ne réponds pas');
+	// The answer names the fact it found, so a vague question shows what was understood.
+	await expect(page.getByTestId('reponse')).toContainText("Plafond par personne d'un repas d'équipe");
 
 	// The refusal opens the fact: both pages side by side, each linked to its exact lines in the handbook.
 	await expect(page.locator('a[href*="corp-credit-cards.md#L"]').first()).toBeVisible();

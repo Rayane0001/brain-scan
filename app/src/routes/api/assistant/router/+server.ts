@@ -12,5 +12,5 @@ export const POST: RequestHandler = async (event) => {
 	if (typeof question !== 'string' || !question.trim() || question.length > 300) {
 		error(400, 'Question vide ou trop longue (300 caractères au plus).');
 	}
-	return json(await router(ouvrir(event), question, donnees.faits).catch(enPanne));
+	return json(await router(ouvrir(event), question, donnees.faits, donnees.sections).catch(enPanne));
 };

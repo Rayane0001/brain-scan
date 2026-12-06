@@ -117,7 +117,7 @@
 		{
 			"id": "F-vca-prix-3",
 			"type": "fait",
-			"libelle": "Montant du 3e prix",
+			"libelle": "Montant du 3e prix (prix du public)",
 			"domaine": "prix",
 			"x": 2,
 			"y": -82,
@@ -1581,7 +1581,7 @@
 		},
 		{
 			"id": "F-vca-prix-3",
-			"sujet": "Montant du 3e prix",
+			"sujet": "Montant du 3e prix (prix du public)",
 			"unite": "€",
 			"enonces": [
 				{

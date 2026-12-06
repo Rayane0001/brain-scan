@@ -70,12 +70,15 @@
 							</ul>
 						{/if}
 					{:else if 'refus' in reponse}
+						<p class="trace">{fait.sujet}</p>
 						<p>
 							<strong><Marque etat="conflit" /> Je ne réponds pas :</strong>
 							{reponse.enonces.length} pages se contredisent.
 						</p>
 						{#if equipes.length}<p>À choisir par : {enumerer(equipes)}.</p>{/if}
 					{:else}
+						<!-- Which fact was found: a vague question, or one naming an article, gets an answer that says what it is about. -->
+						<p class="trace">{fait.sujet}</p>
 						<p class="valeur"><strong>{reponse.valeur} {reponse.unite}</strong></p>
 						<p>
 							Source :

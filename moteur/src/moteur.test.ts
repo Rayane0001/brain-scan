@@ -148,6 +148,8 @@ describe('rechercher', () => {
 	});
 	it('tells ordinals apart: a short word with a digit counts', () => {
 		expect(rechercher('Montant du 3e prix ?', corpus.vca).faits[0]).toBe('F-vca-prix-3');
+		// The rules give the 3rd prize to the public's vote: people ask for it under that name.
+		expect(rechercher('Le prix du public vaut combien ?', corpus.vca).faits[0]).toBe('F-vca-prix-3');
 	});
 	it('stays inside the view it is given', () => {
 		const frais = donnees.vues.find((v) => v.id === 'frais')!;
