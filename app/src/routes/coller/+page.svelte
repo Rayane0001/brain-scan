@@ -15,6 +15,12 @@ Combien de jours à distance ? Jusqu'à 3 jours par semaine. Les notes de frais 
 
 # Politique de frais
 Les notes de frais sont remboursées sous 45 jours. Le plafond d'un repas est de 25 €.`);
+	// A real case, one click away: the two texts a tribunal compared (Moffatt v. Air Canada, 2024 BCCRT 149), quoted from the decision.
+	const AIR_CANADA = `# Réponse de l'assistant d'Air Canada (citée au §15 de la décision)
+Air Canada offers reduced bereavement fares if you need to travel because of an imminent death or a death in your immediate family. If you need to travel immediately or have already travelled and would like to submit your ticket for a reduced bereavement rate, kindly do so within 90 days of the date your ticket was issued by completing our Ticket Refund Application form.
+
+# Page « Bereavement travel » d'Air Canada (résumée au §17 de la décision)
+The bereavement policy does not apply to requests for bereavement consideration after travel has been completed.`;
 	let attente = $state(false);
 	let erreur = $state<string | null>(null);
 	let donnees = $state.raw<DonneesCerveau | null>(null);
@@ -93,6 +99,11 @@ Les notes de frais sont remboursées sous 45 jours. Le plafond d'un repas est de
 				<span class={{ trop }}>{texte.length.toLocaleString('fr-FR')} / {MAX.toLocaleString('fr-FR')} caractères</span> ·
 				<label class="fichiers">ou déposez vos fichiers .md / .txt<input type="file" multiple accept=".md,.markdown,.txt,text/plain,text/markdown" onchange={(e) => lire(e.currentTarget.files)} /></label>
 			</p>
+			<p class="note">
+				Un cas réel :
+				<button type="button" class="lien" onclick={() => (texte = AIR_CANADA)}>le chatbot d'Air Canada contre sa propre page</button>
+				(<a href="https://www.canlii.org/en/bc/bccrt/doc/2024/2024bccrt149/2024bccrt149.html" target="_blank" rel="noreferrer">décision 2024 BCCRT 149</a>).
+			</p>
 			<p class="note">Rien n'est gardé : le texte part à l'IA le temps de la lecture, les adresses e-mail en sont retirées avant.</p>
 			{#if !data.ia}
 				<p role="alert">L'IA n'est pas branchée sur ce serveur : la lecture de nouveaux documents est indisponible.</p>
@@ -164,7 +175,18 @@ Les notes de frais sont remboursées sous 45 jours. Le plafond d'un repas est de
 	.trop {
 		color: var(--conflit);
 	}
+	button.lien {
+		all: unset;
+		color: var(--accord);
+		text-decoration: underline;
+		cursor: pointer;
+	}
+	button.lien:focus-visible {
+		outline: 2px solid var(--accord);
+		outline-offset: 2px;
+	}
 	.fichiers {
+		position: relative;
 		color: var(--accord);
 		text-decoration: underline;
 		cursor: pointer;
@@ -173,8 +195,11 @@ Les notes de frais sont remboursées sous 45 jours. Le plafond d'un repas est de
 		outline: 2px solid var(--accord);
 		outline-offset: 2px;
 	}
+	/* Hidden but focusable; the label takes the clicks. */
 	.fichiers input {
 		position: absolute;
+		inset: 0;
+		pointer-events: none;
 		width: 1px;
 		height: 1px;
 		opacity: 0;
