@@ -15,6 +15,7 @@
 ![Cloudflare Workers](https://img.shields.io/badge/Cloudflare_Workers-F38020?style=flat-square&logo=cloudflareworkers&logoColor=white)
 ![MCP](https://img.shields.io/badge/MCP_server-baa4f9?style=flat-square)
 ![Playwright](https://img.shields.io/badge/Playwright-2EAD33?style=flat-square&logo=playwright&logoColor=white)
+[![License: MIT](https://img.shields.io/badge/license-MIT-b9fa50?style=flat-square&labelColor=030f0c)](LICENSE)
 
 Built in one weekend (about 30 hours) by **Family Poulet** at [Vibe Coding Arena II](https://vca.euratechnologies.com) · EuraTechnologies, Lille · 5–6 Dec 2026 · arena *Company Brain*
 
@@ -142,7 +143,7 @@ flowchart LR
 
 The event's one rule: build the whole product with generative-AI tools, between Saturday morning and Sunday's 15:00 code freeze. Three people, one workspace each.
 
-| 308 | 3 | 29 h | 0 |
+| 309 | 3 | 29 h | 0 |
 |:-:|:-:|:-:|:-:|
 | commits on `main` | people | from first commit to last | console errors allowed by the demo-path test |
 
@@ -180,7 +181,7 @@ Final pitch deck, in French: [PDF](docs/finale/brain-scan-finale.pdf) · [PowerP
 | Claude Code (Claude Max) | Pair programmer for Rayane and Mirac |
 | Cursor | Pair programmer for Oussama |
 
-Fonts, libraries, document sets and quoted figures are credited in [CREDITS.md](CREDITS.md).
+The code is under the [MIT license](LICENSE). Fonts, libraries, document sets, the video and quoted figures keep their own licences, listed in [CREDITS.md](CREDITS.md).
 
 ---
 
