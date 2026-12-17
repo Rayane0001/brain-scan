@@ -142,7 +142,7 @@ flowchart LR
 
 The event's one rule: build the whole product with generative-AI tools, between Saturday morning and Sunday's 15:00 code freeze. Three people, one workspace each.
 
-| 306 | 3 | 29 h | 0 |
+| 307 | 3 | 29 h | 0 |
 |:-:|:-:|:-:|:-:|
 | commits on `main` | people | from first commit to last | console errors allowed by the demo-path test |
 
@@ -177,3 +177,15 @@ Final pitch deck, in French: [PDF](docs/finale/brain-scan-finale.pdf) · [PowerP
 </table>
 
 Fonts, libraries, document sets and quoted figures are credited in [CREDITS.md](CREDITS.md).
+
+---
+
+<div align="center">
+
+### Liked it, or found it useful?
+
+A ⭐ helps other people find the project and means a lot to the three of us.
+
+<a href="https://github.com/Rayane0001/brain-scan/stargazers"><img src="https://img.shields.io/github/stars/Rayane0001/brain-scan?style=for-the-badge&logo=github&label=Star%20Brain%20Scan&color=b9fa50&labelColor=030f0c" alt="Star Brain Scan on GitHub"></a>
+
+</div>
