@@ -21,7 +21,7 @@
 
 	// `connecter`: where to plug an AI into this brain; a pasted brain lives in the tab only and has none.
 	// `demo`: the tour is playing. Its caption guides, so the panel keeps only what the step shows.
-	let { session, accueil = false, persister = false, corpus, laboAutorise = false, connecter, demo = false }: { session: Session; accueil?: boolean; persister?: boolean; corpus?: string; laboAutorise?: boolean; connecter?: string; demo?: boolean } = $props();
+	let { session, accueil = false, persister = false, corpus, connecter, demo = false }: { session: Session; accueil?: boolean; persister?: boolean; corpus?: string; connecter?: string; demo?: boolean } = $props();
 
 	const compteurs = $derived(
 		(
@@ -99,7 +99,7 @@
 	{#if session.modele && !demo}<Agent {session} />{/if}
 
 	{#if session.message}<p class="erreur" role="alert">{session.message}</p>{/if}
-	{#if session.faitChoisi}{#key session.faitChoisi.id}<Fiche {session} {corpus} {laboAutorise} />{/key}{/if}
+	{#if session.faitChoisi}{#key session.faitChoisi.id}<Fiche {session} {corpus} />{/key}{/if}
 	{#if session.noeudChoisi}<Noeud {session} />{/if}
 	{#if !session.faitChoisi}<Faits {session} />{/if}
 	{#if !demo}

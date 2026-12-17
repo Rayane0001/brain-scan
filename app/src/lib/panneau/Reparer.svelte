@@ -1,9 +1,7 @@
 <script lang="ts">
-	import { page } from '$app/state';
 	import { contexteRapport, rapportDeterministe } from '@brainscan/moteur/rappel/index.ts';
 	import type { Incident, RecuClasse } from '@brainscan/moteur/rappel/index.ts';
 	import { jour } from '#lib/assistant/reparation.ts';
-	import { lien } from '#lib/rappel/centre/bandeau.svelte.ts';
 	import { pluriel } from '#lib/rappel/centre/libelles.ts';
 	import { l, t } from '#lib/traduire.ts';
 	import { CLASSEMENTS, LIBELLES } from '#lib/rappel/exploration/source.ts';
@@ -11,7 +9,7 @@
 	import { visible } from './visible.ts';
 	import CorrectionRappel from '../rappel/CorrectionRappel.svelte';
 
-	let { incident, session }: { incident: Incident; session: Session; corpus?: string; laboAutorise?: boolean } = $props();
+	let { incident, session }: { incident: Incident; session: Session; corpus?: string } = $props();
 	const fait = $derived(session.faitChoisi);
 	const originales = $derived(incident.resolution.valeurPrecedente
 		? [incident.resolution.valeurPrecedente]
@@ -82,7 +80,6 @@
 		{:else}
 			<button onclick={verifier}>{t('Vérifier l’assistant', 'Check the assistant')}</button>
 		{/if}
-		<a class="bouton discret" href={lien('/scan/rappel/incidents', page.url, { incident: incident.id })}>{t('Ouvrir l’incident dans Rappel', 'Open the incident in Rappel')}</a>
 	</div>
 	<details bind:this={detailsCorrections} open>
 		<summary>Corrections</summary>

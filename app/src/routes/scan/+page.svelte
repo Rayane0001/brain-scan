@@ -134,7 +134,6 @@
 			>
 				{#each CERVEAUX as c (c.id)}<option value={c.id}>{c.nom}</option>{/each}
 			</select>
-			<a class="bouton discret" href={l(`/scan/rappel${page.url.search}`)}>Rappel</a>
 			<button class="discret" aria-pressed={demo} onclick={() => (demo ? quitter() : (demo = true))}>{t('Mode démo', 'Demo mode')}</button>
 		</nav>
 	</header>
@@ -171,7 +170,7 @@
 		></div>
 	</div>
 	<!-- A visit opened on the tour neither reads nor writes the visitor's save; while the tour plays, nothing is written. -->
-	<Panneau {session} corpus={data.cerveau} laboAutorise={data.laboAutorise} accueil={accroche} persister={sauvegarde && !demo} connecter={l(`/connecter?corpus=${data.cerveau}`)} {demo} />
+	<Panneau {session} corpus={data.cerveau} accueil={accroche} persister={sauvegarde && !demo} connecter={l(`/connecter?corpus=${data.cerveau}`)} {demo} />
 </main>
 
 <style>

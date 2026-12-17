@@ -21,7 +21,7 @@ Built in one weekend (about 30 hours) by **Family Poulet** at [Vibe Coding Arena
 </div>
 
 > [!NOTE]
-> **Archived.** A hackathon project, kept as it was at the end of the event. No longer maintained.
+> **Archived.** A hackathon project, trimmed to the product shown in the demo. No longer maintained.
 
 ---
 
@@ -127,7 +127,7 @@ flowchart LR
 - **Three npm workspaces, dependencies one way:** `moteur` ← `cerveau` ← `app`. A test fails the build if an import goes the wrong way.
 - **One state, one place:** the session (`app/src/lib/panneau/session.svelte.ts`). The brain and the side panel only read it and call its actions.
 - **Render loop out of reactive state:** three.js objects live in `$state.raw` or plain variables so the brain keeps its frame rate.
-- **Tests:** 67 unit and end-to-end files. The demo-path test runs the whole journey on mobile and desktop and fails on any console error; it ran on every pull request.
+- **Tests:** 55 unit and end-to-end files. The demo-path test runs the whole journey on mobile and desktop and fails on any console error; it ran on every pull request.
 
 | Layer | Tools |
 |---|---|
@@ -142,7 +142,7 @@ flowchart LR
 
 The event's one rule: build the whole product with generative-AI tools, between Saturday morning and Sunday's 15:00 code freeze. Three people, one workspace each.
 
-| 307 | 3 | 29 h | 0 |
+| 308 | 3 | 29 h | 0 |
 |:-:|:-:|:-:|:-:|
 | commits on `main` | people | from first commit to last | console errors allowed by the demo-path test |
 
@@ -168,13 +168,17 @@ Final pitch deck, in French: [PDF](docs/finale/brain-scan-finale.pdf) · [PowerP
 
 ## Team · Family Poulet
 
-<table>
-<tr>
-<td align="center" width="33%"><a href="https://github.com/Rayane0001"><img src="https://github.com/Rayane0001.png" width="96" alt="Rayane"><br><b>Rayane</b></a><br><sub>The brain: 3D and design</sub></td>
-<td align="center" width="33%"><a href="https://github.com/oussvm21x"><img src="https://github.com/oussvm21x.png" width="96" alt="Oussama"><br><b>Oussama</b></a><br><sub>The engine: data and search</sub></td>
-<td align="center" width="33%"><a href="https://github.com/MiracOK"><img src="https://github.com/MiracOK.png" width="96" alt="Mirac"><br><b>Mirac</b></a><br><sub>The AI and deployment</sub></td>
-</tr>
-</table>
+| <a href="https://github.com/Rayane0001"><img src="https://github.com/Rayane0001.png" width="96" alt="Rayane"></a> | <a href="https://github.com/MiracOK"><img src="https://github.com/MiracOK.png" width="96" alt="Mirac"></a> | <a href="https://github.com/oussvm21x"><img src="https://github.com/oussvm21x.png" width="96" alt="Oussama"></a> |
+| :-: | :-: | :-: |
+| **Rayane Rousseau** | **Mirac Demirci** | **Oussama Khelifa** |
+
+| Who | Did |
+| :-- | :-- |
+| **Rayane Rousseau** | The 3D brain and the visual identity, search and import of the real documents (GitLab handbook, the event's rules), the AI (fact extraction checked by code, the agent), the REST API and the MCP server, the see → decide → repair journey, the live `/pitch` deck, the paste page with Mirac. Integrated every pull request and set up CI and deployment |
+| **Mirac Demirci** | The landing video and the page built around it, every page in English and French, the step-by-step demo guide, the "Connect an AI" page, the hosting, the pitch deck |
+| **Oussama Khelifa** | Recall in the side panel: which answers already went out, who must be told, the correction drafts. Gave the pitch |
+| Claude Code (Claude Max) | Pair programmer for Rayane and Mirac |
+| Cursor | Pair programmer for Oussama |
 
 Fonts, libraries, document sets and quoted figures are credited in [CREDITS.md](CREDITS.md).
 
