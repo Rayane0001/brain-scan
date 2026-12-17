@@ -17,7 +17,7 @@
 ![Playwright](https://img.shields.io/badge/Playwright-2EAD33?style=flat-square&logo=playwright&logoColor=white)
 [![License: MIT](https://img.shields.io/badge/license-MIT-b9fa50?style=flat-square&labelColor=030f0c)](LICENSE)
 
-Built in one weekend (about 30 hours) by **Family Poulet** at [Vibe Coding Arena II](https://vca.euratechnologies.com) · EuraTechnologies, Lille · 5–6 Dec 2026 · arena *Company Brain*
+Built in **29 h 30** (Sat 5 Dec 09:30 → Sun 6 Dec 15:00 code freeze) by **Family Poulet** at [Vibe Coding Arena II](https://vca.euratechnologies.com) · EuraTechnologies, Lille · 5–6 Dec 2026 · arena *Company Brain*
 
 </div>
 
@@ -141,11 +141,11 @@ flowchart LR
 
 ## How we built it
 
-The event's one rule: build the whole product with generative-AI tools, between Saturday morning and Sunday's 15:00 code freeze. Three people, one workspace each.
+The event's one rule: build the whole product with generative-AI tools, between the official start on Saturday 5 December at 09:30 and the code freeze on Sunday 6 December at 15:00 ([event FAQ](https://vca.euratechnologies.com/faq)). Three people, one workspace each.
 
-| 309 | 3 | 29 h | 0 |
+| 310 | 3 | 29 h 30 | 0 |
 |:-:|:-:|:-:|:-:|
-| commits on `main` | people | from first commit to last | console errors allowed by the demo-path test |
+| commits on `main` | people | to build it, start to code freeze | console errors allowed by the demo-path test |
 
 - CI ran the types, the unit tests and the demo-path test on every pull request; each merge to `main` deployed itself.
 - Every figure in the product and the pitch links to its source; [CREDITS.md](CREDITS.md) lists them all.
